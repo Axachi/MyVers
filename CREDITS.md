@@ -1,0 +1,27 @@
+# Credits
+
+StarCom Verse is built on the work of the Star Citizen community. Thank you to everyone below.
+
+## Data
+
+| What | Source | Licence or terms |
+|---|---|---|
+| Ore, gem and salvage data, spawn rates, refining, mining modules, gadgets and laser heads | [Star Citizen Wiki (starcitizen.tools)](https://starcitizen.tools) | Text is CC BY-SA 4.0; see the wiki's copyright page |
+| Ship and component stats | [scunpacked-data](https://github.com/StarCitizenWiki/scunpacked-data) by the Star Citizen Wiki, and the [Star Citizen Wiki API](https://api.star-citizen.wiki) | See the repository and API terms |
+| Blueprints and crafting recipes | The Forge crafting calculator by seeknd | Used with credit; ask the author before reuse |
+| Spawn odds and signature values | Strata by seeknd | Used with credit; ask the author before reuse |
+| Rock breakability formula | mort13's breakability chart | Community formula |
+| Golem tips | [Golem mining masterclass](https://www.youtube.com/watch?v=lBxo0q4v0Us) by Captain Deadwake | Summarised in our own words, with a link |
+| Prices | Community guides; check [UEX Corp](https://uexcorp.space/commodities) for live prices | Prices change every patch |
+
+## Images
+
+Ship pictures are loaded from the Star Citizen Wiki and show ships © Cloud Imperium Games. They are not stored in this repository.
+
+## Fonts
+
+Oxanium, Barlow and Barlow Semi Condensed from Google Fonts, under the SIL Open Font License.
+
+## Trademarks
+
+This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users is property of its respective owners. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.

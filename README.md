@@ -1,0 +1,54 @@
+# StarCom Verse
+
+A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It is one static web page: no build step, no server code and no account. Everything you type is saved in your own browser.
+
+## What it does
+
+| Menu | Pages |
+|---|---|
+| **Start** | Task tiles, a search for ores, pages, blueprints and ships, and your home location |
+| **Mine** | **Plan a run** (a wizard from where you are to the rock, refinery and best sell) · **Scan and crack** (ping decoder plus rock check: can your laser, modules and gadgets break this rock?) · **Spots** (best spawn rates per system, with a map) · **Playbook** (head and gadget per rock type, Golem tips, bring list) |
+| **Sell** | **My haul** (refinery, what to keep over your quality line, where each ore pays most) · **Ore prices** (spawns, sell points and refining for every resource) · **At my location** (what the station sells and buys) |
+| **Craft** | **Blueprints** (recipes, minimum quality, which missions drop them) |
+| **Ships** | **Mining ships** (Golem, Prospector, MOLE, ROC, ATLS and their laser heads) · **Shipyard** (stock loadout and upgrades for any ship) |
+
+Any ore name opens an ore card with where it spawns, sells and refines.
+
+Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices and spawns change every patch, so check in game before you trust a number.
+
+## Run it locally
+
+The page loads `crafting.json` and `ships.json` with `fetch`, so open it through a small web server rather than by double-clicking the file:
+
+```sh
+python -m http.server 8765 --directory starcom-verse
+```
+
+Then open <http://127.0.0.1:8765/>.
+
+## Put it on GitHub Pages
+
+1. Push this repository to GitHub.
+2. In the repository, open **Settings → Pages**, pick **Deploy from a branch**, the `main` branch and the `/ (root)` folder.
+3. The root `index.html` forwards to `starcom-verse/`, so the site opens at `https://<your-user>.github.io/<repo>/`.
+
+## Project layout
+
+```
+index.html                  forwards to starcom-verse/
+starcom-verse/index.html    the app: HTML, CSS and JavaScript in one file
+starcom-verse/crafting.json blueprints, materials and missions
+starcom-verse/ships.json    ships and their components
+```
+
+Saved data lives in `localStorage` under keys that start with `vmb-` (plan, haul, rock check, home and current location, owned ships and blueprints). Clearing the site's data resets the app.
+
+## Contributing
+
+Corrections to game data are the most useful help. Open an issue with the patch number and a source (a wiki page, a video or a screenshot of the terminal). Keep the app a single static page with no build step.
+
+## Credits and licence
+
+See [CREDITS.md](CREDITS.md) for where the data and images come from. The code is under the [MIT licence](LICENSE); the game data and images keep their own licences and owners.
+
+This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users is property of its respective owners. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.
