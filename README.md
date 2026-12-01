@@ -1,4 +1,4 @@
-# StarCom Verse
+# MyVers
 
 A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It is one static web page: no build step, no server code and no account. Everything you type is saved in your own browser.
 
@@ -21,7 +21,7 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 The page loads `crafting.json` and `ships.json` with `fetch`, so open it through a small web server rather than by double-clicking the file:
 
 ```sh
-python -m http.server 8765 --directory starcom-verse
+python -m http.server 8765 --directory myvers
 ```
 
 Then open <http://127.0.0.1:8765/>.
@@ -30,15 +30,15 @@ Then open <http://127.0.0.1:8765/>.
 
 1. Push this repository to GitHub.
 2. In the repository, open **Settings → Pages**, pick **Deploy from a branch**, the `main` branch and the `/ (root)` folder.
-3. The root `index.html` forwards to `starcom-verse/`, so the site opens at `https://<your-user>.github.io/<repo>/`.
+3. The root `index.html` forwards to `myvers/`, so the site opens at `https://<your-user>.github.io/<repo>/`.
 
 ## Project layout
 
 ```
-index.html                  forwards to starcom-verse/
-starcom-verse/index.html    the app: HTML, CSS and JavaScript in one file
-starcom-verse/crafting.json blueprints, materials and missions
-starcom-verse/ships.json    ships and their components
+index.html             forwards to myvers/
+myvers/index.html      the app: HTML, CSS and JavaScript in one file
+myvers/crafting.json   blueprints, materials and missions
+myvers/ships.json      ships and their components
 ```
 
 Saved data lives in `localStorage` under keys that start with `vmb-` (plan, haul, rock check, home and current location, owned ships and blueprints). Clearing the site's data resets the app.

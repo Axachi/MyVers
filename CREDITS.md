@@ -1,6 +1,6 @@
 # Credits
 
-StarCom Verse is built on the work of the Star Citizen community. Thank you to everyone below.
+MyVers is built on the work of the Star Citizen community. Thank you to everyone below.
 
 ## Data
 
