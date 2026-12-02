@@ -345,6 +345,7 @@ h2 { letter-spacing: -0.005em; }
 @media (max-width: 760px) { .crgrid { grid-template-columns: minmax(0, 1fr); } .crlist { max-height: 300px; } }
 .crlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; max-height: 640px; overflow-y: auto; }
 .crlist li + li { border-top: 1px solid var(--line); }
+.crlist .msgroup { position: sticky; top: 0; z-index: 1; padding: 6px 12px; background: var(--bar-track); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, inherit); }
 .crrow { display: flex; align-items: center; } .crrow input { margin: 0 0 0 12px; width: 18px; height: 18px; flex: none; accent-color: var(--good); cursor: pointer; }
 .crrow.own strong { color: var(--good); }
 .crlist button { all: unset; box-sizing: border-box; display: block; flex: 1; min-width: 0; padding: 8px 12px; cursor: pointer; }
@@ -663,6 +664,19 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <p id="cr-count" class="src" aria-live="polite"></p>
     <div class="crgrid"><ul id="cr-list" class="crlist"></ul><div id="cr-detail"></div></div>
     <p id="cr-src" class="src"></p>
+  </section>
+
+  <section data-tab="missions" class="ships" aria-labelledby="ms-h" hidden>
+    <h2 id="ms-h">Missions that drop blueprints</h2>
+    <p class="res-note">When you finish a contract, the game rolls for a blueprint reward. Each mission has its own list of blueprints and a chance for each one. Pick a mission to see what it can give, so one farming loop covers several blueprints.</p>
+    <div class="crbar">
+      <div class="crsearch"><label class="label" for="ms-q">Search missions</label><input id="ms-q" type="search" placeholder="e.g. Shubin, bounty, Nyx, Golem" autocomplete="off"></div>
+      <div><label class="label" for="ms-sys">System</label><select id="ms-sys" class="bigsel"><option value="">Any system</option><option value="stanton">Stanton</option><option value="pyro">Pyro</option><option value="nyx">Nyx</option></select></div>
+      <label class="own"><input type="checkbox" id="ms-need"> Only missions with blueprints I don't have</label>
+    </div>
+    <p id="ms-count" class="src" aria-live="polite"></p>
+    <div class="crgrid"><ul id="ms-list" class="crlist"></ul><div id="ms-detail"></div></div>
+    <p class="src">Mission names and drop chances come from the game files through the Forge crafting calculator. The short descriptions are our summary from the name and the company; read the contract in your mobiGlas for the details.</p>
   </section>
 
   <section data-tab="shipyard" class="ships" aria-labelledby="sy-h" hidden>
@@ -2406,7 +2420,7 @@ var GROUPS = {
   start: [["welcome", "Start"], ["about", "About"]],
   mine: [["plan", "Plan a run"], ["rock", "Scan and crack"], ["spots", "Spots"], ["playbook", "Playbook"]],
   sell: [["haul", "My haul"], ["resources", "Ore prices"], ["here", "At my location"]],
-  craft: [["craft", "Blueprints"]],
+  craft: [["craft", "Blueprints"], ["missions", "Missions"]],
   fly: [["ships", "Mining ships"], ["shipyard", "Shipyard"]]
 };
 var TABS = [], GROUP_OF = {}, LASTIN = {};
@@ -2415,7 +2429,8 @@ function showTab(t) {
   if (SYS.indexOf(t) > -1) { state.sys = t; render(); t = "spots"; }
   if (TABS.indexOf(t) < 0) t = "welcome";
   document.querySelectorAll("section[data-tab]").forEach(function (s) { s.hidden = s.dataset.tab !== t; });
-  if (t === "craft" && window.loadCraft) window.loadCraft();
+  if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
+  if (t === "missions" && window.drawMissions) window.drawMissions();
   if (t === "shipyard" && window.loadShipyard) window.loadShipyard();
   var g = GROUP_OF[t]; LASTIN[g] = t;
   document.querySelectorAll(".tab").forEach(function (b) { if (b.dataset.group === g) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
@@ -2486,7 +2501,7 @@ document.addEventListener("click", function (e) {
     ["Plan a mining run", "plan", "plan route mine run wizard start"], ["Scan and crack a rock", "rock", "rock check crack break mass resistance ping signature decoder module gadget laser"],
     ["Mining spots", "spots", "spots where mine map location"], ["Rock playbook and bring list", "playbook", "playbook gear bring list golem masterclass tips"],
     ["My haul", "haul", "haul sell cargo hold refinery work order keep quality"], ["Ore prices and spawns", "resources", "prices sell resources ore gem salvage"],
-    ["At my location", "here", "location here station shop buy"], ["Blueprints", "craft", "craft blueprint recipe fabricator mission farm"],
+    ["At my location", "here", "location here station shop buy"], ["Blueprints", "craft", "craft blueprint recipe fabricator farm"], ["Missions that drop blueprints", "missions", "missions mission contract farm reward drop giver"],
     ["Mining ships and lasers", "ships", "golem prospector mole roc atls laser head ship"], ["Shipyard", "shipyard", "shipyard component upgrade loadout ship"]
   ];
   var q = document.getElementById("g-q"), list = document.getElementById("g-list"), items = [], act = -1;
@@ -2615,6 +2630,73 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<p class='src' style='margin:0'>The game data gives the recipe, not the item's finished stats, so check the item in game or on the wiki before you pick one for performance.</p></details>";
     return out;
   }
+  // ---- Missions page: every mission that can drop a blueprint, grouped by who gives it ----
+  var GIVERS = [
+    ["Shubin Mining", "Shubin Interstellar mining contracts. Ship jobs mine and deliver ore; FPS jobs clear or work mining sites on foot. Rank is your reputation with Shubin, and higher ranks unlock better rewards.", /^Shubin/],
+    ["Rock Cracker", "Rock Cracker, the mining dungeon in Nyx. Generic loot drops all over it, Exclusive loot only drops there, and the Boss table is for the final fight.", /^Rock Cracker/],
+    ["Rayari", "Rayari research contracts: collect samples and items, such as minerals from the Hathor sites or irradiated items, and deliver them.", /^Rayari/],
+    ["ASD", "Contracts for ASD, the research company behind the abandoned facilities. Recover research data (energy, power, security, seismic) or work through Project Hyperion.", /^ASD/],
+    ["Bounty Hunters Guild", "Bounty Hunters Guild (BHG): bounties on wanted pilots, and jobs inside the ASD facilities.", /^BHG/],
+    ["Northrock", "Northrock Service Group bounty assignments on high-risk targets (HRT).", /^Northrock/],
+    ["Vaughn", "Vaughn: bounty contracts and boss kills.", /^Vaughn/],
+    ["Headhunters", "The Headhunters gang: kill named targets, clear areas, hit mercenary ships and asteroid-base bosses. Region letters and Easy or Hard set how dangerous it is.", /^Headhunters/],
+    ["Citizens for Prosperity", "Citizens for Prosperity (CFP), a Pyro faction: clear outposts, kill targets, sabotage servers and recover cargo.", /^CFP/],
+    ["Foxwell", "Foxwell Enforcement security work: patrol, escort, defend and ambush, split by system and difficulty.", /^Foxwell/],
+    ["Eckhart Security", "Eckhart Security combat contracts: escort ships, spring or survive ambushes, help a ship in a fight and kill bosses.", /^Eckhart/],
+    ["InterSec", "InterSec Defense Solutions: patrols, defending ships, retrieving smuggler intel and gathering resources.", /^InterSec/],
+    ["Bitzeros", "Bitzeros recovery jobs: find a black box or an item at a wreck or site and bring it back.", /^Bitzeros/],
+    ["Covalex", "Covalex shipping jobs at a distribution center.", /^Covalex/],
+    ["Adagio", "Adagio salvage special orders: collect and deliver salvage.", /^Adagio/],
+    ["Couriers", "Delivery runs: pick up a package and bring it to the drop point. Hard runs pay more and are more dangerous.", /Courier/],
+    ["Strikes and bombing runs", "Attack contracts: bomb ground targets or take part in a full strike on a station.", /^(Bombing Run|Full Strike)/],
+    ["Wikelo", "Wikelo the collector: hand in the items or materials he asks for and get gear in return.", /^Wikelo/],
+    ["XenoThreat", "The XenoThreat event. The percentage is how far the event's waves have come; each drop is a separate reward roll.", /^XenoThreat/],
+    ["Starter", "Blueprints every player has from the start.", /^Starter Blueprint/],
+    ["Reward tables", "These names come straight from the game files and are not contracts you pick in the mobiGlas. They are loot tables used by one or more missions, often for a single item. Search the item name in Blueprints to see the rest of its sources.", /./]
+  ];
+  var MS = null, msSel = null;
+  function giverOf(name) { for (var i = 0; i < GIVERS.length; i++) if (GIVERS[i][2].test(name)) return GIVERS[i]; }
+  function msSys(name) { var s = []; if (/Stanton/.test(name)) s.push("stanton"); if (/Pyro/.test(name)) s.push("pyro"); if (/Nyx|Rock Cracker/.test(name)) s.push("nyx"); return s; }
+  function buildMS() {
+    var by = {};
+    CR.bp.forEach(function (b) { if (!b[8]) return; b[10].forEach(function (x) { var m = by[x[0]] || (by[x[0]] = { name: x[0], bps: [] }); m.bps.push({ b: b, p: x[2] === "G" ? 100 : x[1] || 0 }); }); });
+    MS = Object.keys(by).map(function (k) { var m = by[k]; m.g = giverOf(k); m.sys = msSys(k); m.bps.sort(function (a, c) { return c.p - a.p || (a.b[0] < c.b[0] ? -1 : 1); });
+      m.h = (k + " " + m.g[0] + " " + m.bps.map(function (x) { return x.b[0] + " " + kindOf(x.b); }).join(" ")).toLowerCase(); return m; });
+  }
+  window.missionNamed = function (n) { if (!CR) return null; if (!MS) buildMS(); return MS.filter(function (m) { return m.name === n; })[0] || null; };
+  window.drawMissions = function () {
+    if (!CR) { $("ms-count").textContent = "Loading missions..."; return; }
+    if (!MS) buildMS();
+    var q = ($("ms-q").value || "").toLowerCase().split(/\s+/).filter(Boolean), sy = $("ms-sys").value, need = $("ms-need").checked;
+    var hits = MS.filter(function (m) { return (!sy || m.sys.indexOf(sy) > -1 || !m.sys.length) && (!need || m.bps.some(function (x) { return !has(x.b); })) && q.every(function (t) { return m.h.indexOf(t) > -1; }); });
+    $("ms-count").textContent = hits.length + " mission" + (hits.length === 1 ? "" : "s") + (sy ? ". Missions with no system in the name are shown too." : ".");
+    var html = "", shown = [];
+    GIVERS.forEach(function (g) { var ms = hits.filter(function (m) { return m.g === g; }); if (!ms.length) return;
+      ms.sort(function (a, c) { return a.name < c.name ? -1 : 1; }); shown = shown.concat(ms);
+      html += "<li class='msgroup'>" + esc(g[0]) + "</li>" + ms.sort(function (a, c) { return a.name < c.name ? -1 : 1; }).map(function (m) { var miss = m.bps.filter(function (x) { return !has(x.b); }).length;
+        return "<li class='crrow'><button type='button' data-ms='" + esc(m.name) + "'" + (msSel === m ? " aria-current='true'" : "") + "><strong>" + esc(m.name) + "</strong><span>" + m.bps.length + " blueprint" + (m.bps.length === 1 ? "" : "s") + (miss < m.bps.length ? ", " + miss + " you don't have" : "") + "</span></button></li>"; }).join(""); });
+    $("ms-list").innerHTML = html || "<li class='none'>No mission matches. Try a company name, like Shubin.</li>";
+    if (!msSel || hits.indexOf(msSel) < 0) msSel = shown[0] || null;
+    showMS(msSel);
+  };
+  function showMS(m) {
+    msSel = m; if (!m) { $("ms-detail").innerHTML = ""; return; }
+    var miss = m.bps.filter(function (x) { return !has(x.b); }).length;
+    $("ms-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(m.name) + "</h3><span class='pill'>" + esc(m.g[0]) + "</span>" + m.sys.map(function (s) { return "<span class='pill'>" + SYSNAME[s] + "</span>"; }).join("") + "</div>" +
+      "<p class='res-note' style='margin:0'>" + esc(m.g[1]) + "</p>" +
+      "<p class='res-note' style='margin:0'>Can give <strong>" + m.bps.length + " blueprint" + (m.bps.length === 1 ? "" : "s") + "</strong>" + (miss ? ", and you don't have " + miss + " of them" : ", and you have them all") + ". The chance is per finished mission, so a 10% blueprint takes about 10 runs on average.</p>" +
+      "<div class='lbox'><table class='lstats'><thead><tr><th>Blueprint</th><th>What it is</th><th class='num'>Chance</th></tr></thead><tbody>" +
+      m.bps.map(function (x) { return "<tr><td><button type='button' class='linkbtn' data-craftbp='" + x.b.i + "'>" + esc(x.b[0]) + "</button>" + (has(x.b) ? " <span class='note'>you have it</span>" : "") + "</td><td>" + esc(kindOf(x.b) + (x.b[3] ? ", S" + x.b[3] : "")) + "</td><td class='num'>" + (x.p >= 100 ? "Guaranteed" : x.p + "%") + "</td></tr>"; }).join("") +
+      "</tbody></table></div><p style='margin:0'><button type='button' class='btn' data-farm='" + esc(m.name) + "'>Show these in Blueprints</button></p></div>";
+    document.querySelectorAll("#ms-list button[data-ms]").forEach(function (x) { if (x.dataset.ms === m.name) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+  }
+  document.addEventListener("input", function (e) { if (e.target.id === "ms-q") window.drawMissions(); });
+  document.addEventListener("change", function (e) { if (e.target.id === "ms-sys" || e.target.id === "ms-need") window.drawMissions(); });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ms]"); if (b && CR) { showMS(window.missionNamed(b.dataset.ms)); if (window.innerWidth < 760) $("ms-detail").scrollIntoView({ block: "start" }); return; }
+    var a = e.target.closest("[data-msabout]"); if (a && CR) { $("ms-q").value = ""; $("ms-sys").value = ""; $("ms-need").checked = false; msSel = window.missionNamed(a.dataset.msabout); go("missions"); return; }
+    var c = e.target.closest("[data-craftbp]"); if (c && CR) { go("craft"); $("cr-q").value = ""; $("cr-cat").value = ""; $("cr-mis").value = ""; var t = CR.bp[Number(c.dataset.craftbp)]; $("cr-q").value = t[0]; sel = t; list(); show(t); return; }
+  });
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
   window.loadCraft = function () {
     if (CR || loading) return; loading = true; $("cr-count").textContent = "Loading blueprints...";
@@ -2630,6 +2712,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       $("cr-mis").innerHTML = "<option value=''>Any mission</option>" + Object.keys(mis).sort().map(function (m) { return "<option value='" + esc(m) + "'>" + esc(m) + " (" + mis[m] + ")</option>"; }).join("");
       $("cr-src").textContent = "Blueprint data from the Forge crafting calculator by seeknd, patch " + d.patch + ", updated " + d.updated + ". Amounts in SCU; the fabricator shows cSCU (1 SCU = 100 cSCU).";
       list();
+      if (curTab() === "missions") window.drawMissions();
     }).catch(function () { loading = false; $("cr-count").textContent = "Could not load the blueprint data. Reload the page to try again."; });
   };
   function list() {
@@ -2714,6 +2797,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (unknown.length ? "<p class='src' style='margin:0'>Not mined, get these another way: " + esc(unknown.join("; ")) + ".</p>" : "") +
       "<p class='src' style='margin:0'>Spawn odds from " + esc(CR.spotsrc) + ". The run picks the system with most of what you need, starting with the one you are in.</p></div>";
   }
+  function msLi(s) { var g = giverOf(s[0]);
+    return "<li><button type='button' class='linkbtn' data-msabout='" + esc(s[0]) + "' title='What this mission is and what else it gives'>" + esc(s[0]) + "</button> <span class='note'>" + (s[2] === "G" ? "guaranteed" : s[1] != null ? s[1] + "%" : "") + (g && g[0] !== "Reward tables" ? ", " + esc(g[0]) : g ? ", reward table" : "") + "</span></li>"; }
   function show(b) {
     sel = b; var n = Math.max(1, Number(($("cr-n") || {}).value) || 1), aim = Math.min(1000, Math.max(0, Number(($("cr-aim") || {}).value) || 0));
     var rows = b[9].map(function (r) {
@@ -2744,9 +2829,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<li>Higher quality improves the stat of the slot it goes into. Set \"Aim for quality\" to plan for better gear.</li>" +
       "<li>Any or 1 means the fabricator takes any quality. A number means it rejects anything lower.</li><li>Some recipes give worse-than-normal stats when the quality is very low. Mixed qualities in one slot average out.</li>" +
       "<li>Refining keeps the quality, and ore of the same quality stacks.</li></ul></details>" +
-      (b[10].length ? "<span class='label'>Where the blueprint drops (" + b[10].length + " mission" + (b[10].length === 1 ? "" : "s") + ")</span><ul class='crsrc'>" + b[10].slice(0, 8).map(function (s) { return "<li><button type='button' class='linkbtn' data-farm='" + esc(s[0]) + "' title='List every blueprint this mission can give'>" + esc(s[0]) + "</button> <span class='note'>" + (s[2] === "G" ? "guaranteed" : s[1] != null ? s[1] + "%" : "") + "</span></li>"; }).join("") + "</ul>" +
-        (b[10].length > 8 ? "<details class='safetips'><summary>All " + b[10].length + " missions</summary><ul class='crsrc'>" + b[10].slice(8).map(function (s) { return "<li><button type='button' class='linkbtn' data-farm='" + esc(s[0]) + "'>" + esc(s[0]) + "</button> <span class='note'>" + (s[2] === "G" ? "guaranteed" : s[1] != null ? s[1] + "%" : "") + "</span></li>"; }).join("") + "</ul></details>" : "") +
-        "<p class='src' style='margin:0'>The percentage is the chance the blueprint drops when you finish that mission. Click a mission to see everything else it can give, so one farming loop covers several blueprints.</p>"
+      (b[10].length ? "<span class='label'>Where the blueprint drops (" + b[10].length + " mission" + (b[10].length === 1 ? "" : "s") + ")</span><ul class='crsrc'>" + b[10].slice(0, 8).map(msLi).join("") + "</ul>" +
+        (b[10].length > 8 ? "<details class='safetips'><summary>All " + b[10].length + " missions</summary><ul class='crsrc'>" + b[10].slice(8).map(msLi).join("") + "</ul></details>" : "") +
+        "<p class='src' style='margin:0'>The percentage is the chance the blueprint drops when you finish that mission. Click a mission to read what it is and see everything else it can give, so one farming loop covers several blueprints.</p>"
         : "<p class='src'>No mission source listed. It may be a starter blueprint.</p>") + "</div>";
     document.querySelectorAll("#cr-list button[data-bp]").forEach(function (x) { if (Number(x.dataset.bp) === b.i) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
   }
