@@ -345,6 +345,14 @@ h2 { letter-spacing: -0.005em; }
 @media (max-width: 760px) { .crgrid { grid-template-columns: minmax(0, 1fr); } .crlist { max-height: 300px; } }
 .crlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; max-height: 640px; overflow-y: auto; }
 .crlist li + li { border-top: 1px solid var(--line); }
+.extlinks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.extlinks li { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; transition: border-color .15s, transform .15s; }
+.extlinks li:hover { border-color: var(--accent); transform: translateY(-2px); }
+.extlinks a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: inherit; text-decoration: none; }
+.extlinks a strong { color: var(--accent); font-size: 1.05rem; }
+.extlinks a span { font-size: .8rem; opacity: .7; }
+.extlinks a:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+.extlinks p { margin: 6px 0 0; font-size: .92rem; }
 .crlist .msgroup { position: sticky; top: 0; z-index: 1; padding: 6px 12px; background: var(--bar-track); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, inherit); }
 .crrow { display: flex; align-items: center; } .crrow input { margin: 0 0 0 12px; width: 18px; height: 18px; flex: none; accent-color: var(--good); cursor: pointer; }
 .crrow.own strong { color: var(--good); }
@@ -506,6 +514,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
       <button type="button" class="tab" data-go="haul" data-group="sell">Sell</button>
       <button type="button" class="tab" data-go="craft" data-group="craft">Craft</button>
       <button type="button" class="tab" data-go="ships" data-group="fly">Ships</button>
+      <button type="button" class="tab" data-go="tools" data-group="tools">Tools</button>
     </nav>
     <div class="themepick">
       <label for="sc-theme">Theme</label>
@@ -677,6 +686,38 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <p id="ms-count" class="src" aria-live="polite"></p>
     <div class="crgrid"><ul id="ms-list" class="crlist"></ul><div id="ms-detail"></div></div>
     <p class="src">Mission names and drop chances come from the game files through the Forge crafting calculator. The short descriptions are our summary from the name and the company; read the contract in your mobiGlas for the details.</p>
+  </section>
+
+  <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
+    <h2 id="tl-h">Tools</h2>
+    <p class="res-note">Quick references to keep open while you play, shortcuts to the tools in MyVers, and other community sites worth knowing.</p>
+
+    <h3 class="sub-h" id="tl-sig-h">Signature matrix</h3>
+    <p class="res-note" style="margin:0">Type the number from your ping to see what the cluster is, or read it off the table. Click a cell for ore info.</p>
+    <div class="crbar"><div class="crsearch" style="flex:0 1 240px"><label class="label" for="tl-ping">Signature</label><input id="tl-ping" type="number" inputmode="numeric" min="0" step="5" placeholder="e.g. 6340"></div></div>
+    <div id="tl-ping-out" aria-live="polite"></div>
+    <div id="tl-sig"></div>
+
+    <h3 class="sub-h">In MyVers</h3>
+    <ul class="tasks" aria-label="MyVers tools">
+      <li><button type="button" class="task" data-go="rock"><span class="tk">Mine</span><strong>Rock check</strong><span>Can your laser, modules and gadgets break this rock?</span></button></li>
+      <li><button type="button" class="task" data-go="plan"><span class="tk">Mine</span><strong>Plan a mining run</strong><span>From where you are to the rock, the refinery and the best sell.</span></button></li>
+      <li><button type="button" class="task" data-go="playbook"><span class="tk">Mine</span><strong>Playbook</strong><span>Laser head and gadget per rock type, and a bring list.</span></button></li>
+      <li><button type="button" class="task" data-go="haul"><span class="tk">Sell</span><strong>My haul</strong><span>What to keep over your quality line and where each ore pays most.</span></button></li>
+      <li><button type="button" class="task" data-go="missions"><span class="tk">Craft</span><strong>Missions</strong><span>Which missions drop which blueprints, and the chance.</span></button></li>
+      <li><button type="button" class="task" data-go="shipyard"><span class="tk">Ships</span><strong>Shipyard</strong><span>Stock loadout and upgrades for any ship.</span></button></li>
+    </ul>
+
+    <h3 class="sub-h">Other community sites</h3>
+    <ul class="extlinks">
+      <li><a href="https://www.erkul.games/" target="_blank" rel="noopener noreferrer"><strong>Erkul</strong><span>erkul.games</span></a><p>Ship loadout and DPS calculator. Try weapons, shields and components and see the numbers before you buy.</p></li>
+      <li><a href="https://uexcorp.space/" target="_blank" rel="noopener noreferrer"><strong>UEX Corp</strong><span>uexcorp.space</span></a><p>Live commodity prices reported by players, which terminals buy what, and trade routes.</p></li>
+      <li><a href="https://sc-trade.tools/" target="_blank" rel="noopener noreferrer"><strong>SC Trade Tools</strong><span>sc-trade.tools</span></a><p>Trade route planner, item finder, crafting and reputation rewards.</p></li>
+      <li><a href="https://www.spviewer.eu/" target="_blank" rel="noopener noreferrer"><strong>SPViewer</strong><span>spviewer.eu</span></a><p>Ship performance: speed, acceleration, fuel and components side by side.</p></li>
+      <li><a href="https://starcitizen.tools/" target="_blank" rel="noopener noreferrer"><strong>Star Citizen Wiki</strong><span>starcitizen.tools</span></a><p>The community wiki: ships, items, locations, missions and lore.</p></li>
+      <li><a href="https://status.robertsspaceindustries.com/" target="_blank" rel="noopener noreferrer"><strong>RSI server status</strong><span>status.robertsspaceindustries.com</span></a><p>Check here first when the game will not log in or acts up.</p></li>
+    </ul>
+    <p class="src">These sites are run by other people and open in a new tab. Regolith, the old mining work-order tracker, has shut down.</p>
   </section>
 
   <section data-tab="shipyard" class="ships" aria-labelledby="sy-h" hidden>
@@ -2421,7 +2462,8 @@ var GROUPS = {
   mine: [["plan", "Plan a run"], ["rock", "Scan and crack"], ["spots", "Spots"], ["playbook", "Playbook"]],
   sell: [["haul", "My haul"], ["resources", "Ore prices"], ["here", "At my location"]],
   craft: [["craft", "Blueprints"], ["missions", "Missions"]],
-  fly: [["ships", "Mining ships"], ["shipyard", "Shipyard"]]
+  fly: [["ships", "Mining ships"], ["shipyard", "Shipyard"]],
+  tools: [["tools", "Tools"]]
 };
 var TABS = [], GROUP_OF = {}, LASTIN = {};
 Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (p) { TABS.push(p[0]); GROUP_OF[p[0]] = g; }); });
@@ -2501,7 +2543,7 @@ document.addEventListener("click", function (e) {
     ["Plan a mining run", "plan", "plan route mine run wizard start"], ["Scan and crack a rock", "rock", "rock check crack break mass resistance ping signature decoder module gadget laser"],
     ["Mining spots", "spots", "spots where mine map location"], ["Rock playbook and bring list", "playbook", "playbook gear bring list golem masterclass tips"],
     ["My haul", "haul", "haul sell cargo hold refinery work order keep quality"], ["Ore prices and spawns", "resources", "prices sell resources ore gem salvage"],
-    ["At my location", "here", "location here station shop buy"], ["Blueprints", "craft", "craft blueprint recipe fabricator farm"], ["Missions that drop blueprints", "missions", "missions mission contract farm reward drop giver"],
+    ["At my location", "here", "location here station shop buy"], ["Blueprints", "craft", "craft blueprint recipe fabricator farm"], ["Missions that drop blueprints", "missions", "missions mission contract farm reward drop giver"], ["Tools and signature matrix", "tools", "tools signature matrix ping links erkul uex trade wiki status"],
     ["Mining ships and lasers", "ships", "golem prospector mole roc atls laser head ship"], ["Shipyard", "shipyard", "shipyard component upgrade loadout ship"]
   ];
   var q = document.getElementById("g-q"), list = document.getElementById("g-list"), items = [], act = -1;
@@ -2994,18 +3036,21 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var n = Number(el.value);
     document.querySelectorAll(".sigrid td.hit").forEach(function (c) { c.classList.remove("hit"); });
     if (n) decode(n).forEach(function (h) { var c = document.querySelector(".sigrid td[data-sv='" + h.v * h.k + "']"); document.querySelectorAll(".sigrid td[data-sv='" + h.v * h.k + "']").forEach(function (c) { c.classList.add("hit"); }); });
-    if (!n) { out.innerHTML = ""; return; }
+    var out2 = document.getElementById("tl-ping-out");
+    if (!n) { out.innerHTML = ""; if (out2) out2.innerHTML = ""; return; }
     var hits = decode(n);
     out.innerHTML = hits.length ? "<ul class='pinglist'>" + hits.map(function (h) {
       return "<li><strong>" + h.k + " x " + esc(h.ore) + "</strong> <span class='note'>(" + fmt(h.v) + " each, " + TIER[h.tier].toLowerCase() + ")</span>" +
         (RES.some(function (r) { return r.name === h.ore; }) ? " <button type='button' class='btn' data-resgo='" + esc(h.ore) + "'>Where it sells</button>" : ""); }).join("") + "</ul>" +
       (hits.length > 1 ? "<p class='src' style='margin:0'>More than one match. The one with fewer rocks is usually right; fly closer and scan to be sure.</p>" : "")
       : "<p class='none' style='margin:0'>No clean match. It may be a mixed cluster, a ship or a wreck, or the number was read mid-update. Ping again.</p>";
+    if (out2) out2.innerHTML = out.innerHTML;
   }
   var SIGF = "all";
   try { SIGF = localStorage.getItem("vmb-sigf") || "all"; } catch (e) {}
   function kindOf(t) { return t === "hand" ? "hand" : t === "vehicle" ? "vehicle" : "ship"; }
-  function all() { var el = document.getElementById("ping-all"); if (!el) return;
+  function all() { ["ping-all", "tl-sig"].forEach(function (id) { var el = document.getElementById(id); if (el) fill(el); }); }
+  function fill(el) {
     var segs = [["all", "All"], ["ship", "Ship ore"], ["vehicle", "ROC / ATLS"], ["hand", "Hand"]];
     var bar = "<div class='seg' role='group' aria-label='Show signatures for' style='margin:0 0 8px'>" + segs.map(function (g) { return "<button type='button' data-sigf='" + g[0] + "' aria-pressed='" + (SIGF === g[0]) + "'>" + g[1] + "</button>"; }).join("") + "</div>";
     var list = SIG.filter(function (x) { return SIGF === "all" || kindOf(x[2]) === SIGF; }).sort(function (p, q) { return p[0] - q[0]; });
@@ -3018,9 +3063,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
         for (var k = 1; k <= 10; k++) { var v = x[0] * k; row += "<td class='num' tabindex='0' role='button' data-sv='" + v + "' data-sigore='" + li + "' data-sigk='" + k + "' title='" + esc(k + " x " + name + " = " + fmt(v) + (seen[v] > 1 ? ". Another rock type gives the same number." : "") + " Click for ore info.") + "'>" + fmt(v) + (seen[v] > 1 ? "*" : "") + "</td>"; }
         return row + "</tr>"; }).join("") +
       "</tbody></table></div><p class='src' style='margin:4px 0 0'>* Another rock type gives the same number. Fly closer or narrow the scan to tell them apart. Hand gems: Hadanite, Aphorite, Janalite, Dolivine, Carinite, Jaclium, Sadaryx, Saldynium. ROC / ATLS gems: Beradom, Feynmaline, Glacosite, Carinite.</p>"; }
-  document.addEventListener("input", function (e) { if (e.target.id === "ping-n") draw(); });
+  document.addEventListener("input", function (e) { var id = e.target.id; if (id !== "ping-n" && id !== "tl-ping") return;
+    var other = document.getElementById(id === "ping-n" ? "tl-ping" : "ping-n"); if (other) other.value = e.target.value; draw(); });
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-sigf]"); if (!b) return;
-    SIGF = b.dataset.sigf; try { localStorage.setItem("vmb-sigf", SIGF); } catch (err) {} all(); draw(); var nb = document.querySelector("[data-sigf='" + SIGF + "']"); if (nb) nb.focus(); });
+    var box = b.closest("#ping-all, #tl-sig"), boxId = box ? box.id : "ping-all";
+    SIGF = b.dataset.sigf; try { localStorage.setItem("vmb-sigf", SIGF); } catch (err) {} all(); draw(); var nb = document.querySelector("#" + boxId + " [data-sigf='" + SIGF + "']"); if (nb) nb.focus(); });
   try { all(); } catch (err) {}
 
   // ---- Ore info dialog: click a rock name or a signature value; arrows step through the rows shown ----
