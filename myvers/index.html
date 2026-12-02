@@ -2550,7 +2550,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var $ = function (id) { return document.getElementById(id); };
   function scu(c) { var v = c / 100; return (v < 1 ? v.toFixed(2) : v.toFixed(v % 1 ? 2 : 0)).replace(/\.?0+$/, "") || "0"; }
   function mins(s) { return s >= 3600 ? Math.round(s / 360) / 10 + " h" : s >= 60 ? Math.round(s / 6) / 10 + " min" : s + " s"; }
-  function hay(b) { return (b[0] + " " + b[1] + " " + b[2] + " " + b[6] + " " + b[12] + " " + b[9].map(function (r) { return r[1] + " " + r[0]; }).join(" ") + " " + b[10].map(function (x) { return x[0]; }).join(" ")).toLowerCase(); }
+  function hay(b) { return (b[0] + " " + b[1] + " " + b[2] + " " + (KLABEL[b[2]] || "") + " " + b[6] + " " + b[12] + " " + b[9].map(function (r) { return r[1] + " " + r[0]; }).join(" ") + " " + b[10].map(function (x) { return x[0]; }).join(" ")).toLowerCase(); }
   function qfx(b, slot, aim) { // quality effect on the stats this slot drives
     var m = (b[14] || {})[slot]; if (!m || !m.length) return "";
     return m.map(function (x) { var lo = Math.round((x[1] - 1) * 100), hi = Math.round((x[2] - 1) * 100), at = Math.round((x[1] + (x[2] - x[1]) * Math.min(1000, aim || 0) / 1000 - 1) * 100);
@@ -2561,6 +2561,60 @@ document.getElementById("systems").addEventListener("click", function (e) {
       .map(function (b) { return { b: b, r: b[9].filter(function (r) { return r[1] === mat && !r[3]; })[0] }; }); };
   window.craftEffect = function (b, slot, q) { var m = (b[14] || {})[slot]; if (!m || !m.length) return "";
     return m.map(function (x) { var v = Math.round((x[1] + (x[2] - x[1]) * q / 1000 - 1) * 100); return x[0] + " " + (v > 0 ? "+" : "") + v + "%" + (x[1] > x[2] ? " (lower is better)" : ""); }).join(", "); };
+  // ---- What a blueprint makes, and how it compares with the others of the same kind ----
+  var GUN = "A ship gun for a hardpoint of the same size. Pick by damage type and how you fight: repeaters and gatlings spray, cannons hit hard and slow, scatterguns work up close.";
+  var ARM = "Armour piece. Light armour keeps you fast, heavy armour takes more hits but slows you and needs more stamina.";
+  var KIND = {
+    refuelling: "A refuelling nozzle: the head on the boom a tanker ship uses to pump hydrogen or quantum fuel into another ship in flight. Fits refuelling ships such as the MISC Starfarer and Starfarer Gemini. The shell takes the wear, so its quality sets how much damage the nozzle survives.",
+    cooler: "A cooler keeps the ship's components from overheating. A better one lets you run the power plant, shields and guns harder for longer, and runs cooler for a smaller heat signature.",
+    powerplant: "A power plant makes the power every other component runs on. More output lets you run more at once.",
+    quantumdrive: "A quantum drive is the jump drive for travel between planets, moons and stations. Faster drives save time; efficient ones use less quantum fuel.",
+    radar: "A radar finds ships, signatures and points of interest around you. Better range means you see contacts and mining rocks sooner.",
+    shield: "A shield generator absorbs damage before it reaches the hull and recharges when you stop taking hits.",
+    mininglaser: "A mining laser head for a mining ship. It sets how much power you put into a rock, which decides what you can crack.",
+    tractorbeam: "A tractor beam head for moving cargo boxes and objects.",
+    salvage: "A salvage head that strips hull material from wrecks.",
+    carryable: "A carryable part you move by hand or with a tractor beam.",
+    other: "A swappable module or ore pod for a mining or cargo ship.",
+    cannon: GUN, repeater: GUN, gatling: GUN, scatter: GUN, massdriver: GUN, weapon: GUN,
+    arms: ARM, core: ARM, legs: ARM, helmet: "A helmet. It protects your head and holds your air in vacuum.", suit: "A full suit.",
+    backpack: "A backpack: extra inventory space you carry on your armour.",
+    pistol: "A personal sidearm.", smg: "A personal submachine gun, for close range.", rifle: "A personal assault rifle, for medium range.", shotgun: "A personal shotgun, for very close range.",
+    sniper: "A personal sniper rifle, for long range.", lmg: "A personal light machine gun: lots of ammo, heavy to carry.", hmg: "A personal heavy machine gun.", crossbow: "A personal crossbow."
+  };
+  var KLABEL = { refuelling: "refuelling nozzle", cooler: "cooler", powerplant: "power plant", quantumdrive: "quantum drive", radar: "radar", shield: "shield generator",
+    mininglaser: "mining laser", tractorbeam: "tractor beam", salvage: "salvage head", carryable: "carryable part", other: "module or ore pod",
+    cannon: "cannon", repeater: "repeater", gatling: "gatling", scatter: "scattergun", massdriver: "mass driver", weapon: "gun",
+    arms: "arms", core: "chest", legs: "legs", helmet: "helmet", suit: "suit", backpack: "backpack", pistol: "pistol", smg: "SMG", rifle: "rifle",
+    shotgun: "shotgun", sniper: "sniper rifle", lmg: "LMG", hmg: "HMG", crossbow: "crossbow" };
+  function kindOf(b) { var k = KLABEL[b[2]] || b[2]; return b[1] + (k && b[1].toLowerCase().indexOf(k) < 0 ? ": " + k : ""); }
+  window.craftKind = kindOf;
+  function isMaker(s) { return s && !/^[a-z0-9]+$/.test(s); } // "nozzle", "cool", "radr" are type codes, not makers
+  function peers(b) {
+    var ship = /^Ship /.test(b[1]);
+    return CR.bp.filter(function (o) { return o[1] === b[1] && o[2] === b[2] && (ship ? o[3] === b[3] : o[6] === b[6]); })
+      .sort(function (x, y) { return (y[8] - x[8]) || (x[0] < y[0] ? -1 : 1); });
+  }
+  function bestDrop(o) { if (o[13] === 1) return "Starter"; if (!o[8]) return "Not obtainable"; if (!o[10].length) return "Unknown";
+    var g = o[10].some(function (s) { return s[2] === "G"; }); if (g) return "Guaranteed";
+    var m = Math.max.apply(null, o[10].map(function (s) { return s[1] || 0; })); return "Up to " + m + "% (" + o[10].length + " mission" + (o[10].length === 1 ? "" : "s") + ")"; }
+  function kindHtml(b) {
+    var txt = KIND[b[2]] || "", ps = peers(b);
+    var same = ps.length > 1 && ps.every(function (o) { return o[7] === b[7] && o[9].length === b[9].length && o[9].every(function (r, k) { return r[2] === b[9][k][2]; }); });
+    var out = txt ? "<p class='res-note' style='margin:0'><strong>What it is:</strong> " + esc(txt) + (b[3] ? " Size " + b[3] + " fits a size " + b[3] + " slot." : "") + "</p>" : "";
+    if (ps.length < 2) return out;
+    var shown = ps.slice(0, 12);
+    out += "<details class='safetips'" + (ps.length <= 8 ? " open" : "") + "><summary>Compare with " + (ps.length - 1) + " similar blueprint" + (ps.length === 2 ? "" : "s") + "</summary>" +
+      (same ? "<p class='src' style='margin:.3em 0'>All " + ps.length + " use the same amounts and craft time. What sets them apart is the material in each slot and where the blueprint drops.</p>" : "") +
+      "<div class='lbox'><table class='lstats'><thead><tr><th>Blueprint</th><th>Materials</th><th class='num'>Min quality</th><th>How to get it</th></tr></thead><tbody>" +
+      shown.map(function (o) { var mq = Math.max.apply(null, o[9].map(function (r) { return r[4] || 0; }));
+        return "<tr" + (o === b ? " class='cur'" : "") + "><td>" + (o === b ? "<strong>" + esc(o[0]) + "</strong> <span class='note'>this one</span>" : "<button type='button' class='linkbtn' data-bp='" + o.i + "'>" + esc(o[0]) + "</button>") + (has(o) ? " <span class='note'>you have it</span>" : "") + "</td>" +
+          "<td>" + o[9].map(function (r) { return esc(r[1]) + " " + (r[3] ? r[2] + " pcs" : scu(r[2]) + " SCU"); }).join("<br>") + "</td>" +
+          "<td class='num'>" + (mq > 1 ? mq + "+" : "Any") + "</td><td>" + esc(bestDrop(o)) + "</td></tr>"; }).join("") +
+      "</tbody></table></div>" + (ps.length > 12 ? "<p class='src' style='margin:0'>Showing 12 of " + ps.length + ". Search the name to see the rest.</p>" : "") +
+      "<p class='src' style='margin:0'>The game data gives the recipe, not the item's finished stats, so check the item in game or on the wiki before you pick one for performance.</p></details>";
+    return out;
+  }
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
   window.loadCraft = function () {
     if (CR || loading) return; loading = true; $("cr-count").textContent = "Loading blueprints...";
@@ -2589,7 +2643,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     $("cr-count").textContent = hits.length + " blueprint" + (hits.length === 1 ? "" : "s") + (hits.length > 80 ? ", showing the first 80. Narrow the search." : ".") + " You have " + mineN + " ticked.";
     $("cr-list").innerHTML = hits.slice(0, 80).map(function (b) {
       return "<li class='crrow" + (has(b) ? " own" : "") + "'><input type='checkbox' data-own='" + b.i + "'" + (has(b) ? " checked" : "") + " aria-label='I have the " + esc(b[0]) + " blueprint' title='I have this blueprint'><button type='button' data-bp='" + b.i + "'" + (sel === b ? " aria-current='true'" : "") + "><strong>" + esc(b[0]) + "</strong>" + (b[13] ? " <span class='note'>starter</span>" : "") +
-        "<span>" + esc(b[1] + (b[3] ? ", S" + b[3] : "") + (b[12] ? ", " + b[12] : "")) + (mis ? ", " + (pOf(b) >= 100 ? "guaranteed" : pOf(b) + "% drop") : "") + "</span></button></li>"; }).join("") || "<li class='none'>No blueprint matches. Try a material name, like Laranite.</li>";
+        "<span>" + esc(kindOf(b) + (b[3] ? ", S" + b[3] : "") + (b[12] ? ", " + b[12] : "")) + (mis ? ", " + (pOf(b) >= 100 ? "guaranteed" : pOf(b) + "% drop") : "") + "</span></button></li>"; }).join("") || "<li class='none'>No blueprint matches. Try a material name, like Laranite.</li>";
     if (!sel && hits.length) show(hits[0]); else if (sel && hits.indexOf(sel) < 0 && hits.length) show(hits[0]);
   }
   // ---- Mining run for a blueprint: where to mine each material, in what order, and where to refine ----
@@ -2672,12 +2726,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
         "<td>" + esc(HOW[info] || info) + (resName ? " <button type='button' class='btn' data-resgo='" + esc(resName) + "'>Where</button>" : "") + "</td></tr>"; }).join("");
     var req = b[9].map(function (r) { var info = r[3] ? (CR.gems[r[1]] || "") : (CR.mats[r[1]] || ["", ""])[1], need = /ship|roc|hand/.test(info) ? Math.max(r[4], aim) : r[4]; return r[1] + ": " + (r[3] ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU") + (need > 1 ? ", quality " + need + " or better" : ", any quality"); });
     var hard = b[9].filter(function (r) { return r[4] > 1; });
-    $("cr-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(b[0]) + "</h3><span class='pill'>" + esc(b[1]) + "</span>" +
+    $("cr-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(b[0]) + "</h3><span class='pill'>" + esc(kindOf(b)) + "</span>" +
       (b[3] ? "<span class='pill'>S" + b[3] + "</span>" : "") + (b[4] || b[5] ? "<span class='pill'>" + esc([b[5], b[4] ? "grade " + b[4] : ""].filter(Boolean).join(", ")) + "</span>" : "") + "</div>" +
-      "<p class='res-note'>" + esc([b[6] && b[6] !== "mining" && b[6] !== b[2] ? "Made by " + (b[6].length <= 4 ? b[6].toUpperCase() : b[6]) : "", b[12] ? b[12].charAt(0).toUpperCase() + b[12].slice(1) : "", "Craft time " + mins(b[7] * n) + (n > 1 ? " for " + n : "")].filter(Boolean).join(". ")) + "." + (b[8] ? "" : " <strong>This blueprint cannot be obtained in the current patch.</strong>") + "</p>" +
+      "<p class='res-note'>" + esc([isMaker(b[6]) ? "Made by " + (b[6].length <= 4 ? b[6].toUpperCase() : b[6]) : "", b[12] ? b[12].charAt(0).toUpperCase() + b[12].slice(1) : "", "Craft time " + mins(b[7] * n) + (n > 1 ? " for " + n : "")].filter(Boolean).join(". ")) + "." + (b[8] ? "" : " <strong>This blueprint cannot be obtained in the current patch.</strong>") + "</p>" +
       (function () { if (!/^Ship /.test(b[1]) || !window.fitsYourShips) return ""; var fy = window.fitsYourShips(b[0]); if (!fy) return "";
         return "<p class='res-note' style='margin:0'>" + (fy.ships.length ? "Fits your <strong>" + esc(fy.ships.join(", ")) + "</strong> (size " + fy.c.s + " " + esc(fy.c.t === "WeaponGun" ? "weapon" : fy.c.t.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()) + ")." : "Does not fit any ship you have ticked in the Shipyard.") +
-          " <button type='button' class='btn' data-go='shipyard'>Open Shipyard</button></p>"; })() +
+          " <button type='button' class='btn' data-go='shipyard'>Open Shipyard</button></p>"; })() + kindHtml(b) +
       "<div class='crctl'><label class='own'>How many <input id='cr-n' type='number' min='1' max='99' value='" + n + "' class='qty'></label>" +
       "<label class='own'>Aim for quality <input id='cr-aim' type='number' min='0' max='1000' step='50' value='" + aim + "' class='qty'></label>" +
       "<label class='own'><input type='checkbox' id='cr-own'" + (has(b) ? " checked" : "") + "> I have this blueprint</label></div>" +
