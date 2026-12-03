@@ -2509,6 +2509,7 @@ function showTab(t) {
   if (TABS.indexOf(t) < 0) t = "welcome";
   document.querySelectorAll("section[data-tab]").forEach(function (s) { s.hidden = s.dataset.tab !== t; });
   document.documentElement.classList.toggle("ovmode", t === "overlay");
+  document.title = t === "overlay" ? "MyVers overlay" : "MyVers"; // tools/overlay-opacity.ps1 finds the window by this title
   if (t === "overlay" && window.drawOverlay) window.drawOverlay();
   if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
   if (t === "missions" && window.drawMissions) window.drawMissions();
