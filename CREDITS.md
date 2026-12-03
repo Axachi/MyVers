@@ -12,6 +12,7 @@ MyVers is built on the work of the Star Citizen community. Thank you to everyone
 | Spawn odds and signature values | Strata by seeknd | Used with credit; ask the author before reuse |
 | Rock breakability formula | mort13's breakability chart | Community formula |
 | Golem tips | [Golem mining masterclass](https://www.youtube.com/watch?v=lBxo0q4v0Us) by Captain Deadwake | Summarised in our own words, with a link |
+| Ship buy and rent prices and showrooms | [UEX Corp](https://uexcorp.space) public API, via `tools/ship-prices.py` | See UEX Corp's terms |
 | Prices | Community guides; check [UEX Corp](https://uexcorp.space/commodities) for live prices | Prices change every patch |
 
 ## Images

@@ -10,7 +10,7 @@ A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It
 | **Mine** | **Plan a run** (a wizard from where you are to the rock, refinery and best sell) · **Scan and crack** (ping decoder plus rock check: can your laser, modules and gadgets break this rock?) · **Spots** (best spawn rates per system, with a map) · **Playbook** (head and gadget per rock type, Golem tips, bring list) |
 | **Sell** | **My haul** (refinery, what to keep over your quality line, where each ore pays most) · **Ore prices** (spawns, sell points and refining for every resource) · **At my location** (what the station sells and buys) |
 | **Craft** | **Blueprints** (recipes, minimum quality, which missions drop them) |
-| **Ships** | **Mining ships** (Golem, Prospector, MOLE, ROC, ATLS and their laser heads) · **Shipyard** (stock loadout and upgrades for any ship) |
+| **Ships** | **Mining ships** (Golem, Prospector, MOLE, ROC, ATLS and their laser heads) · **Shipyard** (stock loadout, upgrades, and where to buy or rent each ship) |
 
 Any ore name opens an ore card with where it spawns, sells and refines.
 
@@ -38,7 +38,8 @@ Then open <http://127.0.0.1:8765/>.
 index.html             forwards to myvers/
 myvers/index.html      the app: HTML, CSS and JavaScript in one file
 myvers/crafting.json   blueprints, materials and missions
-myvers/ships.json      ships and their components
+myvers/ships.json      ships, their components, and buy/rent prices
+tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
 ```
 
 Saved data lives in `localStorage` under keys that start with `vmb-` (plan, haul, rock check, home and current location, owned ships and blueprints). Clearing the site's data resets the app.

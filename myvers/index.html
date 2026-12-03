@@ -2963,13 +2963,29 @@ document.getElementById("systems").addEventListener("click", function (e) {
     $("sy-count").textContent = hits.length + " ship" + (hits.length === 1 ? "" : "s") + (hits.length > 80 ? ", showing the first 80." : ".");
     $("sy-list").innerHTML = hits.slice(0, 80).map(function (s) {
       return "<li class='crrow" + (own[s.n] ? " own" : "") + "'><input type='checkbox' data-syown='" + s.i + "'" + (own[s.n] ? " checked" : "") + " aria-label='I own the " + esc(s.n) + "' title='I own this ship'>" +
-        "<button type='button' data-sy='" + s.i + "'" + (cur === s ? " aria-current='true'" : "") + "><strong>" + esc(s.n) + "</strong><span>" + esc((s.r || s.car || "") + (s.veh ? ", vehicle" : "")) + "</span></button></li>"; }).join("") || "<li class='none'>No ship matches.</li>";
+        "<button type='button' data-sy='" + s.i + "'" + (cur === s ? " aria-current='true'" : "") + "><strong>" + esc(s.n) + "</strong><span>" + esc((s.r || s.car || "") + (s.veh ? ", vehicle" : "") + (s.buy ? ", " + fmt(s.buy[0][0]) + " aUEC" : "")) + "</span></button></li>"; }).join("") || "<li class='none'>No ship matches.</li>";
     if (!cur || hits.indexOf(cur) < 0) { if (hits.length) show(hits[0]); }
   }
   function slotGroups(s) {
     var g = {};
     s.slots.forEach(function (sl) { if (!TYPE[sl[0]]) return; var k = sl[0] + "|" + sl[1]; (g[k] = g[k] || { t: sl[0], s: sl[1], n: 0, stock: sl[2], label: sl[3], ed: sl[4] }).n++; });
     return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return ORDER.indexOf(a.t) - ORDER.indexOf(b.t) || b.s - a.s; });
+  }
+  // where the ship is sold or rented in game, from UEX Corp terminal reports (s.buy / s.rent in ships.json)
+  function shopRows(rows, unit) {
+    return rows.map(function (r) { return "<tr><td>" + esc(r[1]) + "</td><td class='num'>" + fmt(r[0]) + " aUEC" + unit + "</td></tr>"; }).join("");
+  }
+  function shopsHtml(s) {
+    var buy = s.buy || [], rent = s.rent || [], when = SD.prices ? " Prices reported to " + esc(SD.prices.src) + " up to " + esc(SD.prices.date) + "." : "";
+    if (!buy.length && !rent.length) return "<p class='src' style='margin:0 0 10px'>Not sold for aUEC in any showroom. Pledge store, loot or event only." + when + "</p>";
+    var head = function (t) { return "<div class='lbox'><table class='lstats'><thead><tr><th>" + t + "</th><th class='num'>Price</th></tr></thead><tbody>"; };
+    var out = "<div class='sygroup'><div class='syhead'><h4>Where to get it</h4>" + (buy.length ? "<span class='pill'>From " + fmt(buy[0][0]) + " aUEC</span>" : "") + "</div>";
+    out += buy.length ? head("Buy at") + shopRows(buy, "") + "</tbody></table></div>" : "<p class='res-note' style='margin:0'>Not for sale in any showroom, only for rent.</p>";
+    if (rent.length) {
+      out += head("Rent at") + shopRows(rent.slice(0, 3), " / day") + "</tbody></table></div>";
+      if (rent.length > 3) out += "<details><summary class='note'>" + (rent.length - 3) + " more rental counters</summary><div class='lbox'><table class='lstats'><tbody>" + shopRows(rent.slice(3), " / day") + "</tbody></table></div></details>";
+    }
+    return out + "<p class='src' style='margin:0'>Prices change between patches; check the terminal before you fly there." + when + "</p></div>";
   }
   function show(s) {
     cur = s; var groups = slotGroups(s), f = fit[s.n] || {}, total = [];
@@ -2994,16 +3010,17 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<dl class='specs'><dt>Role</dt><dd>" + esc([s.car, s.r].filter(Boolean).join(", ") || "-") + "</dd><dt>Maker</dt><dd>" + esc(s.m || "-") + "</dd>" +
       "<dt>Crew</dt><dd>" + (s.crew || "-") + "</dd><dt>Cargo</dt><dd>" + (s.cargo ? fmt(s.cargo) + " SCU" : "None") + "</dd>" +
       "<dt>Shields</dt><dd>" + (s.shp ? fmt(s.shp) + " HP" : "-") + "</dd>" + (s.ins ? "<dt>Insurance claim</dt><dd>" + Math.round(s.ins) + " min</dd>" : "") + "</dl>" +
+      shopsHtml(s) +
       "<div class='crctl'><span class='label' style='margin:0'>Upgrade for</span><div class='seg' role='group' aria-label='Upgrade goal'>" +
         [["balanced", "Balanced"], ["combat", "Combat"], ["stealth", "Stealth"], ["travel", "Long trips"]].map(function (g2) { return "<button type='button' data-sygoal='" + g2[0] + "' aria-pressed='" + (goal === g2[0]) + "'>" + g2[1] + "</button>"; }).join("") + "</div></div>" +
       (rows || "<p class='none'>No swappable components found for this ship.</p>") +
       (total.length ? "<div class='orereq'><strong>Your upgrade list</strong> <button type='button' class='btn' data-sycopy>Copy</button><pre id='sy-req'>" + esc(s.n + "\n" + total.join("\n")) + "</pre></div>" : "") +
-      "<p class='src' style='margin:0'>Upgrades are ranked for the goal you pick, five per slot. Stats come from the game files; shop stock is not in this data, so check the terminal or uexcorp.space for where to buy. \"Craftable\" opens the blueprint in Crafting.</p></div>";
+      "<p class='src' style='margin:0'>Upgrades are ranked for the goal you pick, five per slot. Stats come from the game files; component shop stock is not in this data, so check the terminal or uexcorp.space for where to buy parts. \"Craftable\" opens the blueprint in Crafting.</p></div>";
     document.querySelectorAll("#sy-list button[data-sy]").forEach(function (x) { if (Number(x.dataset.sy) === s.i) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
   }
   window.syRefresh = function () { if (cur) show(cur); };
   window.loadShipyard = function () { if (window.loadCraft) window.loadCraft(); window.loadShips(function () {
-    $("sy-src").textContent = "Ship and component data from the game files via scunpacked-data (Star Citizen Wiki), patch " + SD.patch + ".";
+    $("sy-src").textContent = "Ship and component data from the game files via scunpacked-data (Star Citizen Wiki), patch " + SD.patch + "." + (SD.prices ? " Ship buy and rent prices from " + SD.prices.src + " (uexcorp.space), " + SD.prices.date + "." : "");
     if (!cur) { var mine = SD.byName["Drake Cutlass Black"]; if (mine) cur = null; } list(); }); };
   // which of your ships a component fits, for the Crafting tab
   window.fitsYourShips = function (name) {
@@ -3064,13 +3081,16 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var SIGLOC = { sys: "", place: "" };
   try { var sl = JSON.parse(localStorage.getItem("vmb-sigloc") || "null"); if (sl && typeof sl.sys === "string") SIGLOC = sl; } catch (e) {}
   var SGEMS = { vehicle: ["Beradom", "Feynmaline", "Glacosite", "Carinite"], hand: ["Hadanite", "Aphorite", "Janalite", "Dolivine", "Carinite", "Jaclium", "Sadaryx", "Saldynium"] };
-  function oresOf(x) { return SGEMS[x[2]] || [x[1] === "Ice" ? "Pressurized Ice" : x[1]]; }
+  // the matrix lists every gem on its own row: [signature, label, tier, true, ore name]
+  // gems share one signature per deposit type, so each type stays one row and the gems are described under it
+  var SIGX = SIG;
+  function oresOf(x) { return x[3] ? [x[4]] : SGEMS[x[2]] || [x[1] === "Ice" ? "Pressurized Ice" : x[1]]; }
   function spots() { return window.craftSpots ? window.craftSpots() : null; }
   function spotsAt(x) { var sp = spots(); if (!sp || !SIGLOC.sys) return null; var hits = [];
     oresOf(x).forEach(function (o) { (sp[o] || []).forEach(function (s) { if (s[0] === SIGLOC.sys && (!SIGLOC.place || s[1] === SIGLOC.place)) hits.push({ ore: o, place: s[1], pct: s[3] || 0 }); }); });
     return hits; }
-  function rowName(x) { return x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : x[1]; }
-  function placeRows() { return SIG.filter(function (x) { if (SIGF !== "all" && kindOf(x[2]) !== SIGF) return false; var h = spotsAt(x); return h === null || h.length > 0; }).sort(function (p, q) { return p[0] - q[0]; }); }
+  function rowName(x) { return x[3] ? x[1] : x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : x[1]; }
+  function placeRows() { return SIGX.filter(function (x) { if (SIGF !== "all" && kindOf(x[2]) !== SIGF) return false; var h = spotsAt(x); return h === null || h.length > 0; }).sort(function (p, q) { return p[0] - q[0]; }); }
   function shownRows() { var r = placeRows(), one = r.filter(function (x) { return rowName(x) === SIGLOC.ore; }); return SIGLOC.ore && one.length ? one : r; }
   function placesIn(sys) { var sp = spots(), seen = {}; if (!sp) return []; Object.keys(sp).forEach(function (o) { sp[o].forEach(function (s) { if (s[0] === sys) seen[s[1]] = 1; }); }); return Object.keys(seen).sort(); }
   // planet each spawn place belongs to, so the place list reads Hurston > Arial, Aberdeen ...
@@ -3090,7 +3110,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   // type-to-find: every place (any system) and every ore row, as "Arial (Hurston, Stanton)" / "Corundum (ore)"
   function findList() { var out = [], sp = spots();
     if (sp) ["stanton", "pyro", "nyx"].forEach(function (k) { placesIn(k).forEach(function (p) { out.push({ label: p + " (" + (PLANET[p] && PLANET[p] !== p ? PLANET[p] + ", " : "") + SYSNAME[k] + ")", sys: k, place: p }); }); });
-    SIG.forEach(function (x) { var n = rowName(x); if (!out.some(function (o) { return o.ore === n; })) out.push({ label: n + " (ore)", ore: n }); });
+    SIGX.forEach(function (x) { var n = rowName(x); if (!out.some(function (o) { return o.ore === n; })) out.push({ label: n + (x[3] ? " (gem)" : " (ore)"), ore: n }); });
     ["stanton", "pyro", "nyx"].forEach(function (k) { out.push({ label: SYSNAME[k] + " (system)", sys: k, place: "" }); });
     return out; }
   window.sigFind = function (v) { var hit = findList().filter(function (o) { return o.label.toLowerCase() === String(v).trim().toLowerCase(); })[0]; if (!hit) return false;
@@ -3115,7 +3135,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (window.sigFind(t.value)) { var id = t.id; all(); draw(); var nb = document.getElementById(id); if (nb) nb.focus(); } });
   // picking an ore in the rock check shows that ore's signatures too
   document.addEventListener("change", function (e) { if (e.target.id !== "rk-ore") return;
-    if (SIG.some(function (x) { return rowName(x) === e.target.value; })) { SIGLOC.ore = e.target.value; try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} all(); draw(); } });
+    if (SIGX.some(function (x) { return rowName(x) === e.target.value; })) { SIGLOC.ore = e.target.value; try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} all(); draw(); } });
   document.addEventListener("change", function (e) {
     var t = e.target; if (!t.matches || !t.matches("[data-sigsys], [data-sigplace], [data-sigore-pick]")) return;
     var box = t.closest("#ping-all, #tl-sig"), boxId = box ? box.id : "ping-all", which = t.hasAttribute("data-sigsys") ? "data-sigsys" : t.hasAttribute("data-sigplace") ? "data-sigplace" : "data-sigore-pick";
@@ -3133,10 +3153,10 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var head = "<tr><th>Rock</th>"; for (var k = 1; k <= 10; k++) head += "<th class='num'>" + k + "</th>"; head += "</tr>";
     el.innerHTML = bar + locBar(el.id) + (list.length ? "" : "<p class='none'>None of these rock types spawn there. Pick All above or another place.</p>") + "<p class='src' style='margin:0 0 6px'>One row per rock type. The columns are how many rocks are in the cluster. Anything under 3,000 is not a rock: a ship, debris or another object.</p>" +
       "<div class='lbox' style='overflow-x:auto'><table class='lstats sigrid'><thead>" + head + "</thead><tbody>" + list.map(function (x, li) {
-        var name = x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : x[1];
-        var at = spotsAt(x), atTxt = "";
+        var name = rowName(x);
+        var at = spotsAt(x), atTxt = SGEMS[x[2]] ? "Any of: " + SGEMS[x[2]].join(", ") : "";
         if (at && at.length) { var best = {}; at.forEach(function (h) { if (!best[h.ore] || h.pct > best[h.ore]) best[h.ore] = h.pct; });
-          atTxt = SGEMS[x[2]] ? Object.keys(best).join(", ") : (best[oresOf(x)[0]] ? best[oresOf(x)[0]] + "%" + (SIGLOC.place ? "" : " best") : ""); }
+          atTxt = SGEMS[x[2]] && !x[3] ? Object.keys(best).map(function (g) { return g + (best[g] ? " " + best[g] + "%" : ""); }).join(", ") : (best[oresOf(x)[0]] ? best[oresOf(x)[0]] + "%" + (SIGLOC.place ? "" : " best") : ""); }
         var row = "<tr><th scope='row' tabindex='0' role='button' data-sigore='" + li + "' title='" + esc("Open " + name + " info") + "'>" + esc(name) + (atTxt ? "<br><span class='note'>" + esc(atTxt) + "</span>" : "") + "</th>";
         for (var k = 1; k <= 10; k++) { var v = x[0] * k; row += "<td class='num' tabindex='0' role='button' data-sv='" + v + "' data-sigore='" + li + "' data-sigk='" + k + "' title='" + esc(k + " x " + name + " = " + fmt(v) + (seen[v] > 1 ? ". Another rock type gives the same number." : "") + " Click for ore info.") + "'>" + fmt(v) + (seen[v] > 1 ? "*" : "") + "</td>"; }
         return row + "</tr>"; }).join("") +
@@ -3159,8 +3179,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function initials(n) { return n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
   function paint() {
     var x = od.list[od.i]; if (!x) return;
-    var grp = x[2] === "vehicle" || x[2] === "hand";
-    var title = od.gem || (x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : (x[1] === "Ice" ? "Raw Ice" : x[1]));
+    var grp = (x[2] === "vehicle" || x[2] === "hand") && !x[3];
+    var title = od.gem || (x[3] ? x[4] : x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : (x[1] === "Ice" ? "Raw Ice" : x[1]));
     var pic = document.getElementById("ore-pic"), img = ORE_IMG[title];
     pic.style.setProperty("--ore-c", TIERC[x[2]] || "var(--accent)");
     pic.innerHTML = img ? "<img src='" + esc(img) + "' alt='" + esc(title) + "'>" : "<span class='orebig' aria-hidden='true'>" + esc(initials(title)) + "</span>";
@@ -3170,7 +3190,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<span class='pill'>Signature " + fmt(x[0]) + " per rock</span>" +
       (od.k > 1 ? "<span class='pill'>" + od.k + " rocks = " + fmt(x[0] * od.k) + "</span>" : "") +
       (od.gem ? "<button type='button' class='btn' data-oreback>&larr; All " + (x[2] === "vehicle" ? "ROC / ATLS" : "hand") + " gems</button>" : "");
-    var out = document.getElementById("ore-out"), r = resByName(od.gem || x[1]);
+    var out = document.getElementById("ore-out"), r = resByName(od.gem || (x[3] ? x[4] : x[1]));
     if (grp && !od.gem) {
       out.innerHTML = "<p class='res-note' style='margin:0'>" + (x[2] === "vehicle" ? "Mined with a ROC or the ATLS GEO's Lawson laser." : "Mined by hand with a multitool and mining attachment.") + " Pick a gem:</p>" +
         "<div class='oregems'>" + GEMS[x[2]].map(function (g) { var has = !!resByName(g); return "<button type='button' class='chip' data-oregem='" + esc(g) + "'" + (has ? "" : " title='No price data yet'") + ">" + esc(g) + (has ? "" : " <small>no data yet</small>") + "</button>"; }).join("") + "</div>";
