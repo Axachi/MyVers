@@ -3073,18 +3073,46 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function placeRows() { return SIG.filter(function (x) { if (SIGF !== "all" && kindOf(x[2]) !== SIGF) return false; var h = spotsAt(x); return h === null || h.length > 0; }).sort(function (p, q) { return p[0] - q[0]; }); }
   function shownRows() { var r = placeRows(), one = r.filter(function (x) { return rowName(x) === SIGLOC.ore; }); return SIGLOC.ore && one.length ? one : r; }
   function placesIn(sys) { var sp = spots(), seen = {}; if (!sp) return []; Object.keys(sp).forEach(function (o) { sp[o].forEach(function (s) { if (s[0] === sys) seen[s[1]] = 1; }); }); return Object.keys(seen).sort(); }
-  function locBar() {
+  // planet each spawn place belongs to, so the place list reads Hurston > Arial, Aberdeen ...
+  var PLANET = {
+    Hurston: "Hurston", Arial: "Hurston", Aberdeen: "Hurston", Ita: "Hurston", Magda: "Hurston", "Hathor Caves (Aberdeen)": "Hurston",
+    Cellin: "Crusader", Daymar: "Crusader", Yela: "Crusader", "Yela Belt": "Crusader", "Hathor Caves (Daymar)": "Crusader",
+    Lyria: "ArcCorp", Wala: "ArcCorp", microTech: "microTech", Calliope: "microTech", Clio: "microTech", Euterpe: "microTech",
+    "Pyro I": "Pyro I", Monox: "Monox (Pyro II)", Bloom: "Bloom (Pyro III)", "Pyro IV": "Pyro IV",
+    Ignis: "Pyro V", Vatra: "Pyro V", Adir: "Pyro V", Fairo: "Pyro V", Fuego: "Pyro V", Vuur: "Pyro V", Terminus: "Terminus (Pyro VI)", "Terminus Belt": "Terminus (Pyro VI)"
+  };
+  function planetOf(p) { var m = /^(HUR|CRU|ARC|MIC)-L/.exec(p); if (m) return { HUR: "Hurston", CRU: "Crusader", ARC: "ArcCorp", MIC: "microTech" }[m[1]] + " Lagrange points"; return PLANET[p] || "Belts and clusters"; }
+  function placeOpts(pl) { var groups = {}, order = [];
+    pl.forEach(function (p) { var g = planetOf(p); if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(p); });
+    order.sort(function (a, b) { var la = / Lagrange|Belts/.test(a), lb = / Lagrange|Belts/.test(b); return la !== lb ? (la ? 1 : -1) : a.localeCompare(b); });
+    return order.map(function (g) { var ps = groups[g].sort(function (a, b) { return (a === g.split(" ")[0] ? -1 : 0) - (b === g.split(" ")[0] ? -1 : 0) || a.localeCompare(b); });
+      return "<optgroup label='" + esc(g) + "'>" + ps.map(function (p) { return "<option value='" + esc(p) + "'" + (p === SIGLOC.place ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</optgroup>"; }).join(""); }
+  // type-to-find: every place (any system) and every ore row, as "Arial (Hurston, Stanton)" / "Corundum (ore)"
+  function findList() { var out = [], sp = spots();
+    if (sp) ["stanton", "pyro", "nyx"].forEach(function (k) { placesIn(k).forEach(function (p) { out.push({ label: p + " (" + (PLANET[p] && PLANET[p] !== p ? PLANET[p] + ", " : "") + SYSNAME[k] + ")", sys: k, place: p }); }); });
+    SIG.forEach(function (x) { var n = rowName(x); if (!out.some(function (o) { return o.ore === n; })) out.push({ label: n + " (ore)", ore: n }); });
+    ["stanton", "pyro", "nyx"].forEach(function (k) { out.push({ label: SYSNAME[k] + " (system)", sys: k, place: "" }); });
+    return out; }
+  window.sigFind = function (v) { var hit = findList().filter(function (o) { return o.label.toLowerCase() === String(v).trim().toLowerCase(); })[0]; if (!hit) return false;
+    if (hit.ore != null) SIGLOC.ore = hit.ore; else { SIGLOC.sys = hit.sys; SIGLOC.place = hit.place; }
+    try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} return true; };
+  function locBar(boxId) {
     var sys = SIGLOC.sys, pl = sys ? placesIn(sys) : [];
-    if (sys && !spots() && window.loadCraft) window.loadCraft();
-    return "<div class='crbar' style='margin:0 0 8px'><label class='own'>I am in <select class='bigsel' data-sigsys aria-label='System'><option value=''>Any system (show all)</option>" +
+    if (!spots() && window.loadCraft) window.loadCraft();
+    var dl = "sigdl-" + (boxId || "x");
+    return "<div class='crbar' style='margin:0 0 8px'><div class='crsearch' style='flex:1 1 260px'><label class='label' for='sigfind-" + esc(boxId || "x") + "'>Type a place, system or ore</label><input id='sigfind-" + esc(boxId || "x") + "' type='search' data-sigfind list='" + dl + "' placeholder='e.g. Arial, Pyro, Corundum' autocomplete='off'>" +
+      "<datalist id='" + dl + "'>" + findList().map(function (o) { return "<option value='" + esc(o.label) + "'>"; }).join("") + "</datalist></div></div>" +
+      "<div class='crbar' style='margin:0 0 8px'><label class='own'>I am in<select class='bigsel' data-sigsys aria-label='System'><option value=''>Any system (show all)</option>" +
       ["stanton", "pyro", "nyx"].map(function (k) { return "<option value='" + k + "'" + (k === sys ? " selected" : "") + ">" + SYSNAME[k] + "</option>"; }).join("") + "</select></label>" +
       (sys ? "<label class='own'>at <select class='bigsel' data-sigplace aria-label='Planet, moon or belt'><option value=''>Anywhere in " + SYSNAME[sys] + "</option>" +
-        pl.map(function (p) { return "<option" + (p === SIGLOC.place ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</select></label>" : "") +
+        placeOpts(pl) + "</select></label>" : "") +
       "<label class='own'>Ore <select class='bigsel' data-sigore-pick aria-label='Ore'><option value=''>All ores</option>" +
         placeRows().map(rowName).sort().map(function (n) { return "<option" + (n === SIGLOC.ore ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></label></div>" +
       (sys && !spots() ? "<p class='src' style='margin:0 0 6px'>Loading spawn data...</p>" : sys ? "<p class='src' style='margin:0 0 6px'>Showing only rocks that spawn " + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[sys]) + ", with the share of rocks there. Spawn data from Strata by seeknd, patch 4.10.3.</p>" : "");
   }
   window.sigRefresh = function () { all(); draw(); };
+  document.addEventListener("input", function (e) { var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-sigfind")) return;
+    if (window.sigFind(t.value)) { var id = t.id; all(); draw(); var nb = document.getElementById(id); if (nb) nb.focus(); } });
   // picking an ore in the rock check shows that ore's signatures too
   document.addEventListener("change", function (e) { if (e.target.id !== "rk-ore") return;
     if (SIG.some(function (x) { return rowName(x) === e.target.value; })) { SIGLOC.ore = e.target.value; try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} all(); draw(); } });
@@ -3103,7 +3131,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var list = shownRows();
     var seen = {}; SIG.forEach(function (x) { for (var k = 1; k <= 10; k++) seen[x[0] * k] = (seen[x[0] * k] || 0) + 1; });
     var head = "<tr><th>Rock</th>"; for (var k = 1; k <= 10; k++) head += "<th class='num'>" + k + "</th>"; head += "</tr>";
-    el.innerHTML = bar + locBar() + (list.length ? "" : "<p class='none'>None of these rock types spawn there. Pick All above or another place.</p>") + "<p class='src' style='margin:0 0 6px'>One row per rock type. The columns are how many rocks are in the cluster. Anything under 3,000 is not a rock: a ship, debris or another object.</p>" +
+    el.innerHTML = bar + locBar(el.id) + (list.length ? "" : "<p class='none'>None of these rock types spawn there. Pick All above or another place.</p>") + "<p class='src' style='margin:0 0 6px'>One row per rock type. The columns are how many rocks are in the cluster. Anything under 3,000 is not a rock: a ship, debris or another object.</p>" +
       "<div class='lbox' style='overflow-x:auto'><table class='lstats sigrid'><thead>" + head + "</thead><tbody>" + list.map(function (x, li) {
         var name = x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : x[1];
         var at = spotsAt(x), atTxt = "";
