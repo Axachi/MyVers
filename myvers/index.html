@@ -658,7 +658,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
       <p class="res-note" style="margin:0">Type the signature number from an unknown contact after you ping. Each rock type has a fixed value, and a cluster shows that value times the number of rocks. Click an ore for its info.</p>
       <div class="crbar"><div class="crsearch" style="flex:0 1 240px"><label class="label" for="ping-n">Signature</label><input id="ping-n" type="number" inputmode="numeric" min="0" step="5" placeholder="e.g. 6340"></div></div>
       <div id="ping-out" aria-live="polite"></div>
-      <details class="safetips"><summary>All signature values, lowest to highest</summary><div id="ping-all"></div></details>
+      <details class="safetips" open><summary>Signature table: pick where you are and the ore</summary><div id="ping-all"></div></details>
       <p class="src" style="margin:0">Values from Strata's mining data (patch 4.10.3). Turn on Game Settings, Emissions HUD, Display Signature Values to see the numbers.</p>
     </div>
     <div class="ping">
@@ -2748,6 +2748,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var a = e.target.closest("[data-msabout]"); if (a && CR) { $("ms-q").value = ""; $("ms-sys").value = ""; $("ms-need").checked = false; msSel = window.missionNamed(a.dataset.msabout); go("missions"); return; }
     var c = e.target.closest("[data-craftbp]"); if (c && CR) { go("craft"); $("cr-q").value = ""; $("cr-cat").value = ""; $("cr-mis").value = ""; var t = CR.bp[Number(c.dataset.craftbp)]; $("cr-q").value = t[0]; sel = t; list(); show(t); return; }
   });
+  window.craftSpots = function () { return CR ? CR.spots : null; };
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
   window.loadCraft = function () {
     if (CR || loading) return; loading = true; $("cr-count").textContent = "Loading blueprints...";
@@ -2764,6 +2765,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
       $("cr-src").textContent = "Blueprint data from the Forge crafting calculator by seeknd, patch " + d.patch + ", updated " + d.updated + ". Amounts in SCU; the fabricator shows cSCU (1 SCU = 100 cSCU).";
       list();
       if (curTab() === "missions") window.drawMissions();
+      if (window.sigRefresh) window.sigRefresh();
+      if (window.rockRefresh) window.rockRefresh();
     }).catch(function () { loading = false; $("cr-count").textContent = "Could not load the blueprint data. Reload the page to try again."; });
   };
   function list() {
@@ -3057,18 +3060,56 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   var SIGF = "all";
   try { SIGF = localStorage.getItem("vmb-sigf") || "all"; } catch (e) {}
+  // Where you are: narrows the matrix to rocks that spawn there (Strata spawn data in crafting.json)
+  var SIGLOC = { sys: "", place: "" };
+  try { var sl = JSON.parse(localStorage.getItem("vmb-sigloc") || "null"); if (sl && typeof sl.sys === "string") SIGLOC = sl; } catch (e) {}
+  var SGEMS = { vehicle: ["Beradom", "Feynmaline", "Glacosite", "Carinite"], hand: ["Hadanite", "Aphorite", "Janalite", "Dolivine", "Carinite", "Jaclium", "Sadaryx", "Saldynium"] };
+  function oresOf(x) { return SGEMS[x[2]] || [x[1] === "Ice" ? "Pressurized Ice" : x[1]]; }
+  function spots() { return window.craftSpots ? window.craftSpots() : null; }
+  function spotsAt(x) { var sp = spots(); if (!sp || !SIGLOC.sys) return null; var hits = [];
+    oresOf(x).forEach(function (o) { (sp[o] || []).forEach(function (s) { if (s[0] === SIGLOC.sys && (!SIGLOC.place || s[1] === SIGLOC.place)) hits.push({ ore: o, place: s[1], pct: s[3] || 0 }); }); });
+    return hits; }
+  function rowName(x) { return x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : x[1]; }
+  function placeRows() { return SIG.filter(function (x) { if (SIGF !== "all" && kindOf(x[2]) !== SIGF) return false; var h = spotsAt(x); return h === null || h.length > 0; }).sort(function (p, q) { return p[0] - q[0]; }); }
+  function shownRows() { var r = placeRows(), one = r.filter(function (x) { return rowName(x) === SIGLOC.ore; }); return SIGLOC.ore && one.length ? one : r; }
+  function placesIn(sys) { var sp = spots(), seen = {}; if (!sp) return []; Object.keys(sp).forEach(function (o) { sp[o].forEach(function (s) { if (s[0] === sys) seen[s[1]] = 1; }); }); return Object.keys(seen).sort(); }
+  function locBar() {
+    var sys = SIGLOC.sys, pl = sys ? placesIn(sys) : [];
+    if (sys && !spots() && window.loadCraft) window.loadCraft();
+    return "<div class='crbar' style='margin:0 0 8px'><label class='own'>I am in <select class='bigsel' data-sigsys aria-label='System'><option value=''>Any system (show all)</option>" +
+      ["stanton", "pyro", "nyx"].map(function (k) { return "<option value='" + k + "'" + (k === sys ? " selected" : "") + ">" + SYSNAME[k] + "</option>"; }).join("") + "</select></label>" +
+      (sys ? "<label class='own'>at <select class='bigsel' data-sigplace aria-label='Planet, moon or belt'><option value=''>Anywhere in " + SYSNAME[sys] + "</option>" +
+        pl.map(function (p) { return "<option" + (p === SIGLOC.place ? " selected" : "") + ">" + esc(p) + "</option>"; }).join("") + "</select></label>" : "") +
+      "<label class='own'>Ore <select class='bigsel' data-sigore-pick aria-label='Ore'><option value=''>All ores</option>" +
+        placeRows().map(rowName).sort().map(function (n) { return "<option" + (n === SIGLOC.ore ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></label></div>" +
+      (sys && !spots() ? "<p class='src' style='margin:0 0 6px'>Loading spawn data...</p>" : sys ? "<p class='src' style='margin:0 0 6px'>Showing only rocks that spawn " + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[sys]) + ", with the share of rocks there. Spawn data from Strata by seeknd, patch 4.10.3.</p>" : "");
+  }
+  window.sigRefresh = function () { all(); draw(); };
+  // picking an ore in the rock check shows that ore's signatures too
+  document.addEventListener("change", function (e) { if (e.target.id !== "rk-ore") return;
+    if (SIG.some(function (x) { return rowName(x) === e.target.value; })) { SIGLOC.ore = e.target.value; try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} all(); draw(); } });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t.matches || !t.matches("[data-sigsys], [data-sigplace], [data-sigore-pick]")) return;
+    var box = t.closest("#ping-all, #tl-sig"), boxId = box ? box.id : "ping-all", which = t.hasAttribute("data-sigsys") ? "data-sigsys" : t.hasAttribute("data-sigplace") ? "data-sigplace" : "data-sigore-pick";
+    if (which === "data-sigsys") { SIGLOC.sys = t.value; SIGLOC.place = ""; } else if (which === "data-sigplace") SIGLOC.place = t.value; else SIGLOC.ore = t.value;
+    try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {}
+    all(); draw(); var nb = document.querySelector("#" + boxId + " [" + which + "]"); if (nb) nb.focus();
+  });
   function kindOf(t) { return t === "hand" ? "hand" : t === "vehicle" ? "vehicle" : "ship"; }
   function all() { ["ping-all", "tl-sig"].forEach(function (id) { var el = document.getElementById(id); if (el) fill(el); }); }
   function fill(el) {
     var segs = [["all", "All"], ["ship", "Ship ore"], ["vehicle", "ROC / ATLS"], ["hand", "Hand"]];
     var bar = "<div class='seg' role='group' aria-label='Show signatures for' style='margin:0 0 8px'>" + segs.map(function (g) { return "<button type='button' data-sigf='" + g[0] + "' aria-pressed='" + (SIGF === g[0]) + "'>" + g[1] + "</button>"; }).join("") + "</div>";
-    var list = SIG.filter(function (x) { return SIGF === "all" || kindOf(x[2]) === SIGF; }).sort(function (p, q) { return p[0] - q[0]; });
+    var list = shownRows();
     var seen = {}; SIG.forEach(function (x) { for (var k = 1; k <= 10; k++) seen[x[0] * k] = (seen[x[0] * k] || 0) + 1; });
     var head = "<tr><th>Rock</th>"; for (var k = 1; k <= 10; k++) head += "<th class='num'>" + k + "</th>"; head += "</tr>";
-    el.innerHTML = bar + "<p class='src' style='margin:0 0 6px'>One row per rock type. The columns are how many rocks are in the cluster. Anything under 3,000 is not a rock: a ship, debris or another object.</p>" +
+    el.innerHTML = bar + locBar() + (list.length ? "" : "<p class='none'>None of these rock types spawn there. Pick All above or another place.</p>") + "<p class='src' style='margin:0 0 6px'>One row per rock type. The columns are how many rocks are in the cluster. Anything under 3,000 is not a rock: a ship, debris or another object.</p>" +
       "<div class='lbox' style='overflow-x:auto'><table class='lstats sigrid'><thead>" + head + "</thead><tbody>" + list.map(function (x, li) {
         var name = x[2] === "vehicle" ? "ROC / ATLS gems" : x[2] === "hand" ? "Hand gems" : x[1];
-        var row = "<tr><th scope='row' tabindex='0' role='button' data-sigore='" + li + "' title='" + esc("Open " + name + " info") + "'>" + esc(name) + "</th>";
+        var at = spotsAt(x), atTxt = "";
+        if (at && at.length) { var best = {}; at.forEach(function (h) { if (!best[h.ore] || h.pct > best[h.ore]) best[h.ore] = h.pct; });
+          atTxt = SGEMS[x[2]] ? Object.keys(best).join(", ") : (best[oresOf(x)[0]] ? best[oresOf(x)[0]] + "%" + (SIGLOC.place ? "" : " best") : ""); }
+        var row = "<tr><th scope='row' tabindex='0' role='button' data-sigore='" + li + "' title='" + esc("Open " + name + " info") + "'>" + esc(name) + (atTxt ? "<br><span class='note'>" + esc(atTxt) + "</span>" : "") + "</th>";
         for (var k = 1; k <= 10; k++) { var v = x[0] * k; row += "<td class='num' tabindex='0' role='button' data-sv='" + v + "' data-sigore='" + li + "' data-sigk='" + k + "' title='" + esc(k + " x " + name + " = " + fmt(v) + (seen[v] > 1 ? ". Another rock type gives the same number." : "") + " Click for ore info.") + "'>" + fmt(v) + (seen[v] > 1 ? "*" : "") + "</td>"; }
         return row + "</tr>"; }).join("") +
       "</tbody></table></div><p class='src' style='margin:4px 0 0'>* Another rock type gives the same number. Fly closer or narrow the scan to tell them apart. Hand gems: Hadanite, Aphorite, Janalite, Dolivine, Carinite, Jaclium, Sadaryx, Saldynium. ROC / ATLS gems: Beradom, Feynmaline, Glacosite, Carinite.</p>"; }
@@ -3085,7 +3126,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var TIERC = { legendary: "#c99a2e", epic: "#c4622d", rare: "#1b8a82", uncommon: "#3a78b5", common: "#6b7f8c", vehicle: "#4e8a3e", hand: "#8a6d3b" };
   var GEMS = { vehicle: ["Beradom", "Feynmaline", "Glacosite", "Carinite"], hand: ["Hadanite", "Aphorite", "Janalite", "Dolivine", "Carinite", "Jaclium", "Sadaryx", "Saldynium"] };
   var dlg = document.getElementById("oredlg"), od = { list: [], i: 0, k: 0, gem: null, back: null };
-  function rowsShown() { return SIG.filter(function (x) { return SIGF === "all" || kindOf(x[2]) === SIGF; }).sort(function (p, q) { return p[0] - q[0]; }); }
+  function rowsShown() { return shownRows(); }
   function resByName(n) { var key = n === "Ice" ? "Raw Ice" : n; return RES.filter(function (r) { return r.name === key; })[0]; }
   function initials(n) { return n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
   function paint() {
