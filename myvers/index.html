@@ -363,6 +363,8 @@ h2 { letter-spacing: -0.005em; }
 .crlist .none { padding: 10px 12px; }
 .crcard { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .crctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.crset { display: grid; gap: 6px; }
+.lstats tfoot th, .lstats tfoot td { border-top: 2px solid var(--line, currentColor); }
 .qmin { color: var(--bad); font-weight: 700; }
 .orereq pre { margin: 6px 0 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; font: 0.85rem var(--font-mono); }
 .crsrc { margin: 4px 0 0; padding-left: 1.2em; }
@@ -2851,34 +2853,69 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (unknown.length ? "<p class='src' style='margin:0'>Not mined, get these another way: " + esc(unknown.join("; ")) + ".</p>" : "") +
       "<p class='src' style='margin:0'>Spawn odds from " + esc(CR.spotsrc) + ". The run picks the system with most of what you need, starting with the one you are in.</p></div>";
   }
+  // ---- Whole armour set: every piece that shares the blueprint's set name, crafted as one order ----
+  var setOn = false, setPick = {}, setKey = "", SETORDER = ["helmet", "core", "arms", "legs", "suit"];
+  try { setOn = localStorage.getItem("vmb-crset") === "1"; } catch (e) {}
+  function setPieces(b) {
+    if (b[1] !== "Armor" || !b[12]) return [];
+    var by = {}; CR.bp.forEach(function (o) { if (o[1] !== "Armor" || o[12] !== b[12]) return; var k = o[2], h = by[k];
+      if (!h || o === b || (h !== b && !h[8] && o[8])) by[k] = o; });
+    return SETORDER.filter(function (k) { return by[k]; }).map(function (k) { return by[k]; });
+  }
+  function setTitle(b) { return b[12].charAt(0).toUpperCase() + b[12].slice(1); }
+  // one recipe for the picked pieces: the same material in several pieces is added up, the strictest quality wins
+  function setRecipe(b, pcs) {
+    if (setKey !== b[12]) { setKey = b[12]; setPick = {}; }
+    var picked = pcs.filter(function (o) { return setPick[o[2]] !== false; }), by = {}, order = [];
+    picked.forEach(function (o) { o[9].forEach(function (r) { var k = r[1] + "|" + (r[3] ? 1 : 0), m = by[k];
+      if (!m) { m = by[k] = [[], r[1], 0, r[3], 0]; order.push(k); }
+      if (m[0].indexOf(r[0]) < 0) m[0].push(r[0]); m[2] += r[2]; m[4] = Math.max(m[4], r[4]); }); });
+    var R = b.slice(); R[0] = setTitle(b) + " set"; R[7] = picked.reduce(function (a, o) { return a + o[7]; }, 0); R[14] = {};
+    R[9] = order.map(function (k) { var m = by[k]; return [m[0].join(", "), m[1], Math.round(m[2] * 100) / 100, m[3], m[4]]; });
+    R.pieces = picked; return R;
+  }
+  function setHtml(b, pcs, R) {
+    var out = "<div class='crset'><label class='own'><input type='checkbox' id='cr-set'" + (R ? " checked" : "") + "> Craft the whole set: <strong>" + esc(setTitle(b)) + "</strong> (" + pcs.length + " pieces)</label>";
+    if (!R) return out + "</div>";
+    return out + "<div class='lbox'><table class='lstats'><thead><tr><th>Piece</th><th>Blueprint</th><th>How to get it</th></tr></thead><tbody>" + pcs.map(function (o) {
+      var on = R.pieces.indexOf(o) > -1, last = on && R.pieces.length === 1;
+      return "<tr><td><label class='own'><input type='checkbox' data-setpc='" + esc(o[2]) + "'" + (on ? " checked" : "") + (last ? " disabled title='Keep at least one piece'" : "") + "> " + esc((KLABEL[o[2]] || o[2]).replace(/^./, function (c) { return c.toUpperCase(); })) + "</label></td>" +
+        "<td>" + (o === b ? "<strong>" + esc(o[0]) + "</strong>" : "<button type='button' class='linkbtn' data-bp='" + o.i + "'>" + esc(o[0]) + "</button>") + (has(o) ? " <span class='note'>you have it</span>" : "") + "</td><td>" + esc(bestDrop(o)) + "</td></tr>"; }).join("") +
+      "</tbody></table></div><p class='src' style='margin:0'>Untick a piece you already have or don't want. The table below adds up the material for the ticked pieces.</p></div>";
+  }
   function msLi(s) { var g = giverOf(s[0]);
     return "<li><button type='button' class='linkbtn' data-msabout='" + esc(s[0]) + "' title='What this mission is and what else it gives'>" + esc(s[0]) + "</button> <span class='note'>" + (s[2] === "G" ? "guaranteed" : s[1] != null ? s[1] + "%" : "") + (g && g[0] !== "Reward tables" ? ", " + esc(g[0]) : g ? ", reward table" : "") + "</span></li>"; }
   function show(b) {
     sel = b; var n = Math.max(1, Number(($("cr-n") || {}).value) || 1), aim = Math.min(1000, Math.max(0, Number(($("cr-aim") || {}).value) || 0));
-    var rows = b[9].map(function (r) {
+    var pcs = setPieces(b), S = setOn && pcs.length > 1 ? setRecipe(b, pcs) : null, R = S || b;
+    var totScu = R[9].reduce(function (a, r) { return a + (r[3] ? 0 : r[2] * n); }, 0), totPcs = R[9].reduce(function (a, r) { return a + (r[3] ? r[2] * n : 0); }, 0);
+    var rows = R[9].map(function (r) {
       var isItem = r[3], m = r[1], info = isItem ? (CR.gems[m] || "unknown") : (CR.mats[m] || ["", "unknown"])[1], raw = isItem ? m : (CR.mats[m] || [m])[0];
       var mined = /ship|roc|hand/.test(info), need = mined ? Math.max(r[4], aim) : r[4], resName = RES.some(function (x) { return x.name === m; }) ? m : null;
-      return "<tr><td><strong>" + esc(r[0]) + "</strong>" + (qfx(b, r[0], aim) ? "<br><span class='note'>" + qfx(b, r[0], aim) + "</span>" : STAT[r[0]] ? "<br><span class='note'>Affects " + esc(STAT[r[0]].toLowerCase()) + "</span>" : "") + "</td>" +
+      return "<tr><td><strong>" + esc(r[0]) + "</strong>" + (!S && qfx(b, r[0], aim) ? "<br><span class='note'>" + qfx(b, r[0], aim) + "</span>" : STAT[r[0]] ? "<br><span class='note'>Affects " + esc(STAT[r[0]].toLowerCase()) + "</span>" : "") + "</td>" +
         "<td>" + esc(m) + (raw && raw !== m ? "<br><span class='note'>Mine: " + esc(raw) + "</span>" : "") + "</td>" +
         "<td class='num'>" + (isItem ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU") + "</td>" +
         "<td class='num'>" + (r[4] > 1 ? "<span class='qmin'>" + r[4] + "+</span>" : "Any") + (need > r[4] ? "<br><span class='note'>Aim " + need + "+</span>" : "") + "</td>" +
         "<td>" + esc(HOW[info] || info) + (resName ? " <button type='button' class='btn' data-resgo='" + esc(resName) + "'>Where</button>" : "") + "</td></tr>"; }).join("");
-    var req = b[9].map(function (r) { var info = r[3] ? (CR.gems[r[1]] || "") : (CR.mats[r[1]] || ["", ""])[1], need = /ship|roc|hand/.test(info) ? Math.max(r[4], aim) : r[4]; return r[1] + ": " + (r[3] ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU") + (need > 1 ? ", quality " + need + " or better" : ", any quality"); });
-    var hard = b[9].filter(function (r) { return r[4] > 1; });
+    var req = R[9].map(function (r) { var info = r[3] ? (CR.gems[r[1]] || "") : (CR.mats[r[1]] || ["", ""])[1], need = /ship|roc|hand/.test(info) ? Math.max(r[4], aim) : r[4]; return r[1] + ": " + (r[3] ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU") + (need > 1 ? ", quality " + need + " or better" : ", any quality"); });
+    var hard = R[9].filter(function (r) { return r[4] > 1; });
+    var totTxt = (totScu ? scu(Math.round(totScu * 100) / 100) + " SCU" : "") + (totScu && totPcs ? " plus " : "") + (totPcs ? totPcs + " gem" + (totPcs === 1 ? "" : "s") : "");
     $("cr-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(b[0]) + "</h3><span class='pill'>" + esc(kindOf(b)) + "</span>" +
       (b[3] ? "<span class='pill'>S" + b[3] + "</span>" : "") + (b[4] || b[5] ? "<span class='pill'>" + esc([b[5], b[4] ? "grade " + b[4] : ""].filter(Boolean).join(", ")) + "</span>" : "") + "</div>" +
-      "<p class='res-note'>" + esc([isMaker(b[6]) ? "Made by " + (b[6].length <= 4 ? b[6].toUpperCase() : b[6]) : "", b[12] ? b[12].charAt(0).toUpperCase() + b[12].slice(1) : "", "Craft time " + mins(b[7] * n) + (n > 1 ? " for " + n : "")].filter(Boolean).join(". ")) + "." + (b[8] ? "" : " <strong>This blueprint cannot be obtained in the current patch.</strong>") + "</p>" +
+      "<p class='res-note'>" + esc([isMaker(b[6]) ? "Made by " + (b[6].length <= 4 ? b[6].toUpperCase() : b[6]) : "", b[12] ? b[12].charAt(0).toUpperCase() + b[12].slice(1) : "", "Craft time " + mins(R[7] * n) + (S ? " for the " + S.pieces.length + " pieces" + (n > 1 ? ", x" + n : "") : n > 1 ? " for " + n : "")].filter(Boolean).join(". ")) + "." + (b[8] ? "" : " <strong>This blueprint cannot be obtained in the current patch.</strong>") + "</p>" +
       (function () { if (!/^Ship /.test(b[1]) || !window.fitsYourShips) return ""; var fy = window.fitsYourShips(b[0]); if (!fy) return "";
         return "<p class='res-note' style='margin:0'>" + (fy.ships.length ? "Fits your <strong>" + esc(fy.ships.join(", ")) + "</strong> (size " + fy.c.s + " " + esc(fy.c.t === "WeaponGun" ? "weapon" : fy.c.t.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()) + ")." : "Does not fit any ship you have ticked in the Shipyard.") +
           " <button type='button' class='btn' data-go='shipyard'>Open Shipyard</button></p>"; })() + kindHtml(b) +
-      "<div class='crctl'><label class='own'>How many <input id='cr-n' type='number' min='1' max='99' value='" + n + "' class='qty'></label>" +
+      (pcs.length > 1 ? setHtml(b, pcs, S) : "") +
+      "<div class='crctl'><label class='own'>" + (S ? "How many sets" : "How many") + " <input id='cr-n' type='number' min='1' max='99' value='" + n + "' class='qty'></label>" +
       "<label class='own'>Aim for quality <input id='cr-aim' type='number' min='0' max='1000' step='50' value='" + aim + "' class='qty'></label>" +
       "<label class='own'><input type='checkbox' id='cr-own'" + (has(b) ? " checked" : "") + "> I have this blueprint</label></div>" +
-      "<div class='lbox'><table class='lstats'><thead><tr><th>Slot</th><th>Material</th><th class='num'>Amount</th><th class='num'>Min quality</th><th>Get it by</th></tr></thead><tbody>" + rows + "</tbody></table></div>" +
+      "<div class='lbox'><table class='lstats'><thead><tr><th>Slot</th><th>Material</th><th class='num'>Amount</th><th class='num'>Min quality</th><th>Get it by</th></tr></thead><tbody>" + rows + "</tbody>" +
+        (totTxt ? "<tfoot><tr><th scope='row' colspan='2'>Total" + (S ? " for " + S.pieces.length + " pieces" : "") + (n > 1 ? " x" + n : "") + "</th><td class='num'><strong>" + totTxt + "</strong></td><td colspan='2'></td></tr></tfoot>" : "") + "</table></div>" +
       (hard.length ? "<p class='warn' style='margin:8px 0 0'>The fabricator rejects " + esc(hard.map(function (r) { return r[1] + " below " + r[4]; }).join(" and ")) + ".</p>" : "") +
-      "<p style='margin:0'><button type='button' class='btn primary' data-crrun>" + (runOpen ? "Hide the mining run" : "Plan a mining run for this") + "</button></p>" +
-      (runOpen ? runHtml(b, n, aim) : "") +
-      "<div class='orereq'><strong>Ore request</strong> <button type='button' class='btn' data-crcopy>Copy</button><pre id='cr-req'>" + esc(b[0] + (n > 1 ? " x" + n : "") + "\n" + req.join("\n")) + "</pre></div>" +
+      "<p style='margin:0'><button type='button' class='btn primary' data-crrun>" + (runOpen ? "Hide the mining run" : S ? "Plan a mining run for the set" : "Plan a mining run for this") + "</button></p>" +
+      (runOpen ? runHtml(R, n, aim) : "") +
+      "<div class='orereq'><strong>Ore request</strong> <button type='button' class='btn' data-crcopy>Copy</button><pre id='cr-req'>" + esc(R[0] + (n > 1 ? " x" + n : "") + (S ? " (" + S.pieces.map(function (o) { return KLABEL[o[2]] || o[2]; }).join(", ") + ")" : "") + "\n" + req.join("\n") + (totTxt ? "\nTotal: " + totTxt : "")) + "</pre></div>" +
       "<details class='safetips'><summary>How quality works</summary><ul><li>Quality runs from 0 to 1,000 and shows when you scan a rock, in your inventory and in the fabricator.</li>" +
       "<li>Higher quality improves the stat of the slot it goes into. Set \"Aim for quality\" to plan for better gear.</li>" +
       "<li>Any or 1 means the fabricator takes any quality. A number means it rejects anything lower.</li><li>Some recipes give worse-than-normal stats when the quality is very low. Mixed qualities in one slot average out.</li>" +
@@ -2899,6 +2936,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (id === "cr-cat" || id === "cr-ob" || id === "cr-mine" || id === "cr-mis") { sel = null; list(); }
     if (id === "cr-loc") { try { localStorage.setItem("vmb-loc", e.target.value); } catch (er) {} var hs = document.getElementById("here-loc"); if (hs && hs.value !== e.target.value) { hs.value = e.target.value; hs.dispatchEvent(new Event("change")); } if (sel) show(sel); var cl = $("cr-loc"); if (cl) cl.focus(); }
     if (id === "cr-own" && sel) { setHas(sel, e.target.checked); list(); }
+    if (id === "cr-set" && sel) { setOn = e.target.checked; try { localStorage.setItem("vmb-crset", setOn ? "1" : "0"); } catch (er) {} show(sel); var cs = $("cr-set"); if (cs) cs.focus(); }
+    if (e.target.hasAttribute && e.target.hasAttribute("data-setpc") && sel) { var sk = e.target.dataset.setpc; setPick[sk] = e.target.checked; show(sel);
+      var sp = document.querySelector("[data-setpc='" + sk + "']"); if (sp) sp.focus(); }
     if (e.target.hasAttribute && e.target.hasAttribute("data-own") && CR) { var ob2 = CR.bp[Number(e.target.dataset.own)]; setHas(ob2, e.target.checked);
       var keepI = ob2.i; list(); var cb = document.querySelector("[data-own='" + keepI + "']"); if (cb) cb.focus(); if (sel === ob2) { var oc = $("cr-own"); if (oc) oc.checked = e.target.checked; } }
   });
