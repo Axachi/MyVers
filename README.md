@@ -11,6 +11,7 @@ A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It
 | **Sell** | **My haul** (refinery, what to keep over your quality line, where each ore pays most) · **Ore prices** (spawns, sell points and refining for every resource) · **At my location** (what the station sells and buys) |
 | **Craft** | **Blueprints** (recipes, minimum quality, which missions drop them) |
 | **Ships** | **Mining ships** (Golem, Prospector, MOLE, ROC, ATLS and their laser heads) · **Shipyard** (stock loadout, upgrades, and where to buy or rent each ship) |
+| **Tools** | **Tools** (signature matrix and community links) · **Overlay** (a small page to pin on top of the game: signature decoder, nearest refinery and your last ore request; open `myvers/#overlay` in its own window) |
 
 Any ore name opens an ore card with where it spawns, sells and refines.
 

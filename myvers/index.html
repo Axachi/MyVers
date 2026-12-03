@@ -364,6 +364,18 @@ h2 { letter-spacing: -0.005em; }
 .crcard { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .crctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .crset { display: grid; gap: 6px; }
+/* in-game overlay: a narrow page with no header or footer, pinned on top of the game */
+html.ovmode .topbar, html.ovmode .appfoot, html.ovmode #themeline { display: none; }
+html.ovmode .wrap { max-width: 480px; padding-top: 10px; }
+.ovl { display: grid; gap: 12px; }
+.ovl[hidden] { display: none; }
+.ovhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ovhead h2 { margin: 0; font-size: 1.15rem; }
+.ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.ovpanel input { font-size: 1.4rem; }
+.ovpanel pre { margin: 0; white-space: pre-wrap; }
+.ovbig { margin: 0; font-size: 1.15rem; }
+.ovl [data-resgo] { display: none; }
 .lstats tfoot th, .lstats tfoot td { border-top: 2px solid var(--line, currentColor); }
 .qmin { color: var(--bad); font-weight: 700; }
 .orereq pre { margin: 6px 0 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; font: 0.85rem var(--font-mono); }
@@ -699,9 +711,23 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <p class="src">Mission names and drop chances come from the game files through the Forge crafting calculator. The short descriptions are our summary from the name and the company; read the contract in your mobiGlas for the details.</p>
   </section>
 
+  <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
+    <div class="ovpanel"><label class="label" for="ov-ping">Signature</label><input id="ov-ping" type="number" inputmode="numeric" min="0" step="5" placeholder="Type the ping number"><div id="ov-ping-out" aria-live="polite"></div></div>
+    <div class="ovpanel"><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
+    <div class="ovpanel"><span class="label">Ore request</span><pre id="ov-req"></pre></div>
+    <details class="safetips"><summary>Keep this on top of the game</summary><ol>
+      <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
+      <li>Open this page in its own small browser window and drag it to a corner.</li>
+      <li>Install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin.</li>
+      <li>Alt + Tab moves between the game and the overlay. Everything here is saved in your browser, so the page remembers your last values.</li>
+    </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
+  </section>
+
   <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
     <h2 id="tl-h">Tools</h2>
     <p class="res-note">Quick references to keep open while you play, shortcuts to the tools in MyVers, and other community sites worth knowing.</p>
+    <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="overlay">Open the in-game overlay</button> A small page to pin on top of Star Citizen: signature decoder, nearest refinery and your ore request. Open it in its own window at <code>#overlay</code>.</p>
 
     <h3 class="sub-h" id="tl-sig-h">Signature matrix</h3>
     <p class="res-note" style="margin:0">Type the number from your ping to see what the cluster is, or read it off the table. Click a cell for ore info.</p>
@@ -2474,7 +2500,7 @@ var GROUPS = {
   sell: [["haul", "My haul"], ["resources", "Ore prices"], ["here", "At my location"]],
   craft: [["craft", "Blueprints"], ["missions", "Missions"]],
   fly: [["ships", "Mining ships"], ["shipyard", "Shipyard"]],
-  tools: [["tools", "Tools"]]
+  tools: [["tools", "Tools"], ["overlay", "Overlay"]]
 };
 var TABS = [], GROUP_OF = {}, LASTIN = {};
 Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (p) { TABS.push(p[0]); GROUP_OF[p[0]] = g; }); });
@@ -2482,6 +2508,8 @@ function showTab(t) {
   if (SYS.indexOf(t) > -1) { state.sys = t; render(); t = "spots"; }
   if (TABS.indexOf(t) < 0) t = "welcome";
   document.querySelectorAll("section[data-tab]").forEach(function (s) { s.hidden = s.dataset.tab !== t; });
+  document.documentElement.classList.toggle("ovmode", t === "overlay");
+  if (t === "overlay" && window.drawOverlay) window.drawOverlay();
   if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
   if (t === "missions" && window.drawMissions) window.drawMissions();
   if (t === "shipyard" && window.loadShipyard) window.loadShipyard();
@@ -2751,6 +2779,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var c = e.target.closest("[data-craftbp]"); if (c && CR) { go("craft"); $("cr-q").value = ""; $("cr-cat").value = ""; $("cr-mis").value = ""; var t = CR.bp[Number(c.dataset.craftbp)]; $("cr-q").value = t[0]; sel = t; list(); show(t); return; }
   });
   window.craftSpots = function () { return CR ? CR.spots : null; };
+  window.refNear = function (sys, place) { return refNear(sys, place); };
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
   window.loadCraft = function () {
     if (CR || loading) return; loading = true; $("cr-count").textContent = "Loading blueprints...";
@@ -2897,9 +2926,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
         "<td class='num'>" + (isItem ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU") + "</td>" +
         "<td class='num'>" + (r[4] > 1 ? "<span class='qmin'>" + r[4] + "+</span>" : "Any") + (need > r[4] ? "<br><span class='note'>Aim " + need + "+</span>" : "") + "</td>" +
         "<td>" + esc(HOW[info] || info) + (resName ? " <button type='button' class='btn' data-resgo='" + esc(resName) + "'>Where</button>" : "") + "</td></tr>"; }).join("");
+    var reqHead = R[0] + (n > 1 ? " x" + n : "") + (S ? " (" + S.pieces.map(function (o) { return KLABEL[o[2]] || o[2]; }).join(", ") + ")" : "");
     var req = R[9].map(function (r) { var info = r[3] ? (CR.gems[r[1]] || "") : (CR.mats[r[1]] || ["", ""])[1], need = /ship|roc|hand/.test(info) ? Math.max(r[4], aim) : r[4]; return r[1] + ": " + (r[3] ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU") + (need > 1 ? ", quality " + need + " or better" : ", any quality"); });
     var hard = R[9].filter(function (r) { return r[4] > 1; });
     var totTxt = (totScu ? scu(Math.round(totScu * 100) / 100) + " SCU" : "") + (totScu && totPcs ? " plus " : "") + (totPcs ? totPcs + " gem" + (totPcs === 1 ? "" : "s") : "");
+    var reqText = reqHead + "\n" + req.join("\n") + (totTxt ? "\nTotal: " + totTxt : "");
+    try { localStorage.setItem("vmb-orereq", reqText); } catch (e) {} // the overlay shows the last ore request
     $("cr-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(b[0]) + "</h3><span class='pill'>" + esc(kindOf(b)) + "</span>" +
       (b[3] ? "<span class='pill'>S" + b[3] + "</span>" : "") + (b[4] || b[5] ? "<span class='pill'>" + esc([b[5], b[4] ? "grade " + b[4] : ""].filter(Boolean).join(", ")) + "</span>" : "") + "</div>" +
       "<p class='res-note'>" + esc([isMaker(b[6]) ? "Made by " + (b[6].length <= 4 ? b[6].toUpperCase() : b[6]) : "", b[12] ? b[12].charAt(0).toUpperCase() + b[12].slice(1) : "", "Craft time " + mins(R[7] * n) + (S ? " for the " + S.pieces.length + " pieces" + (n > 1 ? ", x" + n : "") : n > 1 ? " for " + n : "")].filter(Boolean).join(". ")) + "." + (b[8] ? "" : " <strong>This blueprint cannot be obtained in the current patch.</strong>") + "</p>" +
@@ -2915,7 +2947,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (hard.length ? "<p class='warn' style='margin:8px 0 0'>The fabricator rejects " + esc(hard.map(function (r) { return r[1] + " below " + r[4]; }).join(" and ")) + ".</p>" : "") +
       "<p style='margin:0'><button type='button' class='btn primary' data-crrun>" + (runOpen ? "Hide the mining run" : S ? "Plan a mining run for the set" : "Plan a mining run for this") + "</button></p>" +
       (runOpen ? runHtml(R, n, aim) : "") +
-      "<div class='orereq'><strong>Ore request</strong> <button type='button' class='btn' data-crcopy>Copy</button><pre id='cr-req'>" + esc(R[0] + (n > 1 ? " x" + n : "") + (S ? " (" + S.pieces.map(function (o) { return KLABEL[o[2]] || o[2]; }).join(", ") + ")" : "") + "\n" + req.join("\n") + (totTxt ? "\nTotal: " + totTxt : "")) + "</pre></div>" +
+      "<div class='orereq'><strong>Ore request</strong> <button type='button' class='btn' data-crcopy>Copy</button><pre id='cr-req'>" + esc(reqText) + "</pre></div>" +
       "<details class='safetips'><summary>How quality works</summary><ul><li>Quality runs from 0 to 1,000 and shows when you scan a rock, in your inventory and in the fabricator.</li>" +
       "<li>Higher quality improves the stat of the slot it goes into. Set \"Aim for quality\" to plan for better gear.</li>" +
       "<li>Any or 1 means the fabricator takes any quality. A number means it rejects anything lower.</li><li>Some recipes give worse-than-normal stats when the quality is very low. Mixed qualities in one slot average out.</li>" +
@@ -3087,6 +3119,44 @@ document.getElementById("systems").addEventListener("click", function (e) {
   });
 })();
 
+// ---------- In-game overlay (#overlay): a small page to pin on top of the game ----------
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  // cities and orbital stations sit at a planet or moon on the map
+  var AT = { "Lorville": "Hurston", "Everus Harbor": "Hurston", "New Babbage": "microTech", "Port Tressler": "microTech", "Area 18": "ArcCorp", "Baijini Point": "ArcCorp",
+    "Orison": "Crusader", "Seraphim Station": "Crusader", "GrimHEX": "Yela" };
+  function places() { var out = [];
+    ["stanton", "pyro", "nyx"].forEach(function (s) { mapNodes(s).forEach(function (n) { out.push({ sys: s, id: n.id, group: n.group, kind: n.kind }); }); }); return out; }
+  function nearNow() {
+    var all = places(), saved = get("vmb-ovnear", ""), hit = all.filter(function (p) { return p.sys + "|" + p.id === saved; })[0];
+    if (hit) return hit;
+    var loc = get("vmb-loc", homeLoc()); loc = AT[loc] || loc;
+    return all.filter(function (p) { return p.id === loc; })[0] || all[0];
+  }
+  function refHtml(p) {
+    var best = window.refNear ? window.refNear(p.sys, p.id) : null; if (!best) return "<p class='none' style='margin:0'>No refinery data for this system.</p>";
+    var nodes = mapNodes(p.sys), by = {}; nodes.forEach(function (n) { by[n.id] = n; });
+    var also = MAPS[p.sys].refineries.filter(function (r) { return r !== best && p.group && by[r] && by[r].group === p.group; });
+    var rk = riskOf(best);
+    return "<p class='ovbig'>Refine at <strong>" + esc(best) + "</strong></p>" +
+      (also.length ? "<p class='note' style='margin:0'>Also close: " + esc(also.join(", ")) + "</p>" : "") +
+      (rk ? "<p class='warn' style='margin:4px 0 0'>" + esc(best) + ": " + esc(rk[1]) + ".</p>" : "") +
+      "<p class='src' style='margin:4px 0 0'>Nearest on the MyVers map, skipping contested zones when there is another choice. Check the distance in your Starmap.</p>";
+  }
+  window.drawOverlay = function () {
+    var sel = $("ov-near"); if (!sel) return;
+    var cur = nearNow(), all = places();
+    sel.innerHTML = ["stanton", "pyro", "nyx"].map(function (s) { return "<optgroup label='" + SYSNAME[s] + "'>" + all.filter(function (p) { return p.sys === s; }).map(function (p) {
+      return "<option value='" + esc(p.sys + "|" + p.id) + "'" + (cur && p.sys === cur.sys && p.id === cur.id ? " selected" : "") + ">" + esc(p.id) + "</option>"; }).join("") + "</optgroup>"; }).join("");
+    $("ov-ref").innerHTML = cur ? refHtml(cur) : "";
+    $("ov-req").textContent = get("vmb-orereq", "Open a blueprint under Craft and its ore request shows up here.");
+  };
+  document.addEventListener("change", function (e) { if (e.target.id !== "ov-near") return; try { localStorage.setItem("vmb-ovnear", e.target.value); } catch (er) {} window.drawOverlay(); var s = $("ov-near"); if (s) s.focus(); });
+  // a blueprint opened in another MyVers window updates the overlay straight away
+  window.addEventListener("storage", function (e) { if (curTab() === "overlay" && (e.key === "vmb-orereq" || e.key === "vmb-ovnear")) window.drawOverlay(); });
+})();
+
 // ---------- Ping decoder ----------
 (function () {
   var SIG = [[3170, "Quantanium", "legendary"], [3185, "Stileron", "legendary"], [3200, "Savrilium", "legendary"], [3370, "Ouratite", "epic"], [3385, "Riccite", "epic"], [3400, "Lindinium", "epic"],
@@ -3105,8 +3175,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var n = Number(el.value);
     document.querySelectorAll(".sigrid td.hit").forEach(function (c) { c.classList.remove("hit"); });
     if (n) decode(n).forEach(function (h) { var c = document.querySelector(".sigrid td[data-sv='" + h.v * h.k + "']"); document.querySelectorAll(".sigrid td[data-sv='" + h.v * h.k + "']").forEach(function (c) { c.classList.add("hit"); }); });
-    var out2 = document.getElementById("tl-ping-out");
-    if (!n) { out.innerHTML = ""; if (out2) out2.innerHTML = ""; return; }
+    var out2 = document.getElementById("tl-ping-out"), out3 = document.getElementById("ov-ping-out");
+    if (!n) { out.innerHTML = ""; if (out2) out2.innerHTML = ""; if (out3) out3.innerHTML = ""; return; }
     var hits = decode(n);
     out.innerHTML = hits.length ? "<ul class='pinglist'>" + hits.map(function (h) {
       return "<li><strong>" + h.k + " x " + esc(h.ore) + "</strong> <span class='note'>(" + fmt(h.v) + " each, " + TIER[h.tier].toLowerCase() + ")</span>" +
@@ -3114,6 +3184,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (hits.length > 1 ? "<p class='src' style='margin:0'>More than one match. The one with fewer rocks is usually right; fly closer and scan to be sure.</p>" : "")
       : "<p class='none' style='margin:0'>No clean match. It may be a mixed cluster, a ship or a wreck, or the number was read mid-update. Ping again.</p>";
     if (out2) out2.innerHTML = out.innerHTML;
+    if (out3) out3.innerHTML = out.innerHTML;
   }
   var SIGF = "all";
   try { SIGF = localStorage.getItem("vmb-sigf") || "all"; } catch (e) {}
@@ -3201,8 +3272,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
         for (var k = 1; k <= 10; k++) { var v = x[0] * k; row += "<td class='num' tabindex='0' role='button' data-sv='" + v + "' data-sigore='" + li + "' data-sigk='" + k + "' title='" + esc(k + " x " + name + " = " + fmt(v) + (seen[v] > 1 ? ". Another rock type gives the same number." : "") + " Click for ore info.") + "'>" + fmt(v) + (seen[v] > 1 ? "*" : "") + "</td>"; }
         return row + "</tr>"; }).join("") +
       "</tbody></table></div><p class='src' style='margin:4px 0 0'>* Another rock type gives the same number. Fly closer or narrow the scan to tell them apart. Hand gems: Hadanite, Aphorite, Janalite, Dolivine, Carinite, Jaclium, Sadaryx, Saldynium. ROC / ATLS gems: Beradom, Feynmaline, Glacosite, Carinite.</p>"; }
-  document.addEventListener("input", function (e) { var id = e.target.id; if (id !== "ping-n" && id !== "tl-ping") return;
-    var other = document.getElementById(id === "ping-n" ? "tl-ping" : "ping-n"); if (other) other.value = e.target.value; draw(); });
+  document.addEventListener("input", function (e) { var id = e.target.id; if (id !== "ping-n" && id !== "tl-ping" && id !== "ov-ping") return;
+    ["ping-n", "tl-ping", "ov-ping"].forEach(function (k) { var o = document.getElementById(k); if (o && k !== id) o.value = e.target.value; }); draw(); });
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-sigf]"); if (!b) return;
     var box = b.closest("#ping-all, #tl-sig"), boxId = box ? box.id : "ping-all";
     SIGF = b.dataset.sigf; try { localStorage.setItem("vmb-sigf", SIGF); } catch (err) {} all(); draw(); var nb = document.querySelector("#" + boxId + " [data-sigf='" + SIGF + "']"); if (nb) nb.focus(); });
