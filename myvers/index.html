@@ -618,11 +618,20 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   <section data-tab="haul" class="ships" aria-labelledby="hl-h" hidden>
     <div>
       <h2 id="hl-h">My haul</h2>
-      <p class="res-note" style="margin:0">Add what is in your hold and where you are. Raw ore is typed as the Qty the refinery terminal shows (100 = 1 SCU); refined ore in SCU. Tick Refined for ore that is already refined. You get the refinery that pays most for this mix, the nearest one, and where each ore sells best. Saved in this browser.</p>
+      <p class="res-note" style="margin:0">Add what is in your hold and where you are. Raw ore is typed as the Qty the refinery terminal shows (100 = 1 SCU), gems in cSCU (100 cSCU = 1 SCU), refined ore in SCU. Quality does not change the sell price; it only decides what you keep for crafting. Tick Refined for ore that is already refined. You get the refinery that pays most for this mix, the nearest one, and where each ore sells best. Saved in this browser.</p>
       <p style="margin:6px 0 0"><button type="button" class="btn" data-reset="haul">Start over</button></p>
     </div>
     <div id="hl-form" class="crcard"></div>
     <div id="hl-out" class="crcard"></div>
+    <details class="safetips crcard" open><summary>Selling guide: sell fast, not one by one</summary><ul>
+      <li><strong>Stations and cities:</strong> ask for a landing pad or hangar first. Your ship only shows up in the commodity terminal when it is landed properly there, and then you sell each stack from the ship's cargo with the quantity slider.</li>
+      <li><strong>Outposts</strong> (HDMS, Shubin and similar) have no landing control: you just set down on a pad. The terminal there does not list your ship; it shows <em>yourself</em> (what you carry) and <em>the station</em> (your local storage at that outpost). Move the goods onto you or into the station's storage, then pick that inventory in the terminal and sell each stack in one go.</li>
+      <li><strong>Stacks follow quality.</strong> The same gem or ore at the same quality stacks; different qualities show as separate lines. That makes it easy to sell everything below your keep line and leave the rest.</li>
+      <li><strong>Gems sell as they are.</strong> Hand and vehicle gems need no refining. Raw ship ore must be refined before most terminals buy it.</li>
+      <li><strong>Check the container size.</strong> Some terminals only take certain box sizes (for example 8 to 32 SCU). If a terminal refuses your boxes, try a bigger trade hub such as a city admin terminal.</li>
+      <li><strong>If a big sale fails</strong> with a cost mismatch error, sell smaller amounts and wait a moment between sales.</li>
+      <li><strong>Move whole stacks, not single items.</strong> In the inventory (I), drag the stack, not one gem at a time. Local storage stays at the location where you left it, so sell where you store, or carry the stacks with you.</li>
+    </ul><p class="src" style="margin:0">Written for patch 4.10.3, like the rest of MyVers. Check in game when something does not match.</p></details>
   </section>
 
   <section data-tab="resources" class="finder" aria-labelledby="finder-h" hidden>
@@ -3136,9 +3145,13 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function isKeep(r) { return r.q != null && r.q > H.keepQ; }
   function resOf(n) { return RES.filter(function (r) { return r.name === n; })[0]; }
   var REFOUT = 0.47; // share of raw Qty that comes out refined (a real Dinyx order: Iron 278 -> 135, Torite 1067 -> 485)
-  function rowCs(r) { var o = resOf(r.ore); return !!o && /Ship ore/.test(o.kind) && r.st !== "ref"; }
-  if (!H.v) { H.rows.forEach(function (r) { if (rowCs(r) && r.scu >= 100) r.scu = r.scu / 100; }); H.v = 2; delete H.unit; save(); }
-  if (H.v < 3) { H.rows.forEach(function (r) { if (rowCs(r) && r.scu >= 10 && r.scu === Math.round(r.scu)) r.scu = r.scu / 100; }); H.v = 3; save(); }
+  function rowRaw(r) { var o = resOf(r.ore); return !!o && /Ship ore/.test(o.kind) && r.st !== "ref"; }
+  function rowGem(r) { var o = resOf(r.ore); return !!o && /gem/i.test(o.kind); }
+  function rowCs(r) { return rowRaw(r) || rowGem(r); } // typed in hundredths of an SCU
+  function unitOf(r) { return rowGem(r) ? "cSCU" : rowRaw(r) ? "Qty" : "SCU"; }
+  function amt(r) { return rowGem(r) ? Math.round(r.scu * 100) + " cSCU" : r.scu + " SCU"; }
+  if (!H.v) { H.rows.forEach(function (r) { if (rowRaw(r) && r.scu >= 100) r.scu = r.scu / 100; }); H.v = 2; delete H.unit; save(); }
+  if (H.v < 3) { H.rows.forEach(function (r) { if (rowRaw(r) && r.scu >= 10 && r.scu === Math.round(r.scu)) r.scu = r.scu / 100; }); H.v = 3; save(); }
   function scu2(c) { var v = c / 100; return (Math.round(v * 100) / 100).toString(); }
   var ORESEL = RES.filter(function (r) { return /Ship ore|gem/.test(r.kind); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   function priceList(r) { // every single sell place with its price, per system
@@ -3160,7 +3173,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<div><label class='label' for='hl-keepq'>Keep quality over</label><input id='hl-keepq' class='qty' type='number' min='0' max='1000' step='10' value='" + H.keepQ + "'></div></div>" +
       "<div class='lbox'><table class='lstats'><thead><tr><th>What you have</th><th class='num'>Amount</th><th class='num'>Quality</th><th><label class='own'><input type='checkbox' data-hlall" + (H.rows.every(function (r) { return r.st === "ref" || !/Ship ore/.test((resOf(r.ore) || {}).kind || ""); }) ? " checked" : "") + "> Refined</label></th><th></th></tr></thead><tbody>" + H.rows.map(function (r, i) {
         return "<tr><td><select class='bigsel' data-hlore='" + i + "' aria-label='Ore " + (i + 1) + "'>" + ORESEL.map(function (o) { return "<option" + (o.name === r.ore ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select></td>" +
-          "<td class='num'>" + (function () { var cs = rowCs(r); return "<input type='number' min='0' step='" + (cs ? "1" : "0.01") + "' class='qty' data-hlscu='" + i + "' value='" + (cs ? Math.round(r.scu * 100) : Math.round(r.scu * 100) / 100) + "' aria-label='" + (cs ? "Qty" : "SCU") + " of " + esc(r.ore) + "'> <span class='note'>" + (cs ? "Qty" : "SCU") + "</span>"; })() + "</td>" +
+          "<td class='num'>" + (function () { var cs = rowCs(r); return "<input type='number' min='0' step='" + (cs ? "1" : "0.01") + "' class='qty' data-hlscu='" + i + "' value='" + (cs ? Math.round(r.scu * 100) : Math.round(r.scu * 100) / 100) + "' aria-label='" + unitOf(r) + " of " + esc(r.ore) + "'> <span class='note'>" + unitOf(r) + "</span>"; })() + "</td>" +
           "<td class='num'><input type='number' min='0' max='1000' step='1' class='qty' data-hlq='" + i + "' value='" + (r.q != null ? r.q : "") + "' placeholder='opt.' aria-label='Quality of " + esc(r.ore) + "'></td>" +
           "<td>" + (/Ship ore/.test((resOf(r.ore) || {}).kind || "") ? "<label class='own'><input type='checkbox' data-hlst='" + i + "'" + (r.st === "ref" ? " checked" : "") + " aria-label='" + esc(r.ore) + " is refined'> " + (r.st === "ref" ? "Refined" : "Raw ore") + "</label>" : "<span class='note'>Gem, sold as is</span>") + "</td>" +
           "<td><button type='button' class='btn' data-hldel='" + i + "'" + (H.rows.length < 2 ? " disabled" : "") + ">Remove</button></td></tr>"; }).join("") + "</tbody></table></div>" +
@@ -3171,7 +3184,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var ship = rows.filter(function (r) { return /Ship ore/.test(resOf(r.ore).kind) && r.st !== "ref"; }), gems = rows.filter(function (r) { return !/Ship ore/.test(resOf(r.ore).kind); });
     var price = {}; rows.forEach(function (r) { var pl = priceList(resOf(r.ore)); price[r.ore] = pl.length ? pl[0].price : 0; });
     var html = "", keepers = rows.filter(isKeep);
-    if (keepers.length) html += "<p class='keepnote'><strong>Keep " + esc(keepers.map(function (r) { return r.scu + " SCU " + r.ore + " (quality " + r.q + ")"; }).join(" and ")) + ".</strong> Over your quality " + H.keepQ + " line, so it is left out of the sale and the totals. Pick single quality rows on the terminal, not MAX.</p>";
+    if (keepers.length) html += "<p class='keepnote'><strong>Keep " + esc(keepers.map(function (r) { return amt(r) + " " + r.ore + " (quality " + r.q + ")"; }).join(" and ")) + ".</strong> Over your quality " + H.keepQ + " line, so it is left out of the sale and the totals. Pick single quality rows on the terminal, not MAX.</p>";
     if (!ship.length) window._hlPick = null;
     if (ship.length) {
       var base = ship.reduce(function (a, r) { return a + r.scu * price[r.ore]; }, 0), cand = [];
@@ -3199,7 +3212,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       var raw = /Ship ore/.test(resOf(r.ore).kind) && r.st !== "ref", yf = raw ? REFOUT * (window._hlPick ? 1 + refYield(window._hlPick.st, r.ore) / 100 : 1) : 1;
       var vh = here ? Math.round(r.scu * here.price * yf) : 0, va = any ? Math.round(r.scu * any.price * yf) : 0; if (!isKeep(r)) { totHere += vh || va; totAny += va; }
       return "<tr" + (isKeep(r) ? " class='bought'" : "") + "><td><strong>" + esc(r.ore) + "</strong>" + (isKeep(r) ? "<br><span class='keeptag'>Keep, not counted</span>" : raw ? "<br><span class='note'>after refining" + (window._hlPick ? " at " + esc(window._hlPick.st) + " (" + yieldTxt(refYield(window._hlPick.st, r.ore)) + ")" : "") + "</span>" : /Ship ore/.test(resOf(r.ore).kind) ? "<br><span class='good'>refined, sell now</span>" : "<br><span class='note'>sell as is</span>") + "</td>" +
-        "<td class='num'>" + r.scu + (r.q != null ? "<br><span class='" + (isKeep(r) ? "good" : r.q >= 500 ? "" : "dash") + "'>Q " + r.q + "</span>" : "") + "</td>" +
+        "<td class='num'>" + (rowGem(r) ? amt(r) : r.scu) + (r.q != null ? "<br><span class='" + (isKeep(r) ? "good" : r.q >= 500 ? "" : "dash") + "'>Q " + r.q + "</span>" : "") + "</td>" +
         "<td>" + (here ? esc(here.place) + "<br><span class='note'>" + fmt(here.price) + " per SCU = </span><strong>" + fmt(vh) + "</strong>" : "<span class='dash'>No buyer listed</span>") + "</td>" +
         "<td>" + (any ? esc(any.place) + " (" + SYSNAME[any.sys] + ")<br><span class='note'>" + fmt(any.price) + " per SCU = </span><strong>" + fmt(va) + "</strong>" : "-") + "</td></tr>"; }).join("") +
       "</tbody><tfoot><tr><td><strong>Total to sell</strong></td><td class='num'>" + Math.round(rows.filter(function (r) { return !isKeep(r); }).reduce(function (a, r) { return a + r.scu; }, 0) * 1000) / 1000 + "</td><td><strong>" + fmt(totHere) + " aUEC</strong></td><td><strong>" + fmt(totAny) + " aUEC</strong></td></tr></tfoot></table></div>";
