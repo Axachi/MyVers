@@ -366,13 +366,56 @@ h2 { letter-spacing: -0.005em; }
 .crset { display: grid; gap: 6px; }
 /* in-game overlay: a narrow page with no header or footer, pinned on top of the game */
 html.ovmode .topbar, html.ovmode .appfoot, html.ovmode #themeline { display: none; }
-html.ovmode .wrap { max-width: 480px; padding-top: 10px; }
+html.ovmode .wrap { max-width: none; padding-top: 6px; }
 .ovl { display: grid; gap: 12px; }
 .ovl[hidden] { display: none; }
-.ovhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ovhead { display: flex; justify-content: space-between; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.ovhead .ovmenu { flex: 1 1 380px; }
+@media (max-width: 760px) { .ovhead .ovmenu { order: 3; flex-basis: 100%; } }
 .ovhead h2 { margin: 0; font-size: 1.15rem; }
 .ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
-.ovpanel input { font-size: 1.4rem; }
+.ovpanel input { font-size: 1.4rem; width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.ovpanel input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ovpanel select { width: 100%; }
+.ovmenu { display: flex; flex-wrap: wrap; gap: 4px; }
+.ovmenu button { flex: 1 1 auto; font: 600 .85rem var(--font-body, inherit); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+.ovmenu .ovgear { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px; }
+.ovmenu button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.ovmenu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html.ovmode body { background: var(--bg); color: var(--fg); }
+html.ovmode .ovpanel { background: var(--surface); }
+html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); border-color: var(--line); }
+.ovset { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.ovset label { display: grid; gap: 3px; font-size: .82rem; color: var(--muted); }
+.ovpanel .ovset input[type=color] { width: 100%; height: 34px; padding: 2px; font-size: 1rem; }
+.ovpre { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.ovsw { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid; border-radius: 8px; cursor: pointer; font: 600 .85rem var(--font-body, inherit); text-align: left; }
+.ovsw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ovdots { display: inline-flex; gap: 3px; } .ovdots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(128,128,128,.5); display: block; }
+.ovtick { margin-left: auto; font-weight: 700; }
+.ovlogf { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.ovlogf label { display: grid; gap: 2px; font-size: .82rem; color: var(--muted); }
+.ovpanel .ovlogf input { font-size: 1rem; padding: 6px 8px; }
+.ovdrop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
+.ovdrop.over { border-color: var(--accent); background: var(--bar-track); }
+.ovlog { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
+.ovlog li { border-top: 1px solid var(--line); padding-top: 4px; }
+.gstep { padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bar-track); border-radius: 0 8px 8px 0; }
+.gbtns { display: flex; gap: 8px; } .gbtns .btn { flex: 1; }
+.gcodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.gcodes label { display: grid; gap: 2px; font-size: .82rem; color: var(--muted); }
+.ovpanel .gcodes input { font-size: 1rem; padding: 6px 8px; font-family: var(--font-mono); }
+.glist { margin: 6px 0; padding-left: 1.4em; } .glist li.cur { font-weight: 700; } .glist input { width: auto; }
+.ovsig { overflow-x: auto; margin: 4px 0 2px; max-width: 100%; }
+.ovl > *, .ovpanel > *, #ov-q-out > div { min-width: 0; }
+.ovl { grid-template-columns: minmax(0, 1fr); }
+.ovsig table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .78rem; white-space: nowrap; width: 100%; }
+.ovsig th, .ovsig td { padding: 3px 3px; text-align: right; border-bottom: 1px solid var(--line); }
+.ovsig th { color: var(--muted); font-weight: 600; } .ovsig tr:first-child th { font-size: .75rem; }
+.ovsig td { color: var(--fg); font-weight: 600; }
+.ovres { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.ovres li { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ovres .note { white-space: nowrap; }
 .ovpanel pre { margin: 0; white-space: pre-wrap; }
 .ovbig { margin: 0; font-size: 1.15rem; }
 .ovl [data-resgo] { display: none; }
@@ -387,7 +430,21 @@ html.ovmode .wrap { max-width: 480px; padding-top: 10px; }
 .spotlist .chip { padding: 6px 10px; font-size: .88rem; }
 .sygroup { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .syhead h4 { margin: 0; font: 700 1.05rem var(--font-display); display: flex; gap: 8px; align-items: center; }
-tr.sypicked td { background: var(--bar-track); }
+.lobar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.lostat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lostat .label { margin: 0; }
+.lostat strong { font: 700 1.25rem var(--font-display); font-variant-numeric: tabular-nums; }
+.lostat .good, .lostat .bad { font-size: .8em; font-weight: 600; }
+.logrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.loslot { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--surface); }
+.loslot.changed { border-left-color: var(--good); }
+.loslot.fixed { opacity: .85; }
+.loslot select { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.loslot .note { font-size: .82rem; }
+.lohead { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.lotype { font: 600 .74rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.lostats { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .linkbtn { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .linkbtn:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .ping { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--bg); }
@@ -712,14 +769,18 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   </section>
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
-    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
-    <div class="ovpanel"><label class="label" for="ov-ping">Signature</label><input id="ov-ping" type="number" inputmode="numeric" min="0" step="5" placeholder="Type the ping number"><div id="ov-ping-out" aria-live="polite"></div></div>
-    <div class="ovpanel"><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
-    <div class="ovpanel"><span class="label">Ore request</span><pre id="ov-req"></pre></div>
-    <details class="safetips"><summary>Keep this on top of the game</summary><ol>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Ore request</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
+    <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, place or ore"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
+    <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
+    <div class="ovpanel" data-ovp="near"><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
+    <div class="ovpanel" data-ovp="req"><span class="label">Ore request</span><pre id="ov-req"></pre></div>
+    <div class="ovpanel" data-ovp="log" id="ov-log"></div>
+    <div class="ovpanel" data-ovp="settings" id="ov-set"></div>
+    <details class="safetips" data-ovp="settings"><summary>Keep this on top of the game</summary><ol>
       <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
       <li>Open this page in its own small browser window and drag it to a corner.</li>
-      <li>Install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin.</li>
+      <li>Install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
+      <li>Ctrl in the shortcut also reaches the game and makes you crouch. In PowerToys, under Always On Top, change the activation shortcut to one without Ctrl, for example <strong>Win + Shift + O</strong>.</li>
       <li>Alt + Tab moves between the game and the overlay. Everything here is saved in your browser, so the page remembers your last values.</li>
     </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
   </section>
@@ -759,7 +820,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 
   <section data-tab="shipyard" class="ships" aria-labelledby="sy-h" hidden>
     <h2 id="sy-h">Shipyard</h2>
-    <p class="res-note">Pick a ship to see its stock components and the best upgrades for each slot. Tick the ships you own; they stay at the top, and Crafting shows which of them a component fits.</p>
+    <p class="res-note">Pick a ship, then swap any component from the drop-downs, like a loadout builder. The totals at the top show DPS, shields, power, quantum and signature against stock. Tick the ships you own; they stay at the top, and Crafting shows which of them a component fits.</p>
     <div class="crbar">
       <div class="crsearch"><label class="label" for="sy-q">Search ships</label><input id="sy-q" type="search" placeholder="e.g. Cutlass, Golem, fighter" autocomplete="off"></div>
       <label class="own"><input type="checkbox" id="sy-mine"> Only my ships</label>
@@ -1834,20 +1895,6 @@ var LASERS = [
   // used by the Resources cards: read and set the Plan's mining spot
   window.planSpotGet = function (ore) { return st.spot && st.spot.ore === ore ? st.spot : null; };
   window.planSpotSet = function (ore, sys, place) { st.ore = ore; st.spot = place ? { ore: ore, sys: sys, place: place } : null; save(); try { drawPlan(); } catch (e) {} };
-  function spotsHtml(name) {
-    var r = resFor(name);
-    if (!r) return "<p class='none'>No spawn or sell data found for " + esc(name) + " yet.</p>";
-    var best = 0;
-    ["stanton", "pyro", "nyx"].forEach(function (k) { r.sys[k].sell.forEach(function (x) { if (x[1] > best) best = x[1]; }); });
-    return "<p class='res-note' style='margin:0 0 10px'>" + esc(r.note) + " Sells for " + esc(r.range) + " aUEC.</p><div class='sysgrid'>" +
-      ["stanton", "pyro", "nyx"].map(function (k) {
-        var sy = r.sys[k], top = best > 0 && sy.sell.some(function (x) { return x[1] === best; });
-        return "<div class='syscard" + (top ? " top" : "") + "'><h4><span>" + SYSNAME[k] + "</span>" + (top ? "<span class='best'>Best price</span>" : "") + "</h4>" +
-          "<span class='label'>Mine at</span>" + (sy.mine ? "<p>" + esc(sy.mine) + "</p><button type='button' class='btn mapbtn' data-map='" + k + "' data-ore='" + esc(name) + "'>Show on map</button>" : "<p class='none'>No spawn data found</p>") +
-          "<span class='label'>Sell at</span>" + (sy.sell.length ? "<ul class='sell'>" + sy.sell.slice(0, 2).map(function (x) { return "<li><span>" + esc(x[0]) + "</span><span>" + fmt(x[1]) + "</span></li>"; }).join("") + "</ul>" : "<p class='none'>No sell location listed</p>") +
-          "</div>";
-      }).join("") + "</div>";
-  }
   function planShip() {
     var sid = PLANSHIPS.indexOf(st.planShip) > -1 ? st.planShip : (PLANSHIPS.indexOf(st.ship) > -1 ? st.ship : "golem");
     return SHIPS.filter(function (x) { return x.id === sid; })[0];
@@ -1865,9 +1912,6 @@ var LASERS = [
   }
   window.refreshPlan = function () { drawPlan(); };
   var GATES = { "stanton>pyro": "Pyro Gateway (Stanton)", "pyro>stanton": "Stanton Gateway (Pyro)", "nyx>stanton": "Stanton Gateway (Nyx)", "stanton>nyx": "Nyx Gateway (Stanton)", "nyx>pyro": "Pyro Gateway (Nyx)", "pyro>nyx": "Nyx Gateway (Pyro)" };
-  function locOf(text) { var hit = null; LOCS.forEach(function (l) { if (!hit && locHas(text, l)) hit = l; }); return hit; }
-  function locPick(text, a, b, at) { var all = LOCS.filter(function (l) { return locHas(text, l); });
-    return all.filter(function (l) { return l[1] === at; })[0] || all.filter(function (l) { return l[0] === a; })[0] || all.filter(function (l) { return l[0] === b; })[0] || all[0] || null; }
   function nearestRef(sys, ore, safe, place) {
     var m = MAPS[sys]; if (!m || !m.refineries.length) return null;
     if (safe) { var calm = m.refineries.filter(function (id) { var r = riskOf(id); return !r || r[0] !== "high"; });
@@ -2181,7 +2225,6 @@ var LASERS = [
   }
   function all() { drawBar(); drawInfo(); drawView(); drawPlan(); }
   bar.addEventListener("click", function (e) { var b = e.target.closest("button[data-id]"); if (!b) return; st.ship = b.dataset.id; save(); all(); });
-  info.addEventListener("change", function (e) { if (e.target.id === "ore-pick") { st.ore = e.target.value; save(); drawInfo(); var sel = document.getElementById("ore-pick"); if (sel) sel.focus(); } });
   document.addEventListener("click", function (e) {
     var a = e.target.closest("[data-addup]"), all = e.target.closest("[data-addall]");
     if (!a && !all) return;
@@ -2798,7 +2841,6 @@ document.getElementById("systems").addEventListener("click", function (e) {
       list();
       if (curTab() === "missions") window.drawMissions();
       if (window.sigRefresh) window.sigRefresh();
-      if (window.rockRefresh) window.rockRefresh();
     }).catch(function () { loading = false; $("cr-count").textContent = "Could not load the blueprint data. Reload the page to try again."; });
   };
   function list() {
@@ -3039,10 +3081,57 @@ document.getElementById("systems").addEventListener("click", function (e) {
         "<button type='button' data-sy='" + s.i + "'" + (cur === s ? " aria-current='true'" : "") + "><strong>" + esc(s.n) + "</strong><span>" + esc((s.r || s.car || "") + (s.veh ? ", vehicle" : "") + (s.buy ? ", " + fmt(s.buy[0][0]) + " aUEC" : "")) + "</span></button></li>"; }).join("") || "<li class='none'>No ship matches.</li>";
     if (!cur || hits.indexOf(cur) < 0) { if (hits.length) show(hits[0]); }
   }
-  function slotGroups(s) {
-    var g = {};
-    s.slots.forEach(function (sl) { if (!TYPE[sl[0]]) return; var k = sl[0] + "|" + sl[1]; (g[k] = g[k] || { t: sl[0], s: sl[1], n: 0, stock: sl[2], label: sl[3], ed: sl[4] }).n++; });
-    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return ORDER.indexOf(a.t) - ORDER.indexOf(b.t) || b.s - a.s; });
+  // one entry per hardpoint, Erkul style: weapons, then systems, then racks and mining
+  var SECT = [["Weapons", ["WeaponGun"]], ["Systems", ["Shield", "PowerPlant", "Cooler", "QuantumDrive"]], ["Missiles and tools", ["Missile", "WeaponMining"]]];
+  function slotsOf(s) {
+    return s.slots.map(function (sl, i) { return { i: i, t: sl[0], s: sl[1], stock: sl[2], label: sl[3], ed: sl[4], n: sl[5] || 0 }; })
+      .sort(function (a, b) { return ORDER.indexOf(a.t) - ORDER.indexOf(b.t) || b.s - a.s || a.i - b.i; });
+  }
+  // old saves picked per "Type|size" group; turn them into per-slot picks
+  function fitOf(s) {
+    var f = fit[s.n] || {}, out = {}, moved = false;
+    Object.keys(f).forEach(function (k) {
+      if (k.indexOf("|") < 0) { out[k] = f[k]; return; }
+      moved = true; var p = k.split("|");
+      s.slots.forEach(function (sl, i) { if (sl[0] === p[0] && String(sl[1]) === p[1] && sl[4]) out[i] = f[k]; });
+    });
+    if (moved) { fit[s.n] = out; saveOwn(); }
+    return out;
+  }
+  function optsFor(sl) {
+    var stock = SD.comps[sl.stock];
+    return Object.keys(SD.comps).filter(function (k) {
+      var c = SD.comps[k]; if (c.t !== sl.t || c.n.indexOf("PLACEHOLDER") > -1) return false;
+      if (k === sl.stock) return true;
+      if (sl.t === "WeaponGun") return c.dps != null && c.s <= sl.s && c.s >= sl.s - 1;
+      return c.s === sl.s;
+    });
+  }
+  function compAt(s, sl, f) { var k = f[sl.i]; return (k && SD.comps[k]) ? SD.comps[k] : SD.comps[sl.stock] || null; }
+  // totals for a loadout; f = picks ({} for stock)
+  function totals(s, f) {
+    var t = { dps: 0, alpha: 0, hp: 0, rg: 0, pw: 0, cl: 0, qsp: 0, qsu: 0, em: 0, ir: 0 };
+    s.slots.forEach(function (raw, i) {
+      if (!TYPE[raw[0]]) return; var c = compAt(s, { i: i, stock: raw[2] }, f); if (!c) return;
+      if (c.t === "WeaponGun") { t.dps += c.dps || 0; t.alpha += c.al || 0; }
+      if (c.t === "Shield") { t.hp += c.hp || 0; t.rg += c.rg || 0; }
+      if (c.t === "PowerPlant") t.pw += c.pw || 0;
+      if (c.t === "Cooler") t.cl += c.cl || 0;
+      if (c.t === "QuantumDrive" && (c.sp || 0) > t.qsp) { t.qsp = c.sp || 0; t.qsu = c.su || 0; }
+      t.em += c.em || 0; t.ir += c.ir || 0;
+    });
+    return t;
+  }
+  // fill every swappable slot with the top component for a goal
+  function preset(s, g) {
+    var out = {};
+    if (g === "stock") return out;
+    slotsOf(s).forEach(function (sl) {
+      if (!TYPE[sl.t] || !sl.ed) return;
+      var best = optsFor(sl).sort(function (a, b) { return score(SD.comps[b], g) - score(SD.comps[a], g); })[0];
+      if (best && best !== sl.stock) out[sl.i] = best;
+    });
+    return out;
   }
   // where the ship is sold or rented in game, from UEX Corp terminal reports (s.buy / s.rent in ships.json)
   function shopRows(rows, unit) {
@@ -3060,41 +3149,63 @@ document.getElementById("systems").addEventListener("click", function (e) {
     }
     return out + "<p class='src' style='margin:0'>Prices change between patches; check the terminal before you fly there." + when + "</p></div>";
   }
+  function delta(now, was, lowerBetter, digits) {
+    var d = now - was; if (Math.abs(d) < 0.005) return "";
+    var good = lowerBetter ? d < 0 : d > 0, v = digits ? d.toFixed(digits) : fmt(Math.round(d));
+    return " <span class='" + (good ? "good" : "bad") + "'>" + (d > 0 ? "+" : "") + v + "</span>";
+  }
+  function statCard(label, val, sub) { return "<div class='lostat'><span class='label'>" + label + "</span><strong>" + val + "</strong>" + (sub ? "<span class='note'>" + sub + "</span>" : "") + "</div>"; }
+  function craftNote(c) {
+    if (!crafted(c.n)) return "";
+    var bi = window.craftInfo && window.craftInfo(c.n), src = "";
+    if (bi && bi[10].length) src = " " + esc(bi[10][0][0]) + " (" + (bi[10][0][2] === "G" ? "guaranteed" : bi[10][0][1] + "%") + ")" + (bi[10].length > 1 ? " +" + (bi[10].length - 1) + " more" : "");
+    else if (bi && bi[13]) src = " Starter blueprint";
+    return "<span class='note'><button type='button' class='linkbtn' data-craftq='" + esc(c.n) + "'>Craftable</button>" + src + "</span>";
+  }
+  function slotCard(s, sl, f) {
+    var stock = SD.comps[sl.stock], c = compAt(s, sl, f), changed = f[sl.i] && SD.comps[f[sl.i]] && f[sl.i] !== sl.stock;
+    var head = "<div class='lohead'><span class='lotype'>" + (TYPE[sl.t] || (sl.t === "Missile" ? "Missile rack" : "Mining laser")) + "</span><span class='pill'>S" + sl.s + "</span></div>";
+    if (!TYPE[sl.t]) return "<div class='loslot fixed'>" + head + "<strong>" + esc(sl.label || (stock && stock.n) || "Empty") + "</strong>" + (sl.n ? "<span class='note'>" + sl.n + " missile" + (sl.n === 1 ? "" : "s") + "</span>" : "") + "</div>";
+    var body;
+    if (!sl.ed) body = "<strong>" + esc(stock ? stock.n : sl.label || "Unknown") + "</strong><span class='note'>Fixed on this ship</span>";
+    else {
+      var opts = optsFor(sl).sort(function (a, b) { return score(SD.comps[b], goal) - score(SD.comps[a], goal); });
+      body = "<label class='sr-only' for='sy-sl" + sl.i + "'>" + (TYPE[sl.t]) + " slot " + (sl.i + 1) + "</label><select id='sy-sl" + sl.i + "' data-syslot='" + sl.i + "'>" +
+        (stock ? "" : "<option value=''>" + esc(sl.label || "Empty") + "</option>") +
+        opts.map(function (k) { var o = SD.comps[k]; return "<option value='" + esc(k) + "'" + (c === o ? " selected" : "") + ">" + esc(o.n + (o.g ? " " + o.g : "") + (o.t === "WeaponGun" && o.s !== sl.s ? " (S" + o.s + ")" : "") + (k === sl.stock ? " · stock" : "")) + "</option>"; }).join("") + "</select>";
+    }
+    var line = c ? "<span class='lostats'>" + esc(stat(c)) + "</span><span class='note'>" + esc([c.m, c.c].filter(Boolean).join(", ")) + (sigs(c) ? " · " + esc(sigs(c)) : "") + "</span>" + craftNote(c) : "";
+    return "<div class='loslot" + (changed ? " changed" : "") + (sl.ed ? "" : " fixed") + "'>" + head + body + line +
+      (changed ? "<button type='button' class='linkbtn' data-syreset='" + sl.i + "'>Back to stock (" + esc(stock ? stock.n : "empty") + ")</button>" : "") + "</div>";
+  }
   function show(s) {
-    cur = s; var groups = slotGroups(s), f = fit[s.n] || {}, total = [];
-    var rows = groups.map(function (gp) {
-      var key = gp.t + "|" + gp.s, stock = SD.comps[gp.stock], chosen = f[key] && SD.comps[f[key]] ? SD.comps[f[key]] : null;
-      var opts = Object.keys(SD.comps).filter(function (k) { var c = SD.comps[k]; return c.t === gp.t && c.s === gp.s && k !== gp.stock && c.n.indexOf("PLACEHOLDER") < 0; })
-        .sort(function (a, b) { return score(SD.comps[b], goal) - score(SD.comps[a], goal); }).slice(0, 5);
-      var base = stock ? score(stock, goal) : null;
-      if (chosen) total.push(gp.n + " x " + chosen.n + " (" + TYPE[gp.t] + ", S" + gp.s + ")");
-      return "<div class='sygroup'><div class='syhead'><h4>" + TYPE[gp.t] + " <span class='pill'>" + gp.n + " x S" + gp.s + "</span></h4>" +
-        "<p class='res-note' style='margin:0'>Stock: <strong>" + esc(stock ? stock.n : gp.label || "unknown") + "</strong>" + (stock ? " " + (stock.g ? "grade " + stock.g : "") + (stock.c ? " " + esc(stock.c.toLowerCase()) : "") + ". " + esc(stat(stock)) : "") +
-        (chosen ? "<br><span class='good'>Your pick: " + esc(chosen.n) + "</span> <button type='button' class='btn' data-syclear='" + esc(key) + "'>Back to stock</button>" : "") + "</p></div>" +
-        (gp.ed === 0 ? "<p class='src' style='margin:0'>Fixed on this ship, cannot be swapped.</p>" : opts.length ? "<div class='lbox'><table class='lstats'><thead><tr><th>Upgrade</th><th>Stats</th><th>Signature</th><th></th></tr></thead><tbody>" + opts.map(function (k) {
-          var c = SD.comps[k], better = base != null && score(c, goal) > base, cr = crafted(c.n);
-          return "<tr" + (chosen === c ? " class='sypicked'" : "") + "><td><strong>" + esc(c.n) + "</strong><br><span class='note'>" + esc([c.m, c.g ? "grade " + c.g : "", c.c].filter(Boolean).join(", ")) + "</span>" +
-            (cr ? " <button type='button' class='btn' data-craftq='" + esc(c.n) + "' title='Open the blueprint'>Craftable</button>" + (function () { var bi = window.craftInfo && window.craftInfo(c.n); if (!bi) return "";
-              return bi[10].length ? "<br><span class='note'>Blueprint: " + esc(bi[10][0][0]) + " (" + (bi[10][0][2] === "G" ? "guaranteed" : bi[10][0][1] + "%") + ")" + (bi[10].length > 1 ? " +" + (bi[10].length - 1) + " more" : "") + "</span>" : bi[13] ? "<br><span class='note'>Starter blueprint</span>" : ""; })() : "") + "</td>" +
-            "<td>" + esc(stat(c)) + (better ? " <span class='good'>beats stock</span>" : "") + "</td><td class='note'>" + esc(sigs(c)) + "</td>" +
-            "<td><button type='button' class='btn" + (chosen === c ? " primary" : "") + "' data-syfit='" + esc(key) + "|" + esc(k) + "'>" + (chosen === c ? "Picked" : "Pick") + "</button></td></tr>"; }).join("") + "</tbody></table></div>" : "<p class='none'>No other components of this size in the data.</p>") + "</div>";
+    cur = s; var f = fitOf(s), slots = slotsOf(s), now = totals(s, f), was = totals(s, {}), picks = [];
+    slots.forEach(function (sl) { if (f[sl.i] && SD.comps[f[sl.i]] && f[sl.i] !== sl.stock) picks.push(TYPE[sl.t] + " S" + sl.s + ": " + SD.comps[f[sl.i]].n + (SD.comps[sl.stock] ? " (was " + SD.comps[sl.stock].n + ")" : "")); });
+    var bar = "<div class='lobar'>" +
+      statCard("Gun DPS", fmt(Math.round(now.dps)) + delta(now.dps, was.dps), "Alpha " + fmt(Math.round(now.alpha)) + delta(now.alpha, was.alpha)) +
+      statCard("Shield HP", fmt(Math.round(now.hp)) + delta(now.hp, was.hp), "Regen " + fmt(Math.round(now.rg)) + "/s" + delta(now.rg, was.rg)) +
+      statCard("Power", fmt(now.pw) + delta(now.pw, was.pw), "Cooling " + fmt(now.cl) + delta(now.cl, was.cl)) +
+      statCard("Quantum", now.qsp ? fmt(Math.round(now.qsp / 1000)) + " Mm/s" + delta(now.qsp / 1000, was.qsp / 1000) : "-", now.qsp ? "Spool " + now.qsu + " s" + delta(now.qsu, was.qsu, true, 1) : "") +
+      statCard("Signature", "EM " + fmt(Math.round(now.em)) + delta(now.em, was.em, true), "IR " + fmt(Math.round(now.ir)) + delta(now.ir, was.ir, true)) + "</div>";
+    var grid = SECT.map(function (sec) {
+      var mine = slots.filter(function (sl) { return sec[1].indexOf(sl.t) > -1; }); if (!mine.length) return "";
+      return "<h4 class='sub-h'>" + sec[0] + "</h4><div class='logrid'>" + mine.map(function (sl) { return slotCard(s, sl, f); }).join("") + "</div>";
     }).join("");
-    $("sy-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(s.n) + "</h3>" + (own[s.n] ? "<span class='pill'>Yours</span>" : "") + "</div>" +
-      "<dl class='specs'><dt>Role</dt><dd>" + esc([s.car, s.r].filter(Boolean).join(", ") || "-") + "</dd><dt>Maker</dt><dd>" + esc(s.m || "-") + "</dd>" +
-      "<dt>Crew</dt><dd>" + (s.crew || "-") + "</dd><dt>Cargo</dt><dd>" + (s.cargo ? fmt(s.cargo) + " SCU" : "None") + "</dd>" +
-      "<dt>Shields</dt><dd>" + (s.shp ? fmt(s.shp) + " HP" : "-") + "</dd>" + (s.ins ? "<dt>Insurance claim</dt><dd>" + Math.round(s.ins) + " min</dd>" : "") + "</dl>" +
+    $("sy-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(s.n) + "</h3>" + (own[s.n] ? "<span class='pill'>Yours</span>" : "") + (s.buy ? "<span class='pill'>" + fmt(s.buy[0][0]) + " aUEC</span>" : "") + "</div>" +
+      "<p class='res-note' style='margin:0'>" + esc([s.m, s.car, s.r].filter(Boolean).join(" · ")) + " · crew " + (s.crew || "-") + " · " + (s.cargo ? fmt(s.cargo) + " SCU cargo" : "no cargo") + (s.ins ? " · claim " + Math.round(s.ins) + " min" : "") + "</p>" +
+      bar +
+      "<div class='crctl'><span class='label' style='margin:0'>Fill every slot with the best for</span><div class='seg' role='group' aria-label='Fill loadout'>" +
+        [["stock", "Stock"], ["combat", "Combat"], ["balanced", "Balanced"], ["stealth", "Stealth"], ["travel", "Long trips"]].map(function (g2) { return "<button type='button' data-sygoal='" + g2[0] + "'>" + g2[1] + "</button>"; }).join("") + "</div></div>" +
+      (grid || "<p class='none'>No components found for this ship.</p>") +
+      (picks.length ? "<div class='orereq'><strong>Your changes</strong> <button type='button' class='btn' data-sycopy>Copy</button><pre id='sy-req'>" + esc(s.n + "\n" + picks.join("\n")) + "</pre></div>" : "") +
       shopsHtml(s) +
-      "<div class='crctl'><span class='label' style='margin:0'>Upgrade for</span><div class='seg' role='group' aria-label='Upgrade goal'>" +
-        [["balanced", "Balanced"], ["combat", "Combat"], ["stealth", "Stealth"], ["travel", "Long trips"]].map(function (g2) { return "<button type='button' data-sygoal='" + g2[0] + "' aria-pressed='" + (goal === g2[0]) + "'>" + g2[1] + "</button>"; }).join("") + "</div></div>" +
-      (rows || "<p class='none'>No swappable components found for this ship.</p>") +
-      (total.length ? "<div class='orereq'><strong>Your upgrade list</strong> <button type='button' class='btn' data-sycopy>Copy</button><pre id='sy-req'>" + esc(s.n + "\n" + total.join("\n")) + "</pre></div>" : "") +
-      "<p class='src' style='margin:0'>Upgrades are ranked for the goal you pick, five per slot. Stats come from the game files; component shop stock is not in this data, so check the terminal or uexcorp.space for where to buy parts. \"Craftable\" opens the blueprint in Crafting.</p></div>";
+      "<p class='src' style='margin:0'>Totals add up every gun, shield, power plant and cooler on the ship; green and red show the change from stock. Weapon slots also take guns one size smaller (gimballed). Stats come from the game files; component shop stock is not in this data, so check the terminal or uexcorp.space for where to buy parts.</p></div>";
     document.querySelectorAll("#sy-list button[data-sy]").forEach(function (x) { if (Number(x.dataset.sy) === s.i) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
   }
   window.syRefresh = function () { if (cur) show(cur); };
   window.loadShipyard = function () { if (window.loadCraft) window.loadCraft(); window.loadShips(function () {
     $("sy-src").textContent = "Ship and component data from the game files via scunpacked-data (Star Citizen Wiki), patch " + SD.patch + "." + (SD.prices ? " Ship buy and rent prices from " + SD.prices.src + " (uexcorp.space), " + SD.prices.date + "." : "");
-    if (!cur) { var mine = SD.byName["Drake Cutlass Black"]; if (mine) cur = null; } list(); }); };
+    list(); }); };
   // which of your ships a component fits, for the Crafting tab
   window.fitsYourShips = function (name) {
     if (!SD) return null; var keys = Object.keys(SD.comps).filter(function (k) { return SD.comps[k].n === name; }); if (!keys.length) return null;
@@ -3103,20 +3214,23 @@ document.getElementById("systems").addEventListener("click", function (e) {
   };
   document.addEventListener("input", function (e) { if (e.target.id === "sy-q") list(); });
   document.addEventListener("change", function (e) {
-    if (e.target.id === "sy-mine" || e.target.id === "sy-veh") list();
-    if (e.target.hasAttribute && e.target.hasAttribute("data-syown") && SD) { var s = SD.ships[Number(e.target.dataset.syown)]; if (e.target.checked) own[s.n] = 1; else delete own[s.n]; saveOwn(); var keep = s.i; list(); var cb = document.querySelector("[data-syown='" + keep + "']"); if (cb) cb.focus(); if (cur === s) show(s); }
+    var t = e.target;
+    if (t.id === "sy-mine" || t.id === "sy-veh") { list(); return; }
+    if (t.hasAttribute && t.hasAttribute("data-syslot") && cur) {
+      var i = t.dataset.syslot, f = fitOf(cur), stockKey = cur.slots[i][2];
+      if (!t.value || t.value === stockKey) delete f[i]; else f[i] = t.value;
+      fit[cur.n] = f; saveOwn(); show(cur); var again = $("sy-sl" + i); if (again) again.focus(); return;
+    }
+    if (t.hasAttribute && t.hasAttribute("data-syown") && SD) { var s = SD.ships[Number(t.dataset.syown)]; if (t.checked) own[s.n] = 1; else delete own[s.n]; saveOwn(); list(); var cb = document.querySelector("[data-syown='" + s.i + "']"); if (cb) cb.focus(); if (cur === s) show(s); }
   });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sy]"); if (b && SD) { show(SD.ships[Number(b.dataset.sy)]); if (window.innerWidth < 760) $("sy-detail").scrollIntoView({ block: "start" }); return; }
-    var g = e.target.closest("[data-sygoal]"); if (g && cur) { goal = g.dataset.sygoal; show(cur); var gb = document.querySelector("[data-sygoal='" + goal + "']"); if (gb) gb.focus(); return; }
-    var fb = e.target.closest("[data-syfit]"); if (fb && cur) { var parts = fb.dataset.syfit.split("|"), key = parts[0] + "|" + parts[1], cls = parts.slice(2).join("|");
-      fit[cur.n] = fit[cur.n] || {}; if (fit[cur.n][key] === cls) delete fit[cur.n][key]; else fit[cur.n][key] = cls; saveOwn(); show(cur);
-      var again = Array.prototype.filter.call(document.querySelectorAll("[data-syfit]"), function (x) { return x.dataset.syfit === fb.dataset.syfit; })[0]; if (again) again.focus(); return; }
-    var cl = e.target.closest("[data-syclear]"); if (cl && cur) { if (fit[cur.n]) delete fit[cur.n][cl.dataset.syclear]; saveOwn(); show(cur); return; }
-    if (e.target.closest("[data-sycopy]")) { var t = $("sy-req").textContent, btn = e.target.closest("[data-sycopy]");
+    var g = e.target.closest("[data-sygoal]"); if (g && cur) { var gl = g.dataset.sygoal; if (gl !== "stock") goal = gl; fit[cur.n] = preset(cur, gl); saveOwn(); show(cur); var gb = document.querySelector("[data-sygoal='" + gl + "']"); if (gb) gb.focus(); return; }
+    var r = e.target.closest("[data-syreset]"); if (r && cur) { var f = fitOf(cur); delete f[r.dataset.syreset]; fit[cur.n] = f; saveOwn(); show(cur); return; }
+    if (e.target.closest("[data-sycopy]")) { var txt = $("sy-req").textContent, btn = e.target.closest("[data-sycopy]");
       var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
-      var fallback = function () { var r = document.createRange(); r.selectNodeContents($("sy-req")); var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(r); btn.textContent = "Selected, press Ctrl+C"; };
-      try { navigator.clipboard.writeText(t).then(done, fallback); } catch (er) { fallback(); } }
+      var fallback = function () { var rg = document.createRange(); rg.selectNodeContents($("sy-req")); var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(rg); btn.textContent = "Selected, press Ctrl+C"; };
+      try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (er) { fallback(); } }
   });
 })();
 
@@ -3146,6 +3260,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<p class='src' style='margin:4px 0 0'>Nearest on the MyVers map, skipping contested zones when there is another choice. Check the distance in your Starmap.</p>";
   }
   window.drawOverlay = function () {
+    if (window.ovFit) window.ovFit();
     var sel = $("ov-near"); if (!sel) return;
     var cur = nearNow(), all = places();
     sel.innerHTML = ["stanton", "pyro", "nyx"].map(function (s) { return "<optgroup label='" + SYSNAME[s] + "'>" + all.filter(function (p) { return p.sys === s; }).map(function (p) {
@@ -3153,11 +3268,258 @@ document.getElementById("systems").addEventListener("click", function (e) {
     $("ov-ref").innerHTML = cur ? refHtml(cur) : "";
     $("ov-req").textContent = get("vmb-orereq", "Open a blueprint under Craft and its ore request shows up here.");
   };
+  function sigOf(name) { var t = window.sigTable ? window.sigTable() : []; var h = t.filter(function (x) { return x[1] === name || (x[1].indexOf("(") > -1 && x[1].indexOf(name) > x[1].indexOf("(")); })[0]; return h ? h[0] : 0; }
+  function atPlace(t) { var out = [];
+    RES.forEach(function (r) { if (!r.sys) return; Object.keys(r.sys).forEach(function (k) { var m = r.sys[k] && r.sys[k].mine; if (!m) return;
+      m.split(/,\s*|\.\s+/).forEach(function (seg, i, arr) { if (seg.toLowerCase().indexOf(t) < 0 || seg.length > 45 || /^(mixed|also|carries|plus)\b/i.test(seg.trim())) return;
+        var j = i; while (j < arr.length && !/%\)/.test(arr[j])) j++;
+        var pc = j < arr.length ? Number((arr[j].match(/([\d.]+)%/) || [])[1] || 0) : 0, place = seg.replace(/\s*\([\d.]+%\)/, "").trim();
+        var o = out.filter(function (x) { return x.place === place && x.sys === k; })[0]; if (!o) { o = { place: place, sys: k, ores: [] }; out.push(o); }
+        if (!o.ores.some(function (x) { return x.r === r; })) o.ores.push({ r: r, p: pc }); }); }); });
+    out.forEach(function (o) { o.ores.sort(function (a, b) { return b.p - a.p; }); }); return out; }
+  function search() {
+    var el = $("ov-q"), out = $("ov-q-out"); if (!el || !out) return;
+    var v = el.value.trim(), num = /^\d[\d\s,.]*$/.test(v) ? Number(v.replace(/[\s,.]/g, "")) : 0;
+    var pn = document.getElementById("ping-n");
+    if (pn) { pn.value = num || ""; pn.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (!v || num) { out.innerHTML = ""; return; }
+    var t = v.toLowerCase(), cur = nearNow(), html = "";
+    var ores = RES.filter(function (r) { return r.name.toLowerCase().indexOf(t) === 0; }).concat(RES.filter(function (r) { var i = r.name.toLowerCase().indexOf(t); return i > 0; })).slice(0, 3);
+    ores.forEach(function (r) { var sg = sigOf(r.name), here = cur && r.sys && r.sys[cur.sys];
+      html += "<div><p class='ovbig' style='margin:0'><strong>" + esc(r.name) + "</strong> <span class='note'>" + esc(r.kind) + (sg ? ", ping " + fmt(sg) + " per rock" : "") + "</span></p>" +
+        (sg ? "<div class='ovsig'><table><tr><th>Rocks</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<th>" + k + "</th>"; }).join("") + "</tr><tr><th>Ping</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<td>" + fmt(sg * k) + "</td>"; }).join("") + "</tr></table></div>" : "") +
+        "<p style='margin:2px 0 0'>" + esc(r.range || "") + " aUEC</p>" +
+        (r.sys ? Object.keys(r.sys).filter(function (k) { return r.sys[k] && r.sys[k].mine; }).sort(function (a, b) { return (b === (cur && cur.sys)) - (a === (cur && cur.sys)); }).slice(0, 2).map(function (k) { var x = r.sys[k];
+          return "<p style='margin:2px 0 0'><strong>" + SYSNAME[k] + ":</strong> " + esc(x.mine) + (x.sell && x.sell[0] ? ". Sells best at " + esc(x.sell[0][0]) : "") + ".</p>"; }).join("") : "") + "</div>"; });
+    if (t.length >= 3) atPlace(t).slice(0, 3).forEach(function (o) {
+      html += "<div><p class='ovbig' style='margin:0'><strong>" + esc(o.place) + "</strong> <span class='note'>" + SYSNAME[o.sys] + "</span></p><ul class='ovres'>" + o.ores.map(function (x) { var sg = sigOf(x.r.name);
+        return "<li><span>" + esc(x.r.name) + (x.p ? " " + x.p + "%" : "") + "</span><span class='note'>" + (sg ? "ping " + fmt(sg) : esc(x.r.kind)) + "</span></li>"; }).join("") + "</ul></div>"; });
+    out.innerHTML = html || "<p class='none' style='margin:0'>No ore or place matches. Try an ore name, a moon or belt, or the ping number.</p>";
+  }
+  document.addEventListener("input", function (e) { if (e.target.id === "ov-q") search(); });
   document.addEventListener("change", function (e) { if (e.target.id !== "ov-near") return; try { localStorage.setItem("vmb-ovnear", e.target.value); } catch (er) {} window.drawOverlay(); var s = $("ov-near"); if (s) s.focus(); });
   // a blueprint opened in another MyVers window updates the overlay straight away
   window.addEventListener("storage", function (e) { if (curTab() === "overlay" && (e.key === "vmb-orereq" || e.key === "vmb-ovnear")) window.drawOverlay(); });
 })();
 
+// ---------- Overlay guides: step by step for activities (Breaker Station first) ----------
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var GUIDES = {
+    breaker: { name: "QV Breaker Station (Nyx)", src: "Steps put together from the Star Citizen wiki, The Impound and EXP Carry guides (patch 4.7 and later). Guides disagree on some details; trust what you see in the station.",
+      bring: ["The contract: QV Breaker Station mining rights, under Ship mining in Contract Manager, in Nyx. Shared needs Shubin Jr. Contractor; Exclusive (fewer other players) needs Contractor.",
+        "Rifle with plenty of ammo, medpens or a med gun, cold-resistant armour.",
+        "Multitool with mining (OreBit), tractor (MaxLift) and salvage attachments.",
+        "At least 10 fuses.",
+        "Room for 12+ Sadaryx; take extra in case the fabricator glitches.",
+        "A ship you can respawn in nearby, and a mining ship (Prospector, MOLE or your Golem) parked close for the last step.",
+        "4 to 6 players is easiest; solo is hard."],
+      codes: ["A", "B", "C"],
+      steps: [
+        ["Fly in", "Quantum to a BRK station: BRK-127, BRK-204, BRK-320, BRK-425 or BRK-546. You drop about 50 km out; fly the rest yourself."],
+        ["Get inside", "Land on one of the pads under the big laser head and EVA through the Maintenance Entrance airlock."],
+        ["Power core: capacitors", "Take the elevator up to the power core. Find 4 PGR capacitors (drones and spider bots carry them, others sit in lower areas such as the elevator shaft). Put each one in as soon as you have it: floors can swallow carried items."],
+        ["On the way: doors and walls", "Fuse door: take a fuse from a red sparking box (or your own), hold it with the back to the door and the arrow pointing down, and place it when the outline turns green. Ice walls: cut with the mining tool. Damaged panels: salvage tool."],
+        ["Mine Sadaryx", "Collect at least 12 Sadaryx with the multitool while you go. Each lens takes 4 and you need 3 lenses."],
+        ["Power on", "With all 4 capacitors in, pull the lever in the power core."],
+        ["Operations: reboot", "Ride to the Operations Center, clear it, and start the facility reboot at the restart terminal. Write down the refractor code(s) shown here (B and C) in the codes box below. The label can be wrong; the code is right."],
+        ["Storage depot: catalysts", "Take the train/cart to the storage depot; enemies can show up on the ride. Use the control to release the locking arms and take all 4 lasing catalysts. Look for loot keycards on tables and bodies."],
+        ["Refractor A code", "The Refractor A code is in the logistics office at the depot. Write it in the codes box, then tractor the catalysts back in as few trips as you can."],
+        ["Laser area: lenses", "Go up to the laser area and clear it (heavy fighting). Make 3 lenses at the fabricator, 4 Sadaryx each. If it glitches, tractor the Sadaryx back out and run it again. Put the lenses in the alignment spots."],
+        ["Align refractors", "Enter the codes for refractors A, B and C. If one is rejected, check the code again."],
+        ["Load catalysts", "Put all 4 catalysts in on the other side of the laser."],
+        ["Fire", "Get your mining ship ready nearby. In the laser control room, check power, reboot, lenses, refractors and catalysts, then fire the laser. If the screen shows a refractor wrong but the codes are right, it should still fire."],
+        ["Mine the rock", "The beam opens the target rock. Fly out and mine it with your ship."]
+      ] }
+  };
+  function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function state(id) { try { return JSON.parse(get("vmb-guide-" + id, "null")) || { step: 0, done: [], codes: {} }; } catch (e) { return { step: 0, done: [], codes: {} }; } }
+  function save(id, s) { set("vmb-guide-" + id, JSON.stringify(s)); }
+  window.drawGuide = function () {
+    var box = $("ov-guide"); if (!box) return;
+    var gid = get("vmb-guide", "breaker"), g = GUIDES[gid];
+    var html = "<label class='label' for='ov-gsel'>Guide</label><select id='ov-gsel' class='bigsel'><option value=''>None</option>" + Object.keys(GUIDES).map(function (k) { return "<option value='" + k + "'" + (k === gid ? " selected" : "") + ">" + esc(GUIDES[k].name) + "</option>"; }).join("") + "</select>";
+    if (g) {
+      var s = state(gid), n = g.steps.length, i = Math.min(s.step, n - 1), st = g.steps[i];
+      html += "<p class='note' style='margin:2px 0 0'>Step " + (i + 1) + " of " + n + " · " + s.done.length + " done</p>" +
+        "<div class='gstep'><p class='ovbig' style='margin:0'><strong>" + esc(st[0]) + "</strong></p><p style='margin:4px 0 0'>" + esc(st[1]) + "</p></div>" +
+        "<div class='gbtns'><button type='button' class='btn' data-gstep='-1'" + (i === 0 ? " disabled" : "") + ">Back</button><button type='button' class='btn primary' data-gstep='1'>" + (i === n - 1 ? "Done" : "Done, next") + "</button></div>";
+      if (g.codes) html += "<div class='gcodes'>" + g.codes.map(function (c) { return "<label>Refractor " + c + " <input type='text' data-gcode='" + c + "' value='" + esc(s.codes[c] || "") + "' autocomplete='off' spellcheck='false'></label>"; }).join("") + "</div>";
+      html += "<details class='safetips'><summary>All steps</summary><ol class='glist'>" + g.steps.map(function (x, k) {
+        return "<li" + (k === i ? " class='cur'" : "") + "><label><input type='checkbox' data-gdone='" + k + "'" + (s.done.indexOf(k) > -1 ? " checked" : "") + "> <button type='button' class='linkbtn' data-ggo='" + k + "'>" + esc(x[0]) + "</button></label></li>"; }).join("") + "</ol></details>" +
+        "<details class='safetips'><summary>Bring</summary><ul>" + g.bring.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul></details>" +
+        "<p class='src' style='margin:0'>" + esc(g.src) + " <button type='button' class='linkbtn' data-greset>Start over</button></p>";
+    }
+    box.innerHTML = html;
+  };
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-gstep],[data-ggo],[data-greset]"); if (!t || !$("ov-guide") || !$("ov-guide").contains(t)) return;
+    var gid = get("vmb-guide", "breaker"), g = GUIDES[gid]; if (!g) return; var s = state(gid);
+    if (t.hasAttribute("data-greset")) { s = { step: 0, done: [], codes: {} }; }
+    else if (t.dataset.ggo) { s.step = Number(t.dataset.ggo); }
+    else { var d = Number(t.dataset.gstep); if (d > 0 && s.done.indexOf(s.step) < 0) s.done.push(s.step); s.step = Math.max(0, Math.min(g.steps.length - 1, s.step + d)); }
+    save(gid, s); window.drawGuide(); var b = document.querySelector("[data-gstep='1']"); if (b) b.focus();
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!$("ov-guide") || !$("ov-guide").contains(t)) return;
+    if (t.id === "ov-gsel") { set("vmb-guide", t.value); window.drawGuide(); return; }
+    var gid = get("vmb-guide", "breaker"), s = state(gid);
+    if (t.dataset.gdone) { var k = Number(t.dataset.gdone); s.done = s.done.filter(function (x) { return x !== k; }); if (t.checked) s.done.push(k); save(gid, s); window.drawGuide(); }
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t.dataset || !t.dataset.gcode) return;
+    var gid = get("vmb-guide", "breaker"), s = state(gid); s.codes[t.dataset.gcode] = t.value; save(gid, s);
+  });
+  window.drawGuide();
+})();
+
+
+// ---------- Overlay menu and settings (colours, text size) ----------
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var PRE = {
+    dark: { name: "Dark", bg: "#0e171d", surface: "#152129", fg: "#e3ebef", accent: "#4cc3d6" },
+    hud: { name: "HUD amber", bg: "#0b0a07", surface: "#17140c", fg: "#ffd27a", accent: "#ff9f1c" },
+    blue: { name: "MobiGlas blue", bg: "#04121c", surface: "#0a2232", fg: "#cfefff", accent: "#35c4ff" },
+    contrast: { name: "High contrast", bg: "#000000", surface: "#000000", fg: "#ffffff", accent: "#ffee00" },
+    light: { name: "Light", bg: "#eef1f3", surface: "#fbfcfc", fg: "#14202a", accent: "#0b6e7f" }
+  };
+  var KEYS = [["bg", "Background"], ["surface", "Panels"], ["fg", "Text"], ["accent", "Accent"]];
+  function load() { try { return JSON.parse(get("vmb-ovtheme", "null")); } catch (e) { return null; } }
+  function hex(c) { var n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function mix(a, b, t) { var x = hex(a), y = hex(b); return "#" + x.map(function (v, i) { return ("0" + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join(""); }
+  function lum(c) { var x = hex(c); return (0.299 * x[0] + 0.587 * x[1] + 0.114 * x[2]) / 255; }
+  function apply() {
+    var t = load(), el = $("ov-theme-css");
+    if (!el) { el = document.createElement("style"); el.id = "ov-theme-css"; document.head.appendChild(el); }
+    fit();
+    if (!t || !t.bg) { el.textContent = ""; return; }
+    var dark = lum(t.bg) < 0.5;
+    el.textContent = ":root.ovmode:not(#ov-none){--bg:" + t.bg + ";--surface:" + t.surface + ";--fg:" + t.fg + ";--accent:" + t.accent +
+      ";--accent-fg:" + (lum(t.accent) > 0.55 ? "#000000" : "#ffffff") + ";--muted:" + mix(t.fg, t.bg, 0.35) + ";--line:" + mix(t.bg, t.fg, 0.2) +
+      ";--bar-track:" + mix(t.surface, t.fg, 0.1) + ";color-scheme:" + (dark ? "dark" : "light") + "}";
+  }
+  function fit() {
+    var sec = document.querySelector(".ovl"); if (!sec) return;
+    if (!document.documentElement.classList.contains("ovmode")) { sec.style.zoom = ""; return; }
+    var t = load() || {}, auto = get("vmb-ovfit", "1") === "1";
+    var f = (auto ? Math.max(0.55, Math.min(1.1, window.innerWidth / 480, window.innerHeight / 560)) : 1) * ((t.size || 100) / 100);
+    sec.style.zoom = String(Math.round(f * 100) / 100);
+  }
+  window.ovFit = fit;
+  window.addEventListener("resize", fit); window.addEventListener("hashchange", function () { setTimeout(fit, 0); });
+  function drawSet() {
+    var box = $("ov-set"); if (!box) return;
+    var t = load() || {}, cs = getComputedStyle(document.documentElement);
+    function cur(k) { return t[k] || (cs.getPropertyValue("--" + k) || "#000000").trim(); }
+    var on = Object.keys(PRE).filter(function (k) { var p = PRE[k]; return t.bg === p.bg && t.surface === p.surface && t.fg === p.fg && t.accent === p.accent; })[0] || (t.bg ? "custom" : "");
+    box.innerHTML = "<span class='label'>Colours</span><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
+        return "<button type='button' class='ovsw' data-ovpre='" + k + "' aria-pressed='" + (on === k) + "' style='background:" + p.bg + ";color:" + p.fg + ";border-color:" + (on === k ? p.accent : p.surface) + "'>" +
+          "<span class='ovdots'><i style='background:" + p.surface + "'></i><i style='background:" + p.fg + "'></i><i style='background:" + p.accent + "'></i></span>" +
+          "<span>" + p.name + "</span><span class='ovtick' style='color:" + p.accent + "'>" + (on === k ? "\u2713" : "") + "</span></button>"; }).join("") + "</div>" +
+      "<p class='note' id='ov-setmsg' aria-live='polite' style='margin:0'>" + (on === "custom" ? "Using your own colours \u2713 Saved." : on ? "Using " + PRE[on].name + " \u2713 Saved." : "Using the site's colours.") + "</p>" +
+      "<div class='ovset'>" + KEYS.map(function (k) { return "<label>" + k[1] + "<input type='color' data-ovcol='" + k[0] + "' value='" + esc(/^#[0-9a-f]{6}$/i.test(cur(k[0])) ? cur(k[0]) : "#000000") + "'></label>"; }).join("") +
+      "<label>Text size <input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label></div>" +
+      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-ovfit style='width:auto'" + (get("vmb-ovfit", "1") === "1" ? " checked" : "") + "> Shrink to fit when the window is narrow</label>" +
+      "<p style='margin:0'><button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
+  }
+  function setTab(k) {
+    set("vmb-ovtab", k);
+    document.querySelectorAll("[data-ovtab]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ovtab === k)); });
+    document.querySelectorAll(".ovl [data-ovp]").forEach(function (p) { var w = p.dataset.ovp; p.hidden = k === "all" ? w === "settings" : w !== k; });
+    if (k === "settings") drawSet();
+    if (k === "search") { var q = $("ov-q"); if (q) q.focus(); }
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ovtab],[data-ovpre],[data-ovreset]"); if (!b) return;
+    if (b.dataset.ovtab) { setTab(b.dataset.ovtab); return; }
+    if (b.dataset.ovpre) { var p = PRE[b.dataset.ovpre], t = load() || {}; set("vmb-ovtheme", JSON.stringify({ bg: p.bg, surface: p.surface, fg: p.fg, accent: p.accent, size: t.size || 100 })); apply(); drawSet(); return; }
+    if (b.hasAttribute("data-ovreset")) { try { localStorage.removeItem("vmb-ovtheme"); } catch (er) {} apply(); drawSet(); }
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t.dataset) return;
+    if (t.hasAttribute("data-ovfit")) { set("vmb-ovfit", t.checked ? "1" : "0"); fit(); return; }
+    if (!t.dataset.ovcol && !t.hasAttribute("data-ovsize")) return;
+    var cs = getComputedStyle(document.documentElement), th = load() || {};
+    if (t.dataset.ovcol) KEYS.forEach(function (k) { if (!th[k[0]]) th[k[0]] = (cs.getPropertyValue("--" + k[0]) || "#000000").trim(); });
+    if (t.dataset.ovcol) th[t.dataset.ovcol] = t.value; else th.size = Number(t.value);
+    set("vmb-ovtheme", JSON.stringify(th)); apply();
+    if (!t.dataset.ovcol) return;
+    var m = $("ov-setmsg"); if (m) m.textContent = "Using your own colours \u2713 Saved.";
+    document.querySelectorAll("[data-ovpre]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); var tk = b.querySelector(".ovtick"); if (tk) tk.textContent = ""; });
+  });
+  apply(); setTab(get("vmb-ovtab", "all"));
+})();
+
+// ---------- Overlay server log: type in the shard/server you got and any error ----------
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var ERR = { "60021": "Lobby error. Reset the launcher with Ctrl + Alt + Shift + R; otherwise wait, it is usually the servers.",
+    "60016": "Matchmaking error: the last server has not let you go. Wait 20 to 30 minutes, or fly Arena Commander meanwhile.",
+    "60029": "Shard locked. Wait for the server to kick you (about 15 minutes or longer), then log in again.",
+    "30000": "Lost connection to the server, often a server crash. Close game and launcher, wait about 10 minutes.",
+    "19003": "Login or lobby problem on CIG's side. Try again later.", "19004": "Login or lobby problem on CIG's side. Try again later." };
+  function list() { try { return JSON.parse(localStorage.getItem("vmb-shardlog") || "[]"); } catch (e) { return []; } }
+  function save(l) { try { localStorage.setItem("vmb-shardlog", JSON.stringify(l.slice(0, 30))); } catch (e) {} }
+  function when(t) { var d = new Date(t); return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  window.drawShardLog = function () {
+    var box = $("ov-log"); if (!box) return;
+    var l = list();
+    box.innerHTML = "<span class='label'>Server log</span>" +
+      "<p class='note' style='margin:0'>Write down the shard or server name you got and any error code, so you can see which servers give you trouble. The name shows while you log in, and in <code>StarCitizen\\LIVE\\Game.log</code> (search for <em>shard</em>).</p>" +
+      "<div class='ovlogf'><label>Shard / server<input id='ov-lshard' type='text' autocomplete='off' spellcheck='false' placeholder='e.g. punctual_thermo...'></label>" +
+      "<label>Error code<input id='ov-lerr' type='text' inputmode='numeric' autocomplete='off' placeholder='e.g. 60021'></label>" +
+      "<label>Note<input id='ov-lnote' type='text' autocomplete='off' placeholder='Lag, kicked, 77 in queue...'></label></div>" +
+      "<p style='margin:0'><button type='button' class='btn primary' data-lsave>Save</button></p><div id='ov-lerrinfo' aria-live='polite'></div>" +
+      "<div class='ovdrop' id='ov-ldrop'><label class='btn' for='ov-lfile'>Read Game.log</label><input id='ov-lfile' type='file' accept='.log,.txt,text/plain' hidden> <span class='note'>or drop it here. It is read in this window only; nothing is uploaded.</span></div><div id='ov-lparse' aria-live='polite'></div>" +
+      (l.length ? "<ul class='ovlog'>" + l.map(function (x, i) { return "<li><strong>" + esc(x.shard || "Unknown shard") + "</strong>" + (x.err ? " · error " + esc(x.err) : "") + (x.note ? " · " + esc(x.note) : "") +
+        " <span class='note'>" + when(x.t) + "</span> <button type='button' class='linkbtn' data-ldel='" + i + "'>Remove</button></li>"; }).join("") + "</ul>" : "<p class='none' style='margin:0'>Nothing saved yet.</p>");
+  };
+  var REG = { euw: "Europe (west)", eue: "Europe (east)", use: "US East", usw: "US West", usc: "US Central", apse: "Australia", apne: "Asia (north-east)", aps: "Asia (south)", sae: "South America" };
+  var CAUSE = { "30016": "the server closed the connection", "30000": "connection to the server lost", "30018": "timed out" };
+  var PARSED = [];
+  function region(sh) { var m = /^pub_([a-z]+?)(\d+)/.exec(sh || ""); if (!m) return ""; return REG[m[1]] || m[1].toUpperCase(); }
+  function hm(t) { var d = new Date(t); return isNaN(d) ? t : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  function parseLog(txt) {
+    var ev = [], cur = null, re = /^<([^>]+)> \[Notice\] <(Join PU|Error Popup Opened|Channel Disconnected)> (.*)$/gm, m;
+    while ((m = re.exec(txt))) {
+      if (m[2] === "Join PU") { var a = /address\[([^\]]+)\].*?shard\[([^\]]+)\]/.exec(m[3]); if (a) { cur = { t: m[1], shard: a[2], ip: a[1], end: null, cause: "" }; ev.push(cur); } }
+      else if (m[2] === "Error Popup Opened") { var e = /errorCode=(\d+)/.exec(m[3]); if (e) ev.push({ t: m[1], err: e[1] }); }
+      else if (/gamerules="SC_Default"/.test(m[3]) && cur && !cur.end) { var c = /cause=(\d+) reason="([^"]*)"/.exec(m[3]); cur.end = m[1]; cur.cause = c ? c[1] : ""; }
+    }
+    return ev;
+  }
+  function showParsed() {
+    var o = $("ov-lparse"); if (!o) return;
+    if (!PARSED.length) { o.innerHTML = "<p class='none' style='margin:0'>No server joins found in that file. Pick Game.log from the StarCitizen\\LIVE folder.</p>"; return; }
+    o.innerHTML = "<ul class='ovlog'>" + PARSED.map(function (x) {
+      if (x.err) return "<li>" + hm(x.t) + " \u00b7 <strong>error " + esc(x.err) + "</strong>" + (ERR[x.err] ? " <span class='note'>" + esc(ERR[x.err]) + "</span>" : "") + "</li>";
+      var mins = x.end ? Math.round((new Date(x.end) - new Date(x.t)) / 60000) : null;
+      return "<li>" + hm(x.t) + " \u00b7 <strong>" + esc(x.shard.replace(/^pub_[a-z0-9]+_\d+_/, "shard ")) + "</strong> <span class='note'>" + esc(region(x.shard)) + ", " + esc(x.ip) + "</span><br>" +
+        (x.end ? "Dropped at " + hm(x.end) + " after " + mins + " min" + (CAUSE[x.cause] ? " (" + CAUSE[x.cause] + ")" : x.cause ? " (cause " + esc(x.cause) + ")" : "") : "Still connected when the log was saved") + "</li>"; }).join("") + "</ul>" +
+      "<p style='margin:0'><button type='button' class='btn' data-lsaveall>Save these to the log</button></p>";
+  }
+  function readFile(f) { if (!f) return; var r = new FileReader(); r.onload = function () { PARSED = parseLog(String(r.result || "")); showParsed(); }; r.readAsText(f); }
+  document.addEventListener("change", function (e) { if (e.target.id === "ov-lfile") readFile(e.target.files && e.target.files[0]); });
+  ["dragover", "dragleave", "drop"].forEach(function (k) { document.addEventListener(k, function (e) { var d = $("ov-ldrop"); if (!d || !d.contains(e.target)) return; e.preventDefault();
+    d.classList.toggle("over", k === "dragover"); if (k === "drop") readFile(e.dataTransfer && e.dataTransfer.files[0]); }); });
+  function errInfo() { var e = $("ov-lerr"), o = $("ov-lerrinfo"); if (!e || !o) return; var c = e.value.replace(/\D/g, ""); o.innerHTML = ERR[c] ? "<p class='note' style='margin:0'><strong>" + c + ":</strong> " + esc(ERR[c]) + "</p>" : ""; }
+  document.addEventListener("input", function (e) { if (e.target.id === "ov-lerr") errInfo(); });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-lsave],[data-ldel],[data-lsaveall]"); if (!b) return;
+    var l = list();
+    if (b.hasAttribute("data-lsaveall")) { PARSED.slice().reverse().forEach(function (x) { if (x.err) l.unshift({ t: new Date(x.t).getTime(), shard: "", err: x.err, note: "from Game.log" });
+      else l.unshift({ t: new Date(x.t).getTime(), shard: x.shard, err: x.cause && x.end ? x.cause : "", note: region(x.shard) + (x.end ? ", dropped after " + Math.round((new Date(x.end) - new Date(x.t)) / 60000) + " min" : "") }); });
+      save(l); window.drawShardLog(); showParsed(); return; }
+    if (b.hasAttribute("data-lsave")) { var sh = $("ov-lshard").value.trim(), er = $("ov-lerr").value.trim(), no = $("ov-lnote").value.trim(); if (!sh && !er && !no) return; l.unshift({ t: Date.now(), shard: sh, err: er, note: no }); }
+    else l.splice(Number(b.dataset.ldel), 1);
+    save(l); window.drawShardLog(); var f = $("ov-lshard"); if (f) f.focus();
+  });
+  window.drawShardLog();
+})();
 // ---------- Ping decoder ----------
 (function () {
   var SIG = [[3170, "Quantanium", "legendary"], [3185, "Stileron", "legendary"], [3200, "Savrilium", "legendary"], [3370, "Ouratite", "epic"], [3385, "Riccite", "epic"], [3400, "Lindinium", "epic"],
@@ -3166,6 +3528,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     [4180, "Hephaestanite", "common"], [4195, "Tin", "common"], [4210, "Quartz", "common"], [4225, "Corundum", "common"], [4240, "Copper", "common"], [4255, "Silicon", "common"], [4270, "Iron", "common"], [4285, "Aluminium", "common"], [4300, "Ice", "common"],
     [4000, "ROC or ATLS GEO gem deposit (Beradom, Feynmaline, Glacosite, Carinite)", "vehicle"], [3000, "Hand-mining deposit (Hadanite, Aphorite, Janalite, Dolivine, Carinite, Jaclium, Sadaryx, Saldynium)", "hand"]];
   var TIER = { legendary: "Top value", epic: "High value", rare: "Good value", uncommon: "Medium value", common: "Low value", vehicle: "ROC / ATLS", hand: "Hand mining" };
+  window.sigDecode = decode; window.sigTable = function () { return SIG; };
   function decode(n) {
     var out = [];
     SIG.forEach(function (x) { var k = Math.round(n / x[0]); if (k >= 1 && k <= 30 && Math.abs(n - k * x[0]) <= Math.max(2, n * 0.001)) out.push({ v: x[0], ore: x[1], tier: x[2], k: k }); });
