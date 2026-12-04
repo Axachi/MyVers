@@ -3542,6 +3542,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var $ = function (id) { return document.getElementById(id); };
   var data = null, live = false, last = null, timer = null;
   try { last = JSON.parse(localStorage.getItem("vmb-shardnow") || "null"); } catch (e) {}
+  // in-game shard names (not in Game.log), keyed by region and number, e.g. euw1b_400
+  var NAMES = { "euw1b_400": "awesome_experiment" };
+  try { var nm = JSON.parse(localStorage.getItem("vmb-shardnames") || "null"); if (nm) Object.keys(nm).forEach(function (k) { if (nm[k]) NAMES[k] = nm[k]; else delete NAMES[k]; }); } catch (e) {}
+  function key(j) { return (j.region || "") + "_" + j.num; }
+  function nameOf(j) { return j ? NAMES[key(j)] || "" : ""; }
+  function setName(k, v) { NAMES[k] = v; var all = {}; try { all = JSON.parse(localStorage.getItem("vmb-shardnames") || "{}") || {}; } catch (e) {} all[k] = v; try { localStorage.setItem("vmb-shardnames", JSON.stringify(all)); } catch (e) {} }
   function region(r) { var m = /^([a-z]+?)\d/.exec(r || ""); return m ? REG[m[1]] || m[1].toUpperCase() : r || ""; }
   function hm(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
   function mins(a, b) { return Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000)); }
@@ -3552,11 +3558,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!j) { p.hidden = true; return; }
     var on = live && data.game && !j.left;
     p.hidden = false; p.classList.toggle("on", on);
-    p.innerHTML = "<span class='dot' aria-hidden='true'></span>Shard " + esc(j.num) + " <span class='note'>" + esc(region(j.region)) + (on ? " · " + dur(mins(j.t)) : " · " + (live ? "left " + hm(j.left || j.t) : "last " + hm(j.t))) + "</span>";
-    p.title = (on ? "On " : "Last shard: ") + j.shard + " (" + j.server + "), joined " + hm(j.t) + ". Open Tools > Shard watch.";
+    p.innerHTML = "<span class='dot' aria-hidden='true'></span>" + (nameOf(j) ? esc(nameOf(j)) : "Shard " + esc(j.num)) + " <span class='note'>" + (nameOf(j) ? esc(j.num) + " · " : "") + esc(region(j.region)) + (on ? " · " + dur(mins(j.t)) : " · " + (live ? "left " + hm(j.left || j.t) : "last " + hm(j.t))) + "</span>";
+    p.title = (on ? "On " : "Last shard: ") + (nameOf(j) ? nameOf(j) + ", " : "") + j.shard + " (" + j.server + "), joined " + hm(j.t) + ". Open Tools > Shard watch.";
   }
   function draw() {
     var box = $("tl-shard"); if (!box) return;
+    if (document.activeElement && document.activeElement.id === "sh-name") return;
     if (!live) {
       box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The shard helper is not running.</strong> Start it on the PC you play on; it reads <code>Game.log</code> every 3 seconds and this page picks it up.</p>" +
         "<pre class='shcmd'>" + esc(CMD) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button>" +
@@ -3567,14 +3574,15 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var js = data.joins.slice().reverse(), cur = js[0], count = {};
     data.joins.forEach(function (j) { count[j.num] = (count[j.num] || 0) + 1; });
     box.innerHTML = "<div class='crcard'>" +
-      (cur ? "<div class='res-head'><h3>" + (data.game && !cur.left ? "On shard " : "Last shard ") + esc(cur.num) + "</h3><span class='pill'>" + esc(region(cur.region)) + "</span>" + (data.game ? "" : "<span class='pill'>Game closed</span>") + "</div>" +
-        "<p class='res-note' style='margin:0'><code>" + esc(cur.shard) + "</code> · " + esc(cur.server) + " · joined " + hm(cur.t) + (cur.left ? ", left " + hm(cur.left) + " after " + dur(mins(cur.t, cur.left)) : data.game ? ", " + dur(mins(cur.t)) + " so far" : "") + "</p>"
+      (cur ? "<div class='res-head'><h3>" + (data.game && !cur.left ? "On " : "Last: ") + (nameOf(cur) ? esc(nameOf(cur)) + " <span class='note'>shard " + esc(cur.num) + "</span>" : "shard " + esc(cur.num)) + "</h3><span class='pill'>" + esc(region(cur.region)) + "</span>" + (data.game ? "" : "<span class='pill'>Game closed</span>") + "</div>" +
+        "<p class='res-note' style='margin:0'><code>" + esc(cur.shard) + "</code> · " + esc(cur.server) + " · joined " + hm(cur.t) + (cur.left ? ", left " + hm(cur.left) + " after " + dur(mins(cur.t, cur.left)) : data.game ? ", " + dur(mins(cur.t)) + " so far" : "") + "</p>" +
+        "<form class='crbar' data-shname='" + esc(key(cur)) + "' style='margin:0'><div class='crsearch' style='flex:0 1 280px'><label class='label' for='sh-name'>In-game name of shard " + esc(cur.num) + "</label><input id='sh-name' type='text' autocomplete='off' spellcheck='false' value='" + esc(nameOf(cur)) + "' placeholder='e.g. awesome_experiment'></div><button type='submit' class='btn'>Save name</button></form>"
         : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
       (js.length ? "<h4 class='sub-h'>Today: " + js.length + " join" + (js.length === 1 ? "" : "s") + ", " + Object.keys(count).length + " shard" + (Object.keys(count).length === 1 ? "" : "s") + "</h4>" +
-        "<div class='lbox'><table class='lstats'><thead><tr><th>Joined</th><th>Shard</th><th>Region</th><th>Time on it</th><th>Server</th></tr></thead><tbody>" +
-        js.map(function (j, i) { return "<tr" + (i === 0 ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x today</span></td><td>" + esc(region(j.region)) + "</td>" +
+        "<div class='lbox'><table class='lstats'><thead><tr><th>Joined</th><th>Shard</th><th>Name</th><th>Region</th><th>Time on it</th><th>Server</th></tr></thead><tbody>" +
+        js.map(function (j, i) { return "<tr" + (i === 0 ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x today</span></td><td>" + (nameOf(j) ? esc(nameOf(j)) : "<span class='note'>-</span>") + "</td><td>" + esc(region(j.region)) + "</td>" +
           "<td class='num'>" + (j.left ? dur(mins(j.t, j.left)) : i === 0 && data.game ? "now" : "-") + "</td><td class='note'>" + esc(j.server) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
-      "<p class='src' style='margin:0'>Live from the shard helper, checked every 3 seconds. Updated " + hm(data.updated) + ".</p></div>";
+      "<p class='src' style='margin:0'>The in-game name (shown while you join) is not in Game.log, so type it once per shard and MyVers remembers it. Live from the shard helper, checked every 3 seconds. Updated " + hm(data.updated) + ".</p></div>";
   }
   function onTools() { var s = document.querySelector("section[data-tab='tools']"); return s && !s.hidden; }
   function poll() {
@@ -3590,6 +3598,10 @@ document.getElementById("systems").addEventListener("click", function (e) {
     });
   }
   window.shardPoll = poll;
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest && e.target.closest("[data-shname]"); if (!f) return; e.preventDefault();
+    var v = ($("sh-name").value || "").trim().replace(/\s+/g, "_"); setName(f.dataset.shname, v); $("sh-name").blur(); pill(); draw();
+  });
   document.addEventListener("click", function (e) {
     var c = e.target.closest && e.target.closest("[data-shcopy]"); if (!c) return;
     try { navigator.clipboard.writeText(CMD).then(function () { c.textContent = "Copied"; setTimeout(function () { c.textContent = "Copy command"; }, 1500); }); } catch (er) {}
