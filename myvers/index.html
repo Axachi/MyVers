@@ -289,6 +289,15 @@ table.lstats { min-width: 0; }
 .themepick { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .themepick label { font: 600 0.82rem var(--font-mono); color: var(--muted); }
 .themepick select { font: 500 0.85rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.shardpill { display: inline-flex; align-items: center; gap: 6px; font: 600 .8rem var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; margin-left: auto; }
+.shardpill .note { font-weight: 500; color: var(--muted); }
+.shardpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.shardpill.on { border-color: var(--good); } .shardpill.on .dot { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.shardpill:hover { border-color: var(--accent); }
+.shardpill[hidden] + .themepick { margin-left: auto; }
+.shardpill:not([hidden]) + .themepick { margin-left: 8px; }
+@media (max-width: 760px) { .shardpill .note { display: none; } }
+.shcmd { white-space: pre-wrap; word-break: break-all; margin: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: .85rem var(--font-mono); }
 .themepick select:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .themeline { margin: 6px 0 0; color: var(--copper); font: 600 1rem var(--font-mono); }
 
@@ -587,6 +596,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
       <button type="button" class="tab" data-go="ships" data-group="fly">Ships</button>
       <button type="button" class="tab" data-go="tools" data-group="tools">Tools</button>
     </nav>
+    <button type="button" class="shardpill" id="shard-pill" data-go="tools" hidden></button>
     <div class="themepick">
       <label for="sc-theme">Theme</label>
       <select id="sc-theme">
@@ -789,6 +799,10 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <h2 id="tl-h">Tools</h2>
     <p class="res-note">Quick references to keep open while you play, shortcuts to the tools in MyVers, and other community sites worth knowing.</p>
     <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="overlay">Open the in-game overlay</button> A small page to pin on top of Star Citizen: signature decoder, nearest refinery and your ore request. Open it in its own window at <code>#overlay</code>.</p>
+
+    <h3 class="sub-h" id="tl-shard-h">Shard watch</h3>
+    <p class="res-note" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
+    <div id="tl-shard" aria-live="polite"></div>
 
     <h3 class="sub-h" id="tl-sig-h">Signature matrix</h3>
     <p class="res-note" style="margin:0">Type the number from your ping to see what the cluster is, or read it off the table. Click a cell for ore info.</p>
@@ -2557,6 +2571,7 @@ function showTab(t) {
   if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
   if (t === "missions" && window.drawMissions) window.drawMissions();
   if (t === "shipyard" && window.loadShipyard) window.loadShipyard();
+  if (t === "tools" && window.shardPoll) window.shardPoll();
   var g = GROUP_OF[t]; LASTIN[g] = t;
   document.querySelectorAll(".tab").forEach(function (b) { if (b.dataset.group === g) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   var sub = document.getElementById("subin"), pages = GROUPS[g].filter(function (p) { return p[0] !== "about" || t === "about"; });
@@ -3519,6 +3534,67 @@ document.getElementById("systems").addEventListener("click", function (e) {
     save(l); window.drawShardLog(); var f = $("ov-lshard"); if (f) f.focus();
   });
   window.drawShardLog();
+})();
+// ---------- Shard watch: live shard from tools/shard-watch.ps1 (http://localhost:47800), shown on Tools and in the header ----------
+(function () {
+  var URL = "http://localhost:47800/", CMD = "powershell -NoProfile -ExecutionPolicy Bypass -File .\\tools\\shard-watch.ps1";
+  var REG = { euw: "Europe", eue: "Europe east", use: "US East", usw: "US West", usc: "US Central", apse: "Australia", apne: "Asia", aps: "Asia south", sae: "South America" };
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null, live = false, last = null, timer = null;
+  try { last = JSON.parse(localStorage.getItem("vmb-shardnow") || "null"); } catch (e) {}
+  function region(r) { var m = /^([a-z]+?)\d/.exec(r || ""); return m ? REG[m[1]] || m[1].toUpperCase() : r || ""; }
+  function hm(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  function mins(a, b) { return Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000)); }
+  function dur(m) { return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min"; }
+  function pill() {
+    var p = $("shard-pill"); if (!p) return;
+    var j = live && data && data.joins.length ? data.joins[data.joins.length - 1] : last;
+    if (!j) { p.hidden = true; return; }
+    var on = live && data.game && !j.left;
+    p.hidden = false; p.classList.toggle("on", on);
+    p.innerHTML = "<span class='dot' aria-hidden='true'></span>Shard " + esc(j.num) + " <span class='note'>" + esc(region(j.region)) + (on ? " · " + dur(mins(j.t)) : " · " + (live ? "left " + hm(j.left || j.t) : "last " + hm(j.t))) + "</span>";
+    p.title = (on ? "On " : "Last shard: ") + j.shard + " (" + j.server + "), joined " + hm(j.t) + ". Open Tools > Shard watch.";
+  }
+  function draw() {
+    var box = $("tl-shard"); if (!box) return;
+    if (!live) {
+      box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The shard helper is not running.</strong> Start it on the PC you play on; it reads <code>Game.log</code> every 3 seconds and this page picks it up.</p>" +
+        "<pre class='shcmd'>" + esc(CMD) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button>" +
+        "<p class='src' style='margin:0'>Run it in the MyVers folder (from GitHub). It lists today's shards, then prints each new one. Works when MyVers is opened locally or from GitHub Pages in Chrome or Edge; the browser may ask to allow access to devices on your network the first time." +
+        (last ? " Last seen: shard " + esc(last.num) + " at " + hm(last.t) + "." : "") + "</p></div>";
+      return;
+    }
+    var js = data.joins.slice().reverse(), cur = js[0], count = {};
+    data.joins.forEach(function (j) { count[j.num] = (count[j.num] || 0) + 1; });
+    box.innerHTML = "<div class='crcard'>" +
+      (cur ? "<div class='res-head'><h3>" + (data.game && !cur.left ? "On shard " : "Last shard ") + esc(cur.num) + "</h3><span class='pill'>" + esc(region(cur.region)) + "</span>" + (data.game ? "" : "<span class='pill'>Game closed</span>") + "</div>" +
+        "<p class='res-note' style='margin:0'><code>" + esc(cur.shard) + "</code> · " + esc(cur.server) + " · joined " + hm(cur.t) + (cur.left ? ", left " + hm(cur.left) + " after " + dur(mins(cur.t, cur.left)) : data.game ? ", " + dur(mins(cur.t)) + " so far" : "") + "</p>"
+        : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
+      (js.length ? "<h4 class='sub-h'>Today: " + js.length + " join" + (js.length === 1 ? "" : "s") + ", " + Object.keys(count).length + " shard" + (Object.keys(count).length === 1 ? "" : "s") + "</h4>" +
+        "<div class='lbox'><table class='lstats'><thead><tr><th>Joined</th><th>Shard</th><th>Region</th><th>Time on it</th><th>Server</th></tr></thead><tbody>" +
+        js.map(function (j, i) { return "<tr" + (i === 0 ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x today</span></td><td>" + esc(region(j.region)) + "</td>" +
+          "<td class='num'>" + (j.left ? dur(mins(j.t, j.left)) : i === 0 && data.game ? "now" : "-") + "</td><td class='note'>" + esc(j.server) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
+      "<p class='src' style='margin:0'>Live from the shard helper, checked every 3 seconds. Updated " + hm(data.updated) + ".</p></div>";
+  }
+  function onTools() { var s = document.querySelector("section[data-tab='tools']"); return s && !s.hidden; }
+  function poll() {
+    clearTimeout(timer);
+    var ac = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ac) ac.abort(); }, 2500);
+    fetch(URL, { cache: "no-store", signal: ac ? ac.signal : undefined }).then(function (r) { return r.json(); }).then(function (d) {
+      clearTimeout(to); data = d; data.joins = d.joins || []; live = true;
+      var j = data.joins[data.joins.length - 1]; if (j) { last = j; try { localStorage.setItem("vmb-shardnow", JSON.stringify(j)); } catch (e) {} }
+    }).catch(function () { clearTimeout(to); live = false; }).then(function () {
+      pill(); draw();
+      // every 3 s while the helper answers or Tools is open; otherwise check now and then
+      timer = setTimeout(poll, live || onTools() ? 3000 : 30000);
+    });
+  }
+  window.shardPoll = poll;
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest && e.target.closest("[data-shcopy]"); if (!c) return;
+    try { navigator.clipboard.writeText(CMD).then(function () { c.textContent = "Copied"; setTimeout(function () { c.textContent = "Copy command"; }, 1500); }); } catch (er) {}
+  });
+  pill(); draw(); poll();
 })();
 // ---------- Ping decoder ----------
 (function () {
