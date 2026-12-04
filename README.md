@@ -17,6 +17,20 @@ Any ore name opens an ore card with where it spawns, sells and refines.
 
 Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices and spawns change every patch, so check in game before you trust a number.
 
+## Download
+
+Current version: **v1.0.0** (game data from patch 4.10.3).
+
+1. Download the zip from [Releases](https://github.com/Axachi/MyVers/releases) (or [v1.0.0 directly](https://github.com/Axachi/MyVers/archive/refs/tags/v1.0.0.zip)) and unzip it anywhere.
+2. Install [Python](https://www.python.org/downloads/) if you do not have it.
+3. Double-click **`start-myvers.cmd`**. It starts a small local server and opens MyVers in your browser.
+
+Extras in the zip:
+
+- **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
+- **`tools\shard-watch.ps1`** lists the shards you joined today and shows your current shard in MyVers (Tools > Shard watch, and the header):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\shard-watch.ps1`
+
 ## Run it locally
 
 The page loads `crafting.json` and `ships.json` with `fetch`, so open it through a small web server rather than by double-clicking the file:
@@ -37,9 +51,13 @@ Then open <http://127.0.0.1:8765/>.
 
 ```
 index.html             forwards to myvers/
+start-myvers.cmd       starts the local server and opens the app
+start-overlay.cmd      opens the in-game overlay in a small window
 myvers/index.html      the app: HTML, CSS and JavaScript in one file
 myvers/crafting.json   blueprints, materials and missions
 myvers/ships.json      ships, their components, and buy/rent prices
+tools/shard-watch.ps1  lists today's shards and feeds Shard watch in the app
+tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
 ```
 
