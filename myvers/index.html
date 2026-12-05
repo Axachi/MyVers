@@ -422,9 +422,24 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovdrop.over { border-color: var(--accent); background: var(--bar-track); }
 .ovlog { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
 .ovlog li { border-top: 1px solid var(--line); padding-top: 4px; }
-.ovfind { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
-.ovfind p { margin: 0; }
-.ovfind ul { margin: 0; padding-left: 18px; }
+.ovhits { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 1px; }
+.ovhits button { width: 100%; display: flex; gap: 8px; align-items: baseline; text-align: left; background: none; border: 0; border-radius: 6px; padding: 4px 6px; color: var(--fg); font: inherit; cursor: pointer; }
+.ovhits button:hover { background: var(--bar-track); }
+.ovhits button[aria-current="true"] { background: var(--bar-track); box-shadow: inset 3px 0 0 var(--accent); }
+.ovhits .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovhits .b { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.ovdet { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 4px; font-size: .92rem; }
+.ovdet p { margin: 0; }
+.ovk { display: inline-block; min-width: 3.6em; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+.ovmore { display: inline; } .ovmore ul { margin: 2px 0 0; padding-left: 18px; }
+.ovverd { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.ovverd li { padding-left: 2px; }
+.ovchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ovchips button, .ovchips span { font: inherit; font-size: .78rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg); }
+.ovchips button { cursor: pointer; } .ovchips button:hover { border-color: var(--accent); }
+.ovchips b { color: var(--accent); font-weight: 700; }
+.ovchips .on { border-color: var(--accent); font-weight: 700; }
+#ov-fship-box .bigsel { margin-top: 4px; }
 .gstep { padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bar-track); border-radius: 0 8px 8px 0; }
 .gbtns { display: flex; gap: 8px; } .gbtns .btn { flex: 1; }
 .gcodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
@@ -2534,7 +2549,7 @@ function drawMap(sys, oreName, target) {
 var state = { sys: "stanton", veh: "ship" };
 var SYS = ["stanton", "pyro", "nyx"];
 
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
 function render() {
   var d = DATA[state.sys].ship, hd = DATA[state.sys].hand;
@@ -3238,6 +3253,15 @@ document.getElementById("systems").addEventListener("click", function (e) {
     document.querySelectorAll("#sy-list button[data-sy]").forEach(function (x) { if (Number(x.dataset.sy) === s.i) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
   }
   window.syRefresh = function () { if (cur) show(cur); };
+  // the overlay's part finder reads your ships and loadouts, and can install a part
+  window.syOwn = function () { return own; };
+  window.syFitted = function (s) { return SD ? fitOf(s) : (fit[s.n] || {}); };
+  window.syInstall = function (s, slots, key) { var f = fitOf(s); slots.forEach(function (i) { f[i] = key; }); fit[s.n] = f; saveOwn(); if (cur === s) show(cur); };
+  window.addEventListener("storage", function (e) {
+    if (e.key !== "vmb-fit" && e.key !== "vmb-own") return;
+    try { fit = JSON.parse(localStorage.getItem("vmb-fit") || "{}") || {}; var o = JSON.parse(localStorage.getItem("vmb-own") || "null"); if (o) own = o; } catch (er) {}
+    if (cur) show(cur);
+  });
   window.loadShipyard = function () { if (window.loadCraft) window.loadCraft(); window.loadShips(function () {
     $("sy-src").textContent = "Ship and component data from the game files via scunpacked-data (Star Citizen Wiki), patch " + SD.patch + "." + (SD.prices ? " Ship buy and rent prices from " + SD.prices.src + " (uexcorp.space), " + SD.prices.date + "." : "");
     list(); }); };
@@ -3338,11 +3362,16 @@ document.getElementById("systems").addEventListener("click", function (e) {
 })();
 
 // ---------- Overlay: find a ship part or blueprint, see if it fits your ship and where to get it ----------
+// One tight line per hit; the picked hit shows its details below the list; a mission opens in place of the details.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var SD = null, TY = { WeaponGun: "Weapon", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive" };
+  var SD = null, PICK = "", MIS = "", TY = { WeaponGun: "Weapon", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive" };
+  // where players found the part itself as loot (not in the game data; add what you find)
+  var LOOT = { "FR-66": "Vanduul smugglers mission: the last warehouse has lots of ship parts (player report, Dec 2026)" };
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function notes() { try { return JSON.parse(get("vmb-partnotes", "{}")) || {}; } catch (e) { return {}; } }
   function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function short(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n); }
   function stat(c) {
     if (c.t === "Shield") return fmt(c.hp || 0) + " HP, " + fmt(c.rg || 0) + " regen/s";
     if (c.t === "PowerPlant") return fmt(c.pw || 0) + " power";
@@ -3357,53 +3386,125 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function shipSel() {
     var o = own(), cur = get("vmb-ovship", ""), mine = SD.ships.filter(function (s) { return o[s.n]; }), rest = SD.ships.filter(function (s) { return !o[s.n]; }).sort(function (a, b) { return a.n.localeCompare(b.n); });
     function opt(s) { return "<option" + (s.n === cur ? " selected" : "") + ">" + esc(s.n) + "</option>"; }
-    return "<label class='label' for='ov-fship'>For my ship</label><select id='ov-fship' class='bigsel'><option value=''>Any ship</option>" +
+    return "<label class='sr-only' for='ov-fship'>For my ship</label><select id='ov-fship' class='bigsel' title='For my ship'><option value=''>Any ship</option>" +
       (mine.length ? "<optgroup label='Your ships'>" + mine.map(opt).join("") + "</optgroup>" : "") + "<optgroup label='All ships'>" + rest.map(opt).join("") + "</optgroup></select>";
   }
-  function src(b) {
-    if (!b) return "";
-    var s = b[10] || [];
-    if (!s.length) return b[13] ? "Starter blueprint, you have it from the start." : "";
-    return s.slice(0, 3).map(function (x) { return esc(x[0]) + " (" + (x[2] === "G" ? "guaranteed" : x[1] + "%") + ")"; }).join("; ") + (s.length > 3 ? "; " + (s.length - 3) + " more" : "");
+  function pct(x) { return x[2] === "G" ? "100%" : (x[1] || 0) + "%"; }
+  function chips(b) {
+    var s = (b && b[10]) || [];
+    if (!s.length) return b && b[13] ? "<span class='note'>Starter blueprint, you have it.</span>" : "<span class='note'>Source not known.</span>";
+    return "<div class='ovchips'>" + s.slice().sort(function (a, c) { return (c[2] === "G" ? 100 : c[1] || 0) - (a[2] === "G" ? 100 : a[1] || 0); }).map(function (x) {
+      return "<button type='button' data-ovmis='" + esc(x[0]) + "' title='How to get this mission'>" + esc(x[0]) + " <b>" + pct(x) + "</b></button>"; }).join("") + "</div>";
+  }
+  // ---- will it fit, and is it worth it: compare with what each of your ships has fitted now
+  var UNIT = { Shield: "shield HP", PowerPlant: "power", Cooler: "cooling", QuantumDrive: "quantum speed", WeaponGun: "DPS" };
+  function val(c) {
+    if (!c) return 0;
+    if (c.t === "Shield") return (c.hp || 0) + (c.rg || 0) * 5;   // HP plus regen, regen weighted for fights
+    if (c.t === "PowerPlant") return c.pw || 0;
+    if (c.t === "Cooler") return c.cl || 0;
+    if (c.t === "QuantumDrive") return c.sp || 0;
+    if (c.t === "WeaponGun") return c.dps || 0;
+    return 0;
+  }
+  function pc(a, b) { var d = b ? Math.round((a / b - 1) * 100) : 100; return (d >= 0 ? "+" : "") + d + "%"; }
+  function gainTxt(c, was) { if (!was) return "better than stock"; if (c.t === "Shield") return pc(c.hp || 0, was.hp || 0) + " HP, " + pc(c.rg || 0, was.rg || 0) + " regen"; return pc(val(c), val(was)) + " " + UNIT[c.t]; }
+  function rankOf(k, c) {
+    var all = Object.keys(SD.comps).filter(function (x) { var o = SD.comps[x]; return o.t === c.t && o.s === c.s && !/placeholder/i.test(o.n) && (c.t !== "WeaponGun" || o.dps != null); });
+    var seen = {}, uniq = all.filter(function (x) { var n = SD.comps[x].n; if (seen[n]) return false; seen[n] = 1; return true; });
+    uniq.sort(function (a, b) { return val(SD.comps[b]) - val(SD.comps[a]); });
+    return [uniq.map(function (x) { return SD.comps[x].n; }).indexOf(c.n) + 1, uniq.length];
+  }
+  function myShips(ship) {
+    var o = (window.syOwn && window.syOwn()) || own(), list = SD.ships.filter(function (s) { return o[s.n]; });
+    if (ship && list.indexOf(ship) < 0) list.unshift(ship);
+    return list;
+  }
+  function verdicts(h, ship) {
+    var c = h.c; if (!TY[c.t]) return "";
+    var r = rankOf(h.k, c), tn = (TY[c.t] || c.t).toLowerCase();
+    var out = row("Rank", (r[0] === 1 ? "<span class='good'>Best</span> S" + c.s + " " + tn + " in the game" : "#" + r[0] + " of " + r[1] + " S" + c.s + " " + tn + "s") + " <span class='note'>· by " + UNIT[c.t] + (c.t === "Shield" ? " and regen" : "") + "</span>");
+    var ships = myShips(ship), lines = [];
+    ships.forEach(function (s) {
+      var f = fits(c, s); if (!f.length) return;
+      var fitted = (window.syFitted && window.syFitted(s)) || {}, slots = [], worse = 0, same = 0, best = null;
+      f.forEach(function (sl) { var i = s.slots.indexOf(sl), nk = fitted[i] && SD.comps[fitted[i]] ? fitted[i] : sl[2], now = SD.comps[nk];
+        if (now && now.n === c.n) { same++; return; }
+        if (val(c) > val(now)) { slots.push(i); if (!best || val(now) < val(best)) best = now; } else worse++; });
+      var nm = esc(s.n.replace(/^(Anvil|Aegis|Drake|RSI|MISC|Origin|Crusader|Argo|Consolidated Outland|Greycat|Tumbril|Esperia|Gatac|Mirai|Kruger|Banu|Aopoa) /, ""));
+      if (slots.length) {
+        var gain = best && val(best) ? Math.round((val(c) / val(best) - 1) * 100) : 100, big = gain >= 10;
+        lines.push("<li><span class='" + (big ? "good" : "") + "'>" + (big ? "⬆ Great upgrade" : "↗ Small upgrade") + "</span> for your <strong>" + nm + "</strong>: " + gainTxt(c, best) + " over " + esc(best ? best.n : "stock") +
+          (slots.length > 1 ? ", " + slots.length + " slots" : "") + ". <button type='button' class='linkbtn' data-finst='" + esc(s.n) + "' data-fslots='" + slots.join(",") + "' data-fkey='" + esc(h.k) + "'>Install" + (slots.length > 1 ? " ×" + slots.length : "") + "</button></li>");
+      } else if (same && !worse) lines.push("<li><span class='good'>✓ Installed</span> on your <strong>" + nm + "</strong>.</li>");
+      else lines.push("<li><span class='note'>— Keep what you have</span> on your <strong>" + nm + "</strong>: " + (same ? "already fitted where it helps." : "your fitted parts are as good or better.") + "</li>");
+    });
+    if (lines.length) return out + "<ul class='ovverd'>" + lines.join("") + "</ul>";
+    return out + row("Fits", ships.length ? "<span class='bad'>None of your ships</span> <span class='note'>· sell it or keep it for later. Tick the ships you own in Ships, Shipyard.</span>" : "<span class='note'>Tick the ships you own in Ships, Shipyard, or pick one above.</span>");
   }
   function mats(b) { var m = {}; (b[9] || []).forEach(function (x) { m[x[1]] = 1; }); return Object.keys(m).join(", "); }
-  function craftHtml(b) {
-    if (!b) return "";
-    var where = src(b);
-    return "<p><strong>Craft:</strong> " + (where ? "blueprint from " + where + "." : "blueprint source not known.") + (mats(b) ? " Needs " + esc(mats(b)) + "." : "") +
-      " <button type='button' class='linkbtn' data-craftbp='" + b.i + "'>Open in Craft</button></p>";
+  function row(k, v) { return "<p><span class='ovk'>" + k + "</span>" + v + "</p>"; }
+  function noteRow(name) { var my = notes()[name]; return row("Note", (my ? esc(my) + " " : "") + "<button type='button' class='linkbtn' data-fnote='" + esc(name) + "'>" + (my ? "edit" : "add where you found it") + "</button>"); }
+  // ---- the hits: parts first, then blueprints that are not a part
+  function hits(toks, ship) {
+    var seen = {}, out = [];
+    Object.keys(SD.comps).forEach(function (k) { var c = SD.comps[k];
+      if (/placeholder/i.test(c.n) || seen[c.n]) return;
+      var hay = norm(c.n) + "|" + norm(c.m) + "|" + norm(TY[c.t] || c.t) + "|s" + c.s + "|" + norm(c.c);
+      if (toks.every(function (t) { return hay.indexOf(t) > -1; })) { seen[c.n] = 1; out.push({ key: "c:" + c.n, k: k, c: c, b: window.craftInfo ? window.craftInfo(c.n) : null }); } });
+    out.sort(function (a, b) { return (norm(a.c.n).indexOf(toks[0]) === 0 ? 0 : 1) - (norm(b.c.n).indexOf(toks[0]) === 0 ? 0 : 1) || (ship ? (fits(b.c, ship).length ? 1 : 0) - (fits(a.c, ship).length ? 1 : 0) : 0) || a.c.n.localeCompare(b.c.n); });
+    ((window.craftList && window.craftList()) || []).forEach(function (b) {
+      if (seen[b[0]]) return; var hay = norm(b[0]) + "|" + norm(b[1]) + "|" + norm(b[2]);
+      if (toks.every(function (t) { return hay.indexOf(t) > -1; })) { seen[b[0]] = 1; out.push({ key: "b:" + b.i, b: b }); } });
+    return out;
   }
-  function compHtml(c, ship) {
-    var b = window.craftInfo ? window.craftInfo(c.n) : null, h = "<div class='ovfind'><p class='ovbig'><strong>" + esc(c.n) + "</strong> <span class='note'>" + esc((TY[c.t] || c.t) + " S" + c.s + (c.c || c.g ? ", " + [c.c, c.g].filter(Boolean).join(" ") : "") + (c.m ? ", " + c.m : "")) + "</span></p>";
-    var st = stat(c); if (st) h += "<p>" + st + (c.em != null ? " <span class='note'>EM " + fmt(c.em) + (c.ir ? ", IR " + fmt(c.ir) : "") + "</span>" : "") + "</p>";
-    if (ship) {
-      var f = fits(c, ship), stock = f.length ? SD.comps[f[0][2]] : null;
-      if (f.length) h += "<p class='good'>Fits your " + esc(ship.n) + ": " + f.length + " " + (TY[c.t] || c.t).toLowerCase() + " slot" + (f.length === 1 ? "" : "s") + " (S" + f[0][1] + ")." + (stock ? " Stock: " + esc(stock.n) + (stat(stock) ? ", " + stat(stock) : "") + "." : "") + "</p>";
-      else { var any = ship.slots.filter(function (sl) { return sl[0] === c.t; }), sz = {}; any.forEach(function (sl) { sz["S" + sl[1]] = 1; });
-        h += "<p class='bad'>Does not fit the " + esc(ship.n) + (any.length ? ": its " + (TY[c.t] || c.t).toLowerCase() + " slots are " + Object.keys(sz).join(", ") + (any.some(function (sl) { return sl[4]; }) ? "" : " and fixed") : ": it has no " + (TY[c.t] || c.t).toLowerCase() + " slots") + ".</p>"; }
-    }
-    if (c.buy && c.buy.length) h += "<p><strong>Buy:</strong></p><ul>" + c.buy.slice(0, 3).map(function (r) { return "<li>" + fmt(r[0]) + " aUEC at " + esc(r[1]) + "</li>"; }).join("") + "</ul>" + (c.buy.length > 3 ? "<p class='note'>" + (c.buy.length - 3) + " more shops.</p>" : "");
-    else h += "<p class='note'>Not sold in shops" + (b ? "" : ". Loot or pledge only") + ".</p>";
-    return h + craftHtml(b) + "</div>";
+  function hitLine(h, ship) {
+    var c = h.c, b = h.b, sub, tag = [];
+    if (c) {
+      sub = (TY[c.t] || c.t) + " S" + c.s + (c.g ? " " + c.g : "");
+      if (ship) { var f = fits(c, ship).length; tag.push(f ? "<span class='good'>✓ fits " + f + "</span>" : "<span class='bad'>✗</span>"); }
+      if (c.buy && c.buy.length) tag.push(short(c.buy[0][0]));
+      if (b) tag.push("craft"); if (LOOT[c.n]) tag.push("loot");
+    } else { sub = b[1] + (b[3] ? " S" + b[3] : ""); tag.push("craft"); }
+    return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(c ? c.n : b[0]) + "</strong> <span class='note'>" + esc(sub) + "</span></span><span class='b'>" + tag.join(" · ") + "</span></button></li>";
   }
-  function bpHtml(b) {
-    return "<div class='ovfind'><p class='ovbig'><strong>" + esc(b[0]) + "</strong> <span class='note'>" + esc(b[1] + (b[3] ? ", S" + b[3] : "") + (b[4] ? ", grade " + b[4] : "")) + "</span></p>" + craftHtml(b) + "</div>";
+  function detail(h, ship) {
+    var c = h.c, b = h.b, out = "<div class='ovdet'>";
+    if (c) {
+      var st = stat(c);
+      out += row("Stats", (st || "-") + (c.em != null ? " <span class='note'>· EM " + fmt(c.em) + (c.ir ? ", IR " + fmt(c.ir) : "") + "</span>" : "") + " <span class='note'>· " + esc([c.c, c.m].filter(Boolean).join(", ")) + "</span>");
+      out += verdicts(h, ship);
+      if (c.buy && c.buy.length) out += row("Buy", fmt(c.buy[0][0]) + " aUEC at " + esc(c.buy[0][1]) + (c.buy.length > 1 ? " <details class='ovmore'><summary class='note'>+" + (c.buy.length - 1) + " shops</summary><ul>" + c.buy.slice(1).map(function (r) { return "<li>" + fmt(r[0]) + " · " + esc(r[1]) + "</li>"; }).join("") + "</ul></details>" : ""));
+      else out += row("Buy", "<span class='note'>Not sold in shops</span>");
+      if (LOOT[c.n]) out += row("Loot", esc(LOOT[c.n]));
+    } else out += row("Is", esc(b[1] + (b[3] ? ", size " + b[3] : "") + (b[4] ? ", grade " + b[4] : "")));
+    if (b) out += row("Craft", (mats(b) ? "needs " + esc(mats(b)) + " · " : "") + "<button type='button' class='linkbtn' data-craftbp='" + b.i + "'>open in Craft</button>") + chips(b);
+    else if (c) out += row("Craft", "<span class='note'>No blueprint</span>");
+    return out + noteRow(c ? c.n : b[0]) + "</div>";
   }
+  // a mission from a blueprint source: who gives it, where, and what else it drops
+  function misHtml(name, pickName) {
+    var m = window.missionNamed ? window.missionNamed(name) : null, back = "<button type='button' class='linkbtn' data-ovback>← back</button>";
+    if (!m) return "<div class='ovdet'><p>" + back + "</p><p class='none'>No mission data for " + esc(name) + " yet.</p></div>";
+    var g = m.g || ["", ""], sys = (m.sys || []).map(function (k) { return SYSNAME[k]; }).join(", "), self = /^(XenoThreat|Wikelo|Starter|Rock Cracker|Reward tables)/.test(g[0]);
+    var how = self ? g[1] : "Contracts app in your mobiGlas, " + g[0] + " contracts" + (sys ? " in " + sys : "") + ". " + g[1];
+    var wiki = "https://starcitizen.tools/index.php?search=" + encodeURIComponent(m.name.replace(/\s*\(.*\)$/, "").replace(/\s+-\s+\d+%.*$/, ""));
+    return "<div class='ovdet'><p>" + back + " <strong>" + esc(m.name) + "</strong> <span class='note'>" + esc(g[0]) + (sys ? " · " + esc(sys) : "") + "</span></p>" +
+      row("How", esc(how)) + row("Drops", m.bps.length + " blueprint" + (m.bps.length === 1 ? "" : "s")) +
+      "<div class='ovchips'>" + m.bps.slice(0, 24).map(function (x) { return "<span" + (x.b[0] === pickName ? " class='on'" : "") + ">" + esc(x.b[0]) + " <b>" + (x.p >= 100 ? "100%" : x.p + "%") + "</b></span>"; }).join("") + (m.bps.length > 24 ? "<span>+" + (m.bps.length - 24) + "</span>" : "") + "</div>" +
+      "<p><button type='button' class='linkbtn' data-msabout='" + esc(m.name) + "'>Missions page</button> · <a href='" + wiki + "' target='_blank' rel='noopener noreferrer'>wiki</a></p></div>";
+  }
+  var MAX = 8;
   function find() {
     var out = $("ov-fout"), q = $("ov-fq"); if (!out || !q || !SD) return;
     var toks = q.value.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
-    if (!toks.length) { out.innerHTML = ""; return; }
-    var ship = SD.byName[get("vmb-ovship", "")] || null, seen = {};
-    var comps = Object.keys(SD.comps).map(function (k) { return SD.comps[k]; }).filter(function (c) {
-      if (/placeholder/i.test(c.n) || seen[c.n]) return false;
-      var hay = norm(c.n) + "|" + norm(c.m) + "|" + norm(TY[c.t] || c.t) + "|s" + c.s + "|" + norm(c.c);
-      var ok = toks.every(function (t) { return hay.indexOf(t) > -1; }); if (ok) seen[c.n] = 1; return ok; });
-    comps.sort(function (a, b) { return (norm(a.n).indexOf(toks[0]) === 0 ? 0 : 1) - (norm(b.n).indexOf(toks[0]) === 0 ? 0 : 1) || (ship ? (fits(b, ship).length ? 1 : 0) - (fits(a, ship).length ? 1 : 0) : 0); });
-    var bps = (window.craftList && window.craftList()) || [];
-    var bh = bps.filter(function (b) { if (seen[b[0]]) return false; var hay = norm(b[0]) + "|" + norm(b[1]) + "|" + norm(b[2]); return toks.every(function (t) { return hay.indexOf(t) > -1; }); });
-    var html = comps.slice(0, 4).map(function (c) { return compHtml(c, ship); }).join("") + bh.slice(0, Math.max(0, 5 - Math.min(4, comps.length))).map(bpHtml).join("");
-    var more = Math.max(0, comps.length - 4) + Math.max(0, bh.length - Math.max(0, 5 - Math.min(4, comps.length)));
-    out.innerHTML = html ? html + (more ? "<p class='note' style='margin:6px 0 0'>" + more + " more match. Type more of the name.</p>" : "") : "<p class='none' style='margin:4px 0 0'>No ship part or blueprint matches. Try part of the name, like FR66 or Palisade.</p>";
+    if (!toks.length) { out.innerHTML = ""; PICK = ""; MIS = ""; return; }
+    var ship = SD.byName[get("vmb-ovship", "")] || null, hs = hits(toks, ship);
+    if (!hs.length) { out.innerHTML = "<p class='none' style='margin:4px 0 0'>Nothing matches. Try part of the name, like FR66 or Palisade.</p>"; return; }
+    var cur = hs.filter(function (h) { return h.key === PICK; })[0]; if (!cur) { cur = hs[0]; PICK = cur.key; MIS = ""; }
+    out.innerHTML = "<ul class='ovhits'>" + hs.slice(0, MAX).map(function (h) { return hitLine(h, ship); }).join("") + "</ul>" +
+      (hs.length > MAX ? "<p class='note' style='margin:0'>+" + (hs.length - MAX) + " more, type more of the name</p>" : "") +
+      (MIS ? misHtml(MIS, cur.c ? cur.c.n : cur.b[0]) : detail(cur, ship));
   }
   function ensure() {
     if (!$("ov-find")) return;
@@ -3413,9 +3514,26 @@ document.getElementById("systems").addEventListener("click", function (e) {
   window.ovFindRefresh = find;
   var od = window.drawOverlay; window.drawOverlay = function () { if (od) od(); ensure(); };
   document.addEventListener("focusin", function (e) { if (e.target.id === "ov-fq") ensure(); });
-  document.addEventListener("input", function (e) { if (e.target.id === "ov-fq") find(); });
+  document.addEventListener("input", function (e) { if (e.target.id === "ov-fq") { PICK = ""; MIS = ""; find(); } });
   document.addEventListener("change", function (e) { if (e.target.id !== "ov-fship") return; try { localStorage.setItem("vmb-ovship", e.target.value); } catch (er) {} find(); });
+  document.addEventListener("click", function (e) {
+    var o = $("ov-fout"); if (!o || !e.target.closest || !o.contains(e.target)) return;
+    var p = e.target.closest("[data-fpick]"); if (p) { PICK = p.dataset.fpick; MIS = ""; find(); var n = o.querySelector("[data-fpick][aria-current]"); if (n) n.focus(); return; }
+    var m = e.target.closest("[data-ovmis]"); if (m) { MIS = m.dataset.ovmis; find(); var bk = o.querySelector("[data-ovback]"); if (bk) bk.focus(); return; }
+    if (e.target.closest("[data-ovback]")) { MIS = ""; find(); return; }
+    var ins = e.target.closest("[data-finst]");
+    if (ins) { var sh = SD.byName[ins.dataset.finst]; if (!sh) return;
+      var sl = ins.dataset.fslots.split(",").map(Number), k = ins.dataset.fkey;
+      if (window.syInstall) window.syInstall(sh, sl, k);
+      else { var all = {}; try { all = JSON.parse(localStorage.getItem("vmb-fit") || "{}") || {}; } catch (er) {} var f = all[sh.n] || {}; sl.forEach(function (i) { f[i] = k; }); all[sh.n] = f; try { localStorage.setItem("vmb-fit", JSON.stringify(all)); } catch (er) {} }
+      find(); return; }
+    var b = e.target.closest("[data-fnote]"); if (!b) return;
+    var nn = notes(), v = window.prompt("Where did you find " + b.dataset.fnote + "? (empty removes the note)", nn[b.dataset.fnote] || ""); if (v === null) return;
+    v = v.trim(); if (v) nn[b.dataset.fnote] = v; else delete nn[b.dataset.fnote];
+    try { localStorage.setItem("vmb-partnotes", JSON.stringify(nn)); } catch (er) {} find();
+  });
 })();
+
 // ---------- Overlay guides: step by step for activities (Breaker Station first) ----------
 (function () {
   var $ = function (id) { return document.getElementById(id); };
