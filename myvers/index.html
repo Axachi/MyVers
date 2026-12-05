@@ -3567,7 +3567,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   function draw() {
     var box = $("tl-shard"); if (!box) return;
-    if (document.activeElement && /^sh-(name|dir)$/.test(document.activeElement.id)) return;
+    var ae = document.activeElement; if (ae && (/^sh-(name|dir)$/.test(ae.id) || (ae.closest && ae.closest("[data-shname]")))) return;
     if (!live) {
       box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>Shard watch is off.</strong> To see your shard here, MyVers needs a small helper on your PC. It only reads the game's log file; nothing is installed or sent anywhere.</p>" +
         "<ol class='shsteps'><li><a class='btn primary' href='" + ZIP + "'>Download MyVers</a> and unzip it (right-click the file, <em>Extract All</em>). Do this once.</li>" +
@@ -3590,7 +3590,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
         : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
       (js.length ? "<h4 class='sub-h'>Today: " + js.length + " join" + (js.length === 1 ? "" : "s") + ", " + Object.keys(count).length + " shard" + (Object.keys(count).length === 1 ? "" : "s") + "</h4>" +
         "<div class='lbox'><table class='lstats'><thead><tr><th>Joined</th><th>Shard</th><th>Name</th><th>Region</th><th>Time on it</th><th>Server</th></tr></thead><tbody>" +
-        js.map(function (j, i) { return "<tr" + (i === 0 ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x today</span></td><td>" + (nameOf(j) ? esc(nameOf(j)) : "<span class='note'>-</span>") + "</td><td>" + esc(region(j.region)) + "</td>" +
+        js.map(function (j, i) { return "<tr" + (i === 0 ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x today</span></td><td><button type='button' class='linkbtn' data-shedit='" + esc(key(j)) + "' title='Edit the name'>" + (nameOf(j) ? esc(nameOf(j)) : "Add name") + "</button></td><td>" + esc(region(j.region)) + "</td>" +
           "<td class='num'>" + (j.left ? dur(mins(j.t, j.left)) : i === 0 && data.game ? "now" : "-") + "</td><td class='note'>" + esc(j.server) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
       "<p class='src' style='margin:0'>The in-game name (shown while you join) is not in Game.log, so type it once per shard and MyVers remembers it. Live from the shard helper, checked every 3 seconds. Updated " + hm(data.updated) + ".</p></div>";
   }
@@ -3612,9 +3612,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var dd = e.target.closest && e.target.closest("[data-shdir]");
     if (dd) { e.preventDefault(); DIR = ($("sh-dir").value || "").trim().replace(/^"|"$/g, ""); try { localStorage.setItem("vmb-mvdir", DIR); } catch (er) {} $("sh-dir").blur(); draw(); return; }
     var f = e.target.closest && e.target.closest("[data-shname]"); if (!f) return; e.preventDefault();
-    var v = ($("sh-name").value || "").trim().replace(/\s+/g, "_"); setName(f.dataset.shname, v); $("sh-name").blur(); pill(); draw();
+    var inp = f.querySelector("input"), v = (inp.value || "").trim().replace(/\s+/g, "_"); setName(f.dataset.shname, v); inp.blur(); pill(); draw();
   });
   document.addEventListener("click", function (e) {
+    var ed = e.target.closest && e.target.closest("[data-shedit]");
+    if (ed) { var k = ed.dataset.shedit, td = ed.parentNode; td.innerHTML = "<form data-shname='" + esc(k) + "' style='display:flex;gap:4px;margin:0'><input type='text' aria-label='Shard name' autocomplete='off' spellcheck='false' value='" + esc(NAMES[k] || "") + "' style='min-width:9em'><button type='submit' class='btn'>Save</button></form>"; var ip = td.querySelector("input"); ip.focus(); ip.select(); return; }
     var c = e.target.closest && e.target.closest("[data-shcopy]"); if (!c) return;
     try { navigator.clipboard.writeText(cmd()).then(function () { c.textContent = "Copied"; setTimeout(function () { c.textContent = "Copy command"; }, 1500); }); } catch (er) {}
   });
