@@ -85,7 +85,7 @@ function Get-Json {
   $gs = $null; if ($gp) { try { $gs = $gp.StartTime.ToString('o') } catch {} }
   @{ ok = $true; found = [bool]$Live; updated = (Get-Date).ToString('o'); game = [bool]$gp; gameStart = $gs; days = $Days; joins = @($rows) } | ConvertTo-Json -Depth 4 -Compress
 }
-$TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp" }
+$TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
 function Send-Reply($ctx) {
   $r = $ctx.Response
@@ -130,7 +130,8 @@ if ($Tray) {
   $ni.Icon = New-Object Drawing.Icon $ico; $ni.Text = "MyVers"; $ni.Visible = $true
   $menu = New-Object Windows.Forms.ContextMenuStrip
   [void]$menu.Items.Add("Open MyVers", $null, { Start-Process "$base/" })
-  [void]$menu.Items.Add("Open overlay", $null, { Start-Process "$base/#overlay" })
+  $ovcmd = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"   # small window pinned on top of the game
+  [void]$menu.Items.Add("Open overlay", $null, { if (Test-Path $ovcmd) { Start-Process cmd.exe -ArgumentList "/c", "`"$ovcmd`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } })
   [void]$menu.Items.Add("Shard watch", $null, { Start-Process "$base/#tools" })
   [void]$menu.Items.Add("-")
   [void]$menu.Items.Add("Quit MyVers", $null, { $script:quit = $true })

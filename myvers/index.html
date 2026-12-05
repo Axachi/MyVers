@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="MyVers: a Star Citizen fan companion for mining runs, rock checks, selling your haul, crafting blueprints and ship loadouts."><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b6e7f"><meta name="description" content="MyVers: a Star Citizen fan companion for mining runs, rock checks, selling your haul, crafting blueprints and ship loadouts."><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>MyVers</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -386,6 +386,15 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
 .ovhead .ovmenu { flex: 1 1 380px; }
 @media (max-width: 760px) { .ovhead .ovmenu { order: 3; flex-basis: 100%; } }
 .ovhead h2 { margin: 0; font-size: 1.15rem; }
+.ovhead .shardpill { margin-left: 0; }
+/* installed app with the title bar hidden (Window Controls Overlay): the overlay header becomes the title bar.
+   Drag the window by the header; the browser's own buttons stay at the right */
+@media (display-mode: window-controls-overlay) {
+  html.ovmode .ovhead { -webkit-app-region: drag; app-region: drag; min-height: env(titlebar-area-height, 32px); padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
+  html.ovmode .ovhead button, html.ovmode .ovhead a, html.ovmode .ovhead input, html.ovmode .ovhead select { -webkit-app-region: no-drag; app-region: no-drag; }
+  .topbar { -webkit-app-region: drag; app-region: drag; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
+  .topbar button, .topbar a, .topbar select, .topbar input, .topbar label { -webkit-app-region: no-drag; app-region: no-drag; }
+}
 .ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .ovpanel input { font-size: 1.4rem; width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .ovpanel input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -413,6 +422,9 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovdrop.over { border-color: var(--accent); background: var(--bar-track); }
 .ovlog { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
 .ovlog li { border-top: 1px solid var(--line); padding-top: 4px; }
+.ovfind { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.ovfind p { margin: 0; }
+.ovfind ul { margin: 0; padding-left: 18px; }
 .gstep { padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bar-track); border-radius: 0 8px 8px 0; }
 .gbtns { display: flex; gap: 8px; } .gbtns .btn { flex: 1; }
 .gcodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
@@ -783,8 +795,9 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   </section>
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
-    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Ore request</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Ore request</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
     <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, place or ore"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
+    <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part or blueprint</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
     <div class="ovpanel" data-ovp="near"><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
     <div class="ovpanel" data-ovp="req"><span class="label">Ore request</span><pre id="ov-req"></pre></div>
@@ -793,7 +806,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <details class="safetips" data-ovp="settings"><summary>Keep this on top of the game</summary><ol>
       <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
       <li>Open this page in its own small browser window and drag it to a corner.</li>
-      <li>Install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
+      <li>Opened with <strong>start-overlay.cmd</strong> or <em>Open overlay</em> on the M icon by the clock, the window pins itself on top of the game. In another browser: install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
       <li>Ctrl in the shortcut also reaches the game and makes you crouch. In PowerToys, under Always On Top, change the activation shortcut to one without Ctrl, for example <strong>Win + Shift + O</strong>.</li>
       <li>Alt + Tab moves between the game and the overlay. Everything here is saved in your browser, so the page remembers your last values.</li>
     </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
@@ -2844,6 +2857,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   });
   window.craftSpots = function () { return CR ? CR.spots : null; };
   window.refNear = function (sys, place) { return refNear(sys, place); };
+  window.craftList = function () { return CR ? CR.bp : null; };
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
   window.loadCraft = function () {
     if (CR || loading) return; loading = true; $("cr-count").textContent = "Loading blueprints...";
@@ -2852,6 +2866,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       window.craftNames = {}; CR.bp.forEach(function (b) { if (/^Ship /.test(b[1]) && b[8]) window.craftNames[b[0]] = 1; });
       if (window.syRefresh) window.syRefresh();
       if (window.drawHaul) try { window.drawHaul(); } catch (er) {}
+      if (window.ovFindRefresh) try { window.ovFindRefresh(); } catch (er) {}
       if (window.loadShips) window.loadShips(function () { if (sel) show(sel); });
       var cats = {}; CR.bp.forEach(function (b) { cats[b[1]] = 1; });
       $("cr-cat").innerHTML = "<option value=''>All categories</option>" + Object.keys(cats).sort().map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
@@ -3322,6 +3337,85 @@ document.getElementById("systems").addEventListener("click", function (e) {
   window.addEventListener("storage", function (e) { if (curTab() === "overlay" && (e.key === "vmb-orereq" || e.key === "vmb-ovnear")) window.drawOverlay(); });
 })();
 
+// ---------- Overlay: find a ship part or blueprint, see if it fits your ship and where to get it ----------
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SD = null, TY = { WeaponGun: "Weapon", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive" };
+  function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function stat(c) {
+    if (c.t === "Shield") return fmt(c.hp || 0) + " HP, " + fmt(c.rg || 0) + " regen/s";
+    if (c.t === "PowerPlant") return fmt(c.pw || 0) + " power";
+    if (c.t === "Cooler") return fmt(c.cl || 0) + " cooling";
+    if (c.t === "QuantumDrive") return fmt(c.sp || 0) + " km/s, " + (c.su || 0) + " s spool";
+    if (c.t === "WeaponGun") return fmt(Math.round(c.dps || 0)) + " DPS, " + fmt(Math.round(c.rg2 || 0)) + " m" + (c.dt ? ", " + c.dt.toLowerCase() : "");
+    return "";
+  }
+  // swappable slots of the ship that take this part (guns: same size or one size bigger)
+  function fits(c, s) { return s.slots.filter(function (sl) { return sl[0] === c.t && sl[4] && (c.t === "WeaponGun" ? c.s <= sl[1] && c.s >= sl[1] - 1 : c.s === sl[1]); }); }
+  function own() { try { return JSON.parse(get("vmb-own", "null")) || {}; } catch (e) { return {}; } }
+  function shipSel() {
+    var o = own(), cur = get("vmb-ovship", ""), mine = SD.ships.filter(function (s) { return o[s.n]; }), rest = SD.ships.filter(function (s) { return !o[s.n]; }).sort(function (a, b) { return a.n.localeCompare(b.n); });
+    function opt(s) { return "<option" + (s.n === cur ? " selected" : "") + ">" + esc(s.n) + "</option>"; }
+    return "<label class='label' for='ov-fship'>For my ship</label><select id='ov-fship' class='bigsel'><option value=''>Any ship</option>" +
+      (mine.length ? "<optgroup label='Your ships'>" + mine.map(opt).join("") + "</optgroup>" : "") + "<optgroup label='All ships'>" + rest.map(opt).join("") + "</optgroup></select>";
+  }
+  function src(b) {
+    if (!b) return "";
+    var s = b[10] || [];
+    if (!s.length) return b[13] ? "Starter blueprint, you have it from the start." : "";
+    return s.slice(0, 3).map(function (x) { return esc(x[0]) + " (" + (x[2] === "G" ? "guaranteed" : x[1] + "%") + ")"; }).join("; ") + (s.length > 3 ? "; " + (s.length - 3) + " more" : "");
+  }
+  function mats(b) { var m = {}; (b[9] || []).forEach(function (x) { m[x[1]] = 1; }); return Object.keys(m).join(", "); }
+  function craftHtml(b) {
+    if (!b) return "";
+    var where = src(b);
+    return "<p><strong>Craft:</strong> " + (where ? "blueprint from " + where + "." : "blueprint source not known.") + (mats(b) ? " Needs " + esc(mats(b)) + "." : "") +
+      " <button type='button' class='linkbtn' data-craftbp='" + b.i + "'>Open in Craft</button></p>";
+  }
+  function compHtml(c, ship) {
+    var b = window.craftInfo ? window.craftInfo(c.n) : null, h = "<div class='ovfind'><p class='ovbig'><strong>" + esc(c.n) + "</strong> <span class='note'>" + esc((TY[c.t] || c.t) + " S" + c.s + (c.c || c.g ? ", " + [c.c, c.g].filter(Boolean).join(" ") : "") + (c.m ? ", " + c.m : "")) + "</span></p>";
+    var st = stat(c); if (st) h += "<p>" + st + (c.em != null ? " <span class='note'>EM " + fmt(c.em) + (c.ir ? ", IR " + fmt(c.ir) : "") + "</span>" : "") + "</p>";
+    if (ship) {
+      var f = fits(c, ship), stock = f.length ? SD.comps[f[0][2]] : null;
+      if (f.length) h += "<p class='good'>Fits your " + esc(ship.n) + ": " + f.length + " " + (TY[c.t] || c.t).toLowerCase() + " slot" + (f.length === 1 ? "" : "s") + " (S" + f[0][1] + ")." + (stock ? " Stock: " + esc(stock.n) + (stat(stock) ? ", " + stat(stock) : "") + "." : "") + "</p>";
+      else { var any = ship.slots.filter(function (sl) { return sl[0] === c.t; }), sz = {}; any.forEach(function (sl) { sz["S" + sl[1]] = 1; });
+        h += "<p class='bad'>Does not fit the " + esc(ship.n) + (any.length ? ": its " + (TY[c.t] || c.t).toLowerCase() + " slots are " + Object.keys(sz).join(", ") + (any.some(function (sl) { return sl[4]; }) ? "" : " and fixed") : ": it has no " + (TY[c.t] || c.t).toLowerCase() + " slots") + ".</p>"; }
+    }
+    if (c.buy && c.buy.length) h += "<p><strong>Buy:</strong></p><ul>" + c.buy.slice(0, 3).map(function (r) { return "<li>" + fmt(r[0]) + " aUEC at " + esc(r[1]) + "</li>"; }).join("") + "</ul>" + (c.buy.length > 3 ? "<p class='note'>" + (c.buy.length - 3) + " more shops.</p>" : "");
+    else h += "<p class='note'>Not sold in shops" + (b ? "" : ". Loot or pledge only") + ".</p>";
+    return h + craftHtml(b) + "</div>";
+  }
+  function bpHtml(b) {
+    return "<div class='ovfind'><p class='ovbig'><strong>" + esc(b[0]) + "</strong> <span class='note'>" + esc(b[1] + (b[3] ? ", S" + b[3] : "") + (b[4] ? ", grade " + b[4] : "")) + "</span></p>" + craftHtml(b) + "</div>";
+  }
+  function find() {
+    var out = $("ov-fout"), q = $("ov-fq"); if (!out || !q || !SD) return;
+    var toks = q.value.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
+    if (!toks.length) { out.innerHTML = ""; return; }
+    var ship = SD.byName[get("vmb-ovship", "")] || null, seen = {};
+    var comps = Object.keys(SD.comps).map(function (k) { return SD.comps[k]; }).filter(function (c) {
+      if (/placeholder/i.test(c.n) || seen[c.n]) return false;
+      var hay = norm(c.n) + "|" + norm(c.m) + "|" + norm(TY[c.t] || c.t) + "|s" + c.s + "|" + norm(c.c);
+      var ok = toks.every(function (t) { return hay.indexOf(t) > -1; }); if (ok) seen[c.n] = 1; return ok; });
+    comps.sort(function (a, b) { return (norm(a.n).indexOf(toks[0]) === 0 ? 0 : 1) - (norm(b.n).indexOf(toks[0]) === 0 ? 0 : 1) || (ship ? (fits(b, ship).length ? 1 : 0) - (fits(a, ship).length ? 1 : 0) : 0); });
+    var bps = (window.craftList && window.craftList()) || [];
+    var bh = bps.filter(function (b) { if (seen[b[0]]) return false; var hay = norm(b[0]) + "|" + norm(b[1]) + "|" + norm(b[2]); return toks.every(function (t) { return hay.indexOf(t) > -1; }); });
+    var html = comps.slice(0, 4).map(function (c) { return compHtml(c, ship); }).join("") + bh.slice(0, Math.max(0, 5 - Math.min(4, comps.length))).map(bpHtml).join("");
+    var more = Math.max(0, comps.length - 4) + Math.max(0, bh.length - Math.max(0, 5 - Math.min(4, comps.length)));
+    out.innerHTML = html ? html + (more ? "<p class='note' style='margin:6px 0 0'>" + more + " more match. Type more of the name.</p>" : "") : "<p class='none' style='margin:4px 0 0'>No ship part or blueprint matches. Try part of the name, like FR66 or Palisade.</p>";
+  }
+  function ensure() {
+    if (!$("ov-find")) return;
+    if (window.loadCraft) window.loadCraft();
+    if (!SD && window.loadShips) window.loadShips(function (d) { SD = d; var b = $("ov-fship-box"); if (b) b.innerHTML = shipSel(); find(); });
+  }
+  window.ovFindRefresh = find;
+  var od = window.drawOverlay; window.drawOverlay = function () { if (od) od(); ensure(); };
+  document.addEventListener("focusin", function (e) { if (e.target.id === "ov-fq") ensure(); });
+  document.addEventListener("input", function (e) { if (e.target.id === "ov-fq") find(); });
+  document.addEventListener("change", function (e) { if (e.target.id !== "ov-fship") return; try { localStorage.setItem("vmb-ovship", e.target.value); } catch (er) {} find(); });
+})();
 // ---------- Overlay guides: step by step for activities (Breaker Station first) ----------
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -3350,6 +3444,29 @@ document.getElementById("systems").addEventListener("click", function (e) {
         ["Load catalysts", "Put all 4 catalysts in on the other side of the laser."],
         ["Fire", "Get your mining ship ready nearby. In the laser control room, check power, reboot, lenses, refractors and catalysts, then fire the laser. If the screen shows a refractor wrong but the codes are right, it should still fire."],
         ["Mine the rock", "The beam opens the target rock. Fly out and mine it with your ship."]
+      ] },
+    exec: { name: "Executive Hangar (Pyro, PYAM-EXHANG-0-1)", src: "Put together from the Star Citizen wiki's Executive Hangars guide (edited 17 Nov 2026) and The Impound's contested zones guide. Timers and loot change between patches; trust the lights in the hangar over any timer.",
+      bring: ["Armour, a rifle with plenty of matching ammo, and a med gun or medpens.",
+        "Fuses (fuse doors stay open about 30 to 60 seconds) and a backpack for keycards and compboards.",
+        "Multitool with the tractor attachment for boards and loot.",
+        "Gear you can afford to lose on your first runs; other players camp the contested zones.",
+        "A cargo ship for the last step: components and weapons spawn in the hangar, and the reward ship may not have room.",
+        "A group helps. Agree beforehand who claims the ship, and how you tell friends from enemies."],
+      steps: [
+        ["Red keycards", "Fly to PYAM-SUPVISR-3-4 or 3-5 (PYR3 L4 / L5, around Bloom; not in Starmap search). Climb the boxes and go through the ceiling passage to the printers. Print red Supervisor cards. Printers have a 30-minute cooldown."],
+        ["Blue keycards", "Blue Security cards print at Checkmate (4 printers, two fuse doors in, easiest) and Orbituary (2 printers, behind a red door)."],
+        ["Checkmate: board 1", "Checkmate is near Monox. Board 1 is behind a fuse door and then a red keycard door."],
+        ["Checkmate: boards 2 and 3", "Boards 2 and 3 are in Checkmate's hangar, reached by one of two routes. Carry them out and stash them in your ship."],
+        ["Orbituary: board 4", "Orbituary is above Bloom. Board 4 is behind a fuse door, a red door and a second fuse door."],
+        ["Orbituary: board 7", "Board 7 is in Orbituary's hangar, behind more keycard doors."],
+        ["Ruin Station: vault keys", "Ruin is near Terminus. From the Ghost Arena hub, print the Crypt (gold/green), Wasteland (gold/blue) and Last Resort (gold/yellow) cards in the vault area; each sits behind its own fuse door."],
+        ["Ruin: board 5", "The Crypt card opens the way to board 5."],
+        ["Ruin: board 6, the timer door", "Board 6 is in the Vault behind the only timer door in the game: open 1 minute, closed 20. Blue lights in the Ghost Arena mean it opens in 30 seconds; white means open. Be inside and out in time."],
+        ["Fly to the hangar", "With all 7 boards, fly to PYAM-EXHANG-0-1 near Pyro's star. Three asteroid bases look alike; only one is active."],
+        ["Read the lights", "In the EVA room are five status lights. Insert boards only when at least one is green and none are red. Red lights turn green one every 24 minutes; once all are green, one goes off every 12 minutes."],
+        ["Insert the boards", "Put all 7 boards into the slots along the pipes by the lights. The hangar door only opens when all 7 are in. It is on the far side of the asteroid, on the same plane as the entrance."],
+        ["Claim the ship", "One player claims and retrieves the ship at the ASOP terminal. Grab the loot into your cargo ship."],
+        ["Get out", "Leave quickly. The door closes on its own (the wiki says 10 minutes after the ship is retrieved) and anything still inside the hangar is destroyed. It cannot be opened from inside."]
       ] }
   };
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
@@ -3488,7 +3605,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   window.drawShardLog = function () {
     var box = $("ov-log"); if (!box) return;
     var l = list();
-    box.innerHTML = "<span class='label'>Server log</span>" +
+    box.innerHTML = "<div id='ov-live' class='ovpanel' style='padding:8px 10px'></div><span class='label'>Server log</span>" +
       "<p class='note' style='margin:0'>Write down the shard or server name you got and any error code, so you can see which servers give you trouble. The name shows while you log in, and in <code>StarCitizen\\LIVE\\Game.log</code> (search for <em>shard</em>).</p>" +
       "<div class='ovlogf'><label>Shard / server<input id='ov-lshard' type='text' autocomplete='off' spellcheck='false' placeholder='e.g. punctual_thermo...'></label>" +
       "<label>Error code<input id='ov-lerr' type='text' inputmode='numeric' autocomplete='off' placeholder='e.g. 60021'></label>" +
@@ -3497,6 +3614,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<div class='ovdrop' id='ov-ldrop'><label class='btn' for='ov-lfile'>Read Game.log</label><input id='ov-lfile' type='file' accept='.log,.txt,text/plain' hidden> <span class='note'>or drop it here. It is read in this window only; nothing is uploaded.</span></div><div id='ov-lparse' aria-live='polite'></div>" +
       (l.length ? "<ul class='ovlog'>" + l.map(function (x, i) { return "<li><strong>" + esc(x.shard || "Unknown shard") + "</strong>" + (x.err ? " · error " + esc(x.err) : "") + (x.note ? " · " + esc(x.note) : "") +
         " <span class='note'>" + when(x.t) + "</span> <button type='button' class='linkbtn' data-ldel='" + i + "'>Remove</button></li>"; }).join("") + "</ul>" : "<p class='none' style='margin:0'>Nothing saved yet.</p>");
+    if (window.shardOvLive) window.shardOvLive();
   };
   var REG = { euw: "Europe (west)", eue: "Europe (east)", use: "US East", usw: "US West", usc: "US Central", apse: "Australia", apne: "Asia (north-east)", aps: "Asia (south)", sae: "South America" };
   var CAUSE = { "30016": "the server closed the connection", "30000": "connection to the server lost", "30018": "timed out" };
@@ -3606,14 +3724,25 @@ document.getElementById("systems").addEventListener("click", function (e) {
           table(days[d]) + "<p style='margin:6px 0 0'><button type='button' class='btn' data-shdel='" + d + "'>Delete this day</button></p></details>"; }).join("") : "") +
       "<p style='margin:0'><button type='button' class='linkbtn' data-shdel='all'>Delete all shard history</button></p>";
   }
+  // today's joins for the overlay's Server log tab (#ov-live), refreshed on every poll
+  function ovLive() {
+    var o = $("ov-live"); if (!o) return;
+    if (!live) { o.innerHTML = "<p class='note' style='margin:0'>Start MyVers from the Start menu (the M icon by the clock) and your shards show up here by themselves.</p>"; return; }
+    var td = dayOf(Date.now()), js = HIST.filter(function (j) { return dayOf(j.t) === td; }).reverse().slice(0, 8);
+    o.innerHTML = "<span class='label'>Shards today <span class='note'>(live)</span></span>" + (js.length ? "<ul class='ovlog'>" + js.map(function (j, i) { var on = i === 0 && isOn(j);
+      return "<li>" + hm(j.t) + " · <strong>" + (nameOf(j) ? esc(nameOf(j)) + "</strong> <span class='note'>" + esc(j.num) + "</span>" : "shard " + esc(j.num) + "</strong>") +
+        " <span class='note'>· " + (j.left ? dur(mins(j.t, j.left)) : on ? "now, " + dur(mins(j.t)) : "-") + "</span></li>"; }).join("") + "</ul>" : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
+      "<p class='src' style='margin:0'>Name a shard under Tools, Shard watch. " + (data.game ? "" : "Game closed.") + "</p>";
+  }
+  window.shardOvLive = ovLive;
   function pill() {
-    var p = $("shard-pill"); if (!p) return;
+    var ps = [$("shard-pill"), $("ov-shard")].filter(Boolean); if (!ps.length) return;
     var j = live && data && data.joins.length ? data.joins[data.joins.length - 1] : last;
-    if (!j) { p.hidden = true; return; }
+    if (!j) { ps.forEach(function (p) { p.hidden = true; }); return; }
     var on = isOn(j);
-    p.hidden = false; p.classList.toggle("on", on);
+    ps.forEach(function (p) { p.hidden = false; p.classList.toggle("on", on);
     p.innerHTML = "<span class='dot' aria-hidden='true'></span>" + (nameOf(j) ? esc(nameOf(j)) : "Shard " + esc(j.num)) + " <span class='note'>" + (nameOf(j) ? esc(j.num) + " · " : "") + esc(region(j.region)) + (on ? " · " + dur(mins(j.t)) : " · " + (live ? "left " + hm(j.left || j.t) : "last " + hm(j.t))) + "</span>";
-    p.title = (on ? "On " : "Last shard: ") + (nameOf(j) ? nameOf(j) + ", " : "") + j.shard + " (" + j.server + "), joined " + hm(j.t) + ". Open Tools > Shard watch.";
+    p.title = (on ? "On " : "Last shard: ") + (nameOf(j) ? nameOf(j) + ", " : "") + j.shard + " (" + j.server + "), joined " + hm(j.t) + ". Open Tools > Shard watch."; });
   }
   function draw() {
     var box = $("tl-shard"); if (!box) return;
@@ -3649,7 +3778,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       clearTimeout(to); data = d; data.joins = d.joins || []; live = true; merge(data.joins);
       var j = data.joins[data.joins.length - 1]; if (j) { last = j; try { localStorage.setItem("vmb-shardnow", JSON.stringify(j)); } catch (e) {} }
     }).catch(function () { clearTimeout(to); live = false; }).then(function () {
-      pill(); draw();
+      pill(); draw(); ovLive();
       // every 3 s while the helper answers or Tools is open; otherwise check now and then
       timer = setTimeout(poll, live || onTools() ? 3000 : 30000);
     });
