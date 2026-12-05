@@ -1,18 +1,18 @@
 @echo off
-rem MyVers overlay: starts the local web server if it is not running, then opens
+rem MyVers overlay: starts the MyVers helper if it is not running, then opens
 rem the overlay in its own small Edge window (no tabs or address bar).
 rem Pin it on top of the game with PowerToys: click it and press Win+Ctrl+T.
 rem Optional: start-overlay.cmd 70 sets the window to 70% opacity.
 setlocal
-set PORT=8765
+set PORT=47800
 rem ?v=%RANDOM% makes Edge load the newest page instead of an old cached copy
-set URL=http://127.0.0.1:%PORT%/?v=%RANDOM%#overlay
+set URL=http://localhost:%PORT%/?v=%RANDOM%#overlay
 
 netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul
 if errorlevel 1 (
-  echo Starting the MyVers server on port %PORT%...
-  start "MyVers server" /min python -m http.server %PORT% --bind 127.0.0.1 --directory "%~dp0myvers"
-  timeout /t 2 /nobreak >nul
+  echo Starting MyVers...
+  start "MyVers (leave open while you play)" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\shard-watch.ps1" -Site "%~dp0myvers"
+  timeout /t 3 /nobreak >nul
 )
 
 set EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe

@@ -19,27 +19,22 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 
 ## Download
 
-Current version: **v1.0.0** (game data from patch 4.10.3).
+Current version: **v1.1.0** (game data from patch 4.10.3). Windows only; nothing to install.
 
-1. Download the zip from [Releases](https://github.com/Axachi/MyVers/releases) (or [v1.0.0 directly](https://github.com/Axachi/MyVers/archive/refs/tags/v1.0.0.zip)) and unzip it anywhere.
-2. Install [Python](https://www.python.org/downloads/) if you do not have it.
-3. Double-click **`start-myvers.cmd`**. It starts a small local server and opens MyVers in your browser.
+1. **[Download MyVers](https://github.com/Axachi/MyVers/archive/refs/heads/main.zip)** and unzip it: right-click the file and pick *Extract All*.
+2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens in your browser.
+3. Leave the black window open while you play; it keeps Shard watch up to date. Close it when you are done.
 
-Extras in the zip:
+If Windows says it protected your PC, click *More info*, then *Run anyway*.
+
+Also in the folder:
 
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
-- **`tools\shard-watch.ps1`** lists the shards you joined today and shows your current shard in MyVers (Tools > Shard watch, and the header):
-  `powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\shard-watch.ps1`
+- **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
 
-## Run it locally
+## How it works
 
-The page loads `crafting.json` and `ships.json` with `fetch`, so open it through a small web server rather than by double-clicking the file:
-
-```sh
-python -m http.server 8765 --directory myvers
-```
-
-Then open <http://127.0.0.1:8765/>.
+`start-myvers.cmd` runs `tools\shard-watch.ps1`, a small PowerShell helper that serves the app on <http://localhost:47800/>, finds Star Citizen's `Game.log` by itself, and lists the shards you join (Tools > Shard watch, and the badge in the header). It only reads the log; nothing is sent anywhere. Any other static web server works for the app too (`python -m http.server 8765 --directory myvers`), just without Shard watch.
 
 ## Put it on GitHub Pages
 
@@ -51,12 +46,13 @@ Then open <http://127.0.0.1:8765/>.
 
 ```
 index.html             forwards to myvers/
-start-myvers.cmd       starts the local server and opens the app
+start-myvers.cmd       starts MyVers and Shard watch (double-click)
+start-shard-watch.cmd  starts only the shard helper
 start-overlay.cmd      opens the in-game overlay in a small window
 myvers/index.html      the app: HTML, CSS and JavaScript in one file
 myvers/crafting.json   blueprints, materials and missions
 myvers/ships.json      ships, their components, and buy/rent prices
-tools/shard-watch.ps1  lists today's shards and feeds Shard watch in the app
+tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
 tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
 ```

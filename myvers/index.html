@@ -297,6 +297,7 @@ table.lstats { min-width: 0; }
 .shardpill[hidden] + .themepick { margin-left: auto; }
 .shardpill:not([hidden]) + .themepick { margin-left: 8px; }
 @media (max-width: 760px) { .shardpill .note { display: none; } }
+.shsteps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; } .shsteps li::marker { font-weight: 700; color: var(--accent); }
 .shcmd { white-space: pre-wrap; word-break: break-all; margin: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: .85rem var(--font-mono); }
 .themepick select:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .themeline { margin: 6px 0 0; color: var(--copper); font: 600 1rem var(--font-mono); }
@@ -968,7 +969,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     </div>
   </section>
   <footer class="appfoot">
-    <span>MyVers v1.0.0 (game data patch 4.10.3), a fan tool for Star Citizen. Not affiliated with Cloud Imperium Games. <a href="https://github.com/Axachi/MyVers/releases" target="_blank" rel="noopener">Download</a></span>
+    <span>MyVers v1.1.0 (game data patch 4.10.3), a fan tool for Star Citizen. Not affiliated with Cloud Imperium Games. <a href="https://github.com/Axachi/MyVers/releases" target="_blank" rel="noopener">Download</a></span>
     <span class="footlinks"><button type="button" class="linkbtn" data-go="about">About and sources</button><button type="button" class="linkbtn" data-go="here">At my location</button><button type="button" class="linkbtn" data-go="welcome">Home location</button></span>
   </footer>
 </div>
@@ -3537,7 +3538,10 @@ document.getElementById("systems").addEventListener("click", function (e) {
 })();
 // ---------- Shard watch: live shard from tools/shard-watch.ps1 (http://localhost:47800), shown on Tools and in the header ----------
 (function () {
-  var URL = "http://localhost:47800/", CMD = "powershell -NoProfile -ExecutionPolicy Bypass -File .\\tools\\shard-watch.ps1";
+  // the command needs the full path of the MyVers folder, which only the player knows; it is saved in this browser
+  var URL = "http://localhost:47800/shards.json", ZIP = "https://github.com/Axachi/MyVers/archive/refs/heads/main.zip", DIR = "";
+  try { DIR = localStorage.getItem("vmb-mvdir") || ""; } catch (e) {}
+  function cmd() { var d = (DIR || "C:\\path\\to\\MyVers").replace(/[\\\/]+$/, ""); return "powershell -NoProfile -ExecutionPolicy Bypass -File \"" + d + "\\tools\\shard-watch.ps1\""; }
   var REG = { euw: "Europe", eue: "Europe east", use: "US East", usw: "US West", usc: "US Central", apse: "Australia", apne: "Asia", aps: "Asia south", sae: "South America" };
   var $ = function (id) { return document.getElementById(id); };
   var data = null, live = false, last = null, timer = null;
@@ -3563,14 +3567,20 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   function draw() {
     var box = $("tl-shard"); if (!box) return;
-    if (document.activeElement && document.activeElement.id === "sh-name") return;
+    if (document.activeElement && /^sh-(name|dir)$/.test(document.activeElement.id)) return;
     if (!live) {
-      box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The shard helper is not running.</strong> Start it on the PC you play on; it reads <code>Game.log</code> every 3 seconds and this page picks it up.</p>" +
-        "<pre class='shcmd'>" + esc(CMD) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button>" +
-        "<p class='src' style='margin:0'>Run it in the MyVers folder (from GitHub). It lists today's shards, then prints each new one. Works when MyVers is opened locally or from GitHub Pages in Chrome or Edge; the browser may ask to allow access to devices on your network the first time." +
-        (last ? " Last seen: shard " + esc(last.num) + " at " + hm(last.t) + "." : "") + "</p></div>";
+      box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>Shard watch is off.</strong> To see your shard here, MyVers needs a small helper on your PC. It only reads the game's log file; nothing is installed or sent anywhere.</p>" +
+        "<ol class='shsteps'><li><a class='btn primary' href='" + ZIP + "'>Download MyVers</a> and unzip it (right-click the file, <em>Extract All</em>). Do this once.</li>" +
+        "<li>In the unzipped folder, double-click <strong>start-myvers.cmd</strong>. MyVers opens in your browser.</li>" +
+        "<li>Leave the black window open while you play. Close it when you are done.</li></ol>" +
+        "<p class='src' style='margin:0'>If Windows says it protected your PC, click <em>More info</em>, then <em>Run anyway</em>. Next time, just double-click start-myvers.cmd again." + (last ? " Last shard seen: " + esc(nameOf(last) || "shard " + last.num) + " at " + hm(last.t) + "." : "") + "</p>" +
+        "<details><summary class='note'>Using MyVers online instead, or want a command?</summary>" +
+        "<p class='res-note' style='margin:6px 0'>Double-click <strong>start-shard-watch.cmd</strong> in the unzipped folder and keep this page open; it picks up your shard by itself (Chrome or Edge may ask to allow access to devices on your network). Or paste a command in PowerShell:</p>" +
+        "<form class='crbar' data-shdir style='margin:0'><div class='crsearch' style='flex:1 1 320px'><label class='label' for='sh-dir'>Your MyVers folder (copy it from the address bar in File Explorer)</label><input id='sh-dir' type='text' autocomplete='off' spellcheck='false' value='" + esc(DIR) + "' placeholder='e.g. C:\\Users\\you\\Downloads\\MyVers-main'></div><button type='submit' class='btn'>Use this folder</button></form>" +
+        "<pre class='shcmd'>" + esc(cmd()) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button></details></div>";
       return;
     }
+    if (data.found === false) { box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The helper runs, but it could not find Star Citizen.</strong> Start the game once so it writes its log, then close and reopen start-myvers.cmd. The black window says if it found the game.</p></div>"; return; }
     var js = data.joins.slice().reverse(), cur = js[0], count = {};
     data.joins.forEach(function (j) { count[j.num] = (count[j.num] || 0) + 1; });
     box.innerHTML = "<div class='crcard'>" +
@@ -3599,12 +3609,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   window.shardPoll = poll;
   document.addEventListener("submit", function (e) {
+    var dd = e.target.closest && e.target.closest("[data-shdir]");
+    if (dd) { e.preventDefault(); DIR = ($("sh-dir").value || "").trim().replace(/^"|"$/g, ""); try { localStorage.setItem("vmb-mvdir", DIR); } catch (er) {} $("sh-dir").blur(); draw(); return; }
     var f = e.target.closest && e.target.closest("[data-shname]"); if (!f) return; e.preventDefault();
     var v = ($("sh-name").value || "").trim().replace(/\s+/g, "_"); setName(f.dataset.shname, v); $("sh-name").blur(); pill(); draw();
   });
   document.addEventListener("click", function (e) {
     var c = e.target.closest && e.target.closest("[data-shcopy]"); if (!c) return;
-    try { navigator.clipboard.writeText(CMD).then(function () { c.textContent = "Copied"; setTimeout(function () { c.textContent = "Copy command"; }, 1500); }); } catch (er) {}
+    try { navigator.clipboard.writeText(cmd()).then(function () { c.textContent = "Copied"; setTimeout(function () { c.textContent = "Copy command"; }, 1500); }); } catch (er) {}
   });
   pill(); draw(); poll();
 })();
