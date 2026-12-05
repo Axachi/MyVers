@@ -289,6 +289,9 @@ table.lstats { min-width: 0; }
 .themepick { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .themepick label { font: 600 0.82rem var(--font-mono); color: var(--muted); }
 .themepick select { font: 500 0.85rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.shday { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; }
+.shday > summary { cursor: pointer; }
+.shday[open] > summary { margin-bottom: 8px; }
 .shardpill { display: inline-flex; align-items: center; gap: 6px; font: 600 .8rem var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; margin-left: auto; }
 .shardpill .note { font-weight: 500; color: var(--muted); }
 .shardpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
@@ -829,6 +832,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
       <li><a href="https://www.spviewer.eu/" target="_blank" rel="noopener noreferrer"><strong>SPViewer</strong><span>spviewer.eu</span></a><p>Ship performance: speed, acceleration, fuel and components side by side.</p></li>
       <li><a href="https://starcitizen.tools/" target="_blank" rel="noopener noreferrer"><strong>Star Citizen Wiki</strong><span>starcitizen.tools</span></a><p>The community wiki: ships, items, locations, missions and lore.</p></li>
       <li><a href="https://status.robertsspaceindustries.com/" target="_blank" rel="noopener noreferrer"><strong>RSI server status</strong><span>status.robertsspaceindustries.com</span></a><p>Check here first when the game will not log in or acts up.</p></li>
+      <li><a href="https://support.robertsspaceindustries.com/hc/en-us/articles/360056254754-Star-Citizen-Alpha-4-10-3-Known-Issues" target="_blank" rel="noopener noreferrer"><strong>4.10.3 known issues</strong><span>support.robertsspaceindustries.com</span></a><p>RSI's list of bugs they know about in this patch. Look here before you report one.</p></li>
     </ul>
     <p class="src">These sites are run by other people and open in a new tab. Regolith, the old mining work-order tracker, has shut down.</p>
   </section>
@@ -3556,11 +3560,57 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function hm(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
   function mins(a, b) { return Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000)); }
   function dur(m) { return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min"; }
+  // shard history: kept in this browser for 60 days, merged with what the helper reads from the log backups;
+  // deleted joins are remembered so the helper does not bring them back
+  var KEEP = 60, HIST = [], DEL = {}, OPEN = {};
+  try { HIST = JSON.parse(localStorage.getItem("vmb-shardhist") || "[]") || []; } catch (e) {}
+  try { DEL = JSON.parse(localStorage.getItem("vmb-sharddel") || "{}") || {}; } catch (e) {}
+  function jid(j) { return j.t + "|" + j.shard; }
+  function dayOf(t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function saveHist() { try { localStorage.setItem("vmb-shardhist", JSON.stringify(HIST)); localStorage.setItem("vmb-sharddel", JSON.stringify(DEL)); } catch (e) {} }
+  function merge(joins) {
+    var by = {}, c = Date.now() - KEEP * 864e5, n = HIST.length, changed = false;
+    HIST.forEach(function (j) { by[jid(j)] = j; });
+    joins.forEach(function (j) { var id = jid(j), o = by[id]; if (DEL[id]) return; if (!o) { by[id] = j; changed = true; } else if ((j.left || null) !== (o.left || null)) { o.left = j.left; changed = true; } });
+    HIST = Object.keys(by).map(function (k) { return by[k]; }).filter(function (j) { return new Date(j.t) >= c; }).sort(function (a, b) { return new Date(a.t) - new Date(b.t); });
+    Object.keys(DEL).forEach(function (k) { if (new Date(k.split("|")[0]) < c) { delete DEL[k]; changed = true; } });
+    if (changed || HIST.length !== n) saveHist();
+  }
+  function delDay(day) { HIST = HIST.filter(function (j) { if (day !== "all" && dayOf(j.t) !== day) return true; DEL[jid(j)] = 1; return false; }); saveHist(); }
+  // on a shard right now: the game runs, the join has no disconnect, and it happened after the game started
+  // (a join from an earlier game session with no disconnect line would otherwise tick on for hours)
+  function isOn(j) { return !!(live && data && data.game && j && !j.left && (!data.gameStart || new Date(j.t) >= new Date(data.gameStart))); }
+  function dayName(d) {
+    var t = new Date(), y = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
+    if (d === dayOf(t)) return "Today"; if (d === dayOf(y)) return "Yesterday";
+    var p = d.split("-"); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  }
+  function stats(list) { var s = {}, m = 0; list.forEach(function (j) { s[j.num] = 1; if (j.left) m += mins(j.t, j.left); }); var n = Object.keys(s).length;
+    return list.length + " join" + (list.length === 1 ? "" : "s") + ", " + n + " shard" + (n === 1 ? "" : "s") + (m ? ", " + dur(m) + " on shards" : ""); }
+  function table(list) {
+    var count = {}; list.forEach(function (j) { count[j.num] = (count[j.num] || 0) + 1; });
+    return "<div class='lbox'><table class='lstats'><thead><tr><th>Joined</th><th>Shard</th><th>Name</th><th>Region</th><th>Time on it</th><th>Server</th></tr></thead><tbody>" +
+      list.slice().reverse().map(function (j) { var on = isOn(j) && j === HIST[HIST.length - 1];
+        return "<tr" + (on ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x</span></td><td><button type='button' class='linkbtn' data-shedit='" + esc(key(j)) + "' title='Edit the name'>" + (nameOf(j) ? esc(nameOf(j)) : "Add name") + "</button></td><td>" + esc(region(j.region)) + "</td>" +
+          "<td class='num'>" + (j.left ? dur(mins(j.t, j.left)) : on ? "now" : "-") + "</td><td class='note'>" + esc(j.server) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function history() {
+    var days = {}, order = [], td = dayOf(Date.now());
+    HIST.forEach(function (j) { var d = dayOf(j.t); if (!days[d]) { days[d] = []; order.push(d); } days[d].push(j); });
+    if (!order.length) return "";
+    order.reverse();
+    var old = order.filter(function (d) { return d !== td; });
+    return (days[td] ? "<div class='res-head'><h4 class='sub-h' style='margin:0'>Today: " + stats(days[td]) + "</h4><button type='button' class='linkbtn' data-shdel='" + td + "'>Delete today</button></div>" + table(days[td]) : "") +
+      (old.length ? "<h4 class='sub-h'>History</h4>" + old.map(function (d) {
+        return "<details class='shday' data-shday='" + d + "'" + (OPEN[d] ? " open" : "") + "><summary><strong>" + esc(dayName(d)) + "</strong> <span class='note'>" + stats(days[d]) + "</span></summary>" +
+          table(days[d]) + "<p style='margin:6px 0 0'><button type='button' class='btn' data-shdel='" + d + "'>Delete this day</button></p></details>"; }).join("") : "") +
+      "<p style='margin:0'><button type='button' class='linkbtn' data-shdel='all'>Delete all shard history</button></p>";
+  }
   function pill() {
     var p = $("shard-pill"); if (!p) return;
     var j = live && data && data.joins.length ? data.joins[data.joins.length - 1] : last;
     if (!j) { p.hidden = true; return; }
-    var on = live && data.game && !j.left;
+    var on = isOn(j);
     p.hidden = false; p.classList.toggle("on", on);
     p.innerHTML = "<span class='dot' aria-hidden='true'></span>" + (nameOf(j) ? esc(nameOf(j)) : "Shard " + esc(j.num)) + " <span class='note'>" + (nameOf(j) ? esc(j.num) + " · " : "") + esc(region(j.region)) + (on ? " · " + dur(mins(j.t)) : " · " + (live ? "left " + hm(j.left || j.t) : "last " + hm(j.t))) + "</span>";
     p.title = (on ? "On " : "Last shard: ") + (nameOf(j) ? nameOf(j) + ", " : "") + j.shard + " (" + j.server + "), joined " + hm(j.t) + ". Open Tools > Shard watch.";
@@ -3577,29 +3627,26 @@ document.getElementById("systems").addEventListener("click", function (e) {
         "<details><summary class='note'>Using MyVers online instead, or want a command?</summary>" +
         "<p class='res-note' style='margin:6px 0'>Double-click <strong>start-shard-watch.cmd</strong> in the unzipped folder and keep this page open; it runs in the background (M icon by the clock) and this page picks up your shard by itself (Chrome or Edge may ask to allow access to devices on your network). Or paste a command in PowerShell:</p>" +
         "<form class='crbar' data-shdir style='margin:0'><div class='crsearch' style='flex:1 1 320px'><label class='label' for='sh-dir'>Your MyVers folder (copy it from the address bar in File Explorer)</label><input id='sh-dir' type='text' autocomplete='off' spellcheck='false' value='" + esc(DIR) + "' placeholder='e.g. C:\\Users\\you\\Downloads\\MyVers-main'></div><button type='submit' class='btn'>Use this folder</button></form>" +
-        "<pre class='shcmd'>" + esc(cmd()) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button></details></div>";
+        "<pre class='shcmd'>" + esc(cmd()) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button></details></div>" +
+        (HIST.length ? "<div class='crcard'><h3 style='margin:0'>Your shard history</h3>" + history() + "<p class='src' style='margin:0'>Saved in this browser for " + KEEP + " days. Start the helper to add new joins.</p></div>" : "");
       return;
     }
     if (data.found === false) { box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The helper runs, but it could not find Star Citizen.</strong> Start the game once so it writes its log, then quit MyVers (right-click the M icon by the clock) and start it again.</p></div>"; return; }
-    var js = data.joins.slice().reverse(), cur = js[0], count = {};
-    data.joins.forEach(function (j) { count[j.num] = (count[j.num] || 0) + 1; });
+    var cur = data.joins[data.joins.length - 1], on = isOn(cur);
     box.innerHTML = "<div class='crcard'>" +
-      (cur ? "<div class='res-head'><h3>" + (data.game && !cur.left ? "On " : "Last: ") + (nameOf(cur) ? esc(nameOf(cur)) + " <span class='note'>shard " + esc(cur.num) + "</span>" : "shard " + esc(cur.num)) + "</h3><span class='pill'>" + esc(region(cur.region)) + "</span>" + (data.game ? "" : "<span class='pill'>Game closed</span>") + "</div>" +
-        "<p class='res-note' style='margin:0'><code>" + esc(cur.shard) + "</code> · " + esc(cur.server) + " · joined " + hm(cur.t) + (cur.left ? ", left " + hm(cur.left) + " after " + dur(mins(cur.t, cur.left)) : data.game ? ", " + dur(mins(cur.t)) + " so far" : "") + "</p>" +
+      (cur ? "<div class='res-head'><h3>" + (on ? "On " : "Last: ") + (nameOf(cur) ? esc(nameOf(cur)) + " <span class='note'>shard " + esc(cur.num) + "</span>" : "shard " + esc(cur.num)) + "</h3><span class='pill'>" + esc(region(cur.region)) + "</span>" + (data.game ? (on ? "" : "<span class='pill'>Not on a shard</span>") : "<span class='pill'>Game closed</span>") + "</div>" +
+        "<p class='res-note' style='margin:0'><code>" + esc(cur.shard) + "</code> · " + esc(cur.server) + " · joined " + (dayOf(cur.t) === dayOf(Date.now()) ? "" : esc(dayName(dayOf(cur.t)).toLowerCase()) + " ") + hm(cur.t) + (cur.left ? ", left " + hm(cur.left) + " after " + dur(mins(cur.t, cur.left)) : on ? ", " + dur(mins(cur.t)) + " so far" : "") + "</p>" +
         "<form class='crbar' data-shname='" + esc(key(cur)) + "' style='margin:0'><div class='crsearch' style='flex:0 1 280px'><label class='label' for='sh-name'>In-game name of shard " + esc(cur.num) + "</label><input id='sh-name' type='text' autocomplete='off' spellcheck='false' value='" + esc(nameOf(cur)) + "' placeholder='e.g. awesome_experiment'></div><button type='submit' class='btn'>Save name</button></form>"
-        : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
-      (js.length ? "<h4 class='sub-h'>Today: " + js.length + " join" + (js.length === 1 ? "" : "s") + ", " + Object.keys(count).length + " shard" + (Object.keys(count).length === 1 ? "" : "s") + "</h4>" +
-        "<div class='lbox'><table class='lstats'><thead><tr><th>Joined</th><th>Shard</th><th>Name</th><th>Region</th><th>Time on it</th><th>Server</th></tr></thead><tbody>" +
-        js.map(function (j, i) { return "<tr" + (i === 0 ? " class='sypicked'" : "") + "><td class='num'>" + hm(j.t) + "</td><td><strong>" + esc(j.num) + "</strong> <span class='note'>" + count[j.num] + "x today</span></td><td><button type='button' class='linkbtn' data-shedit='" + esc(key(j)) + "' title='Edit the name'>" + (nameOf(j) ? esc(nameOf(j)) : "Add name") + "</button></td><td>" + esc(region(j.region)) + "</td>" +
-          "<td class='num'>" + (j.left ? dur(mins(j.t, j.left)) : i === 0 && data.game ? "now" : "-") + "</td><td class='note'>" + esc(j.server) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
-      "<p class='src' style='margin:0'>The in-game name (shown while you join) is not in Game.log, so type it once per shard and MyVers remembers it. Live from the shard helper, checked every 3 seconds. Updated " + hm(data.updated) + ".</p></div>";
-  }
-  function onTools() { var s = document.querySelector("section[data-tab='tools']"); return s && !s.hidden; }
+        : "<p class='none' style='margin:0'>No shard joined in the last " + (data.days || 14) + " days.</p>") +
+      (!cur || HIST.some(function (j) { return dayOf(j.t) === dayOf(Date.now()); }) ? "" : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
+      history() +
+      "<p class='src' style='margin:0'>The in-game name (shown while you join) is not in Game.log, so type it once per shard and MyVers remembers it. Older days come from the game's log backups and are kept in this browser for " + KEEP + " days. Live from the shard helper, checked every 3 seconds. Updated " + hm(data.updated) + ".</p></div>";
+  }  function onTools() { var s = document.querySelector("section[data-tab='tools']"); return s && !s.hidden; }
   function poll() {
     clearTimeout(timer);
     var ac = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ac) ac.abort(); }, 2500);
     fetch(URL, { cache: "no-store", signal: ac ? ac.signal : undefined }).then(function (r) { return r.json(); }).then(function (d) {
-      clearTimeout(to); data = d; data.joins = d.joins || []; live = true;
+      clearTimeout(to); data = d; data.joins = d.joins || []; live = true; merge(data.joins);
       var j = data.joins[data.joins.length - 1]; if (j) { last = j; try { localStorage.setItem("vmb-shardnow", JSON.stringify(j)); } catch (e) {} }
     }).catch(function () { clearTimeout(to); live = false; }).then(function () {
       pill(); draw();
@@ -3617,9 +3664,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("click", function (e) {
     var ed = e.target.closest && e.target.closest("[data-shedit]");
     if (ed) { var k = ed.dataset.shedit, td = ed.parentNode; td.innerHTML = "<form data-shname='" + esc(k) + "' style='display:flex;gap:4px;margin:0'><input type='text' aria-label='Shard name' autocomplete='off' spellcheck='false' value='" + esc(NAMES[k] || "") + "' style='min-width:9em'><button type='submit' class='btn'>Save</button></form>"; var ip = td.querySelector("input"); ip.focus(); ip.select(); return; }
+    var dl = e.target.closest && e.target.closest("[data-shdel]");
+    if (dl) { var d = dl.dataset.shdel;
+      if (!confirm(d === "all" ? "Delete all shard history saved in this browser? This cannot be undone." : "Delete the shards you joined " + (dayName(d) === "Today" || dayName(d) === "Yesterday" ? dayName(d).toLowerCase() : "on " + dayName(d)) + "? This cannot be undone.")) return;
+      delDay(d); if (d === "all") { last = null; try { localStorage.removeItem("vmb-shardnow"); } catch (er) {} } pill(); draw(); return; }
     var c = e.target.closest && e.target.closest("[data-shcopy]"); if (!c) return;
     try { navigator.clipboard.writeText(cmd()).then(function () { c.textContent = "Copied"; setTimeout(function () { c.textContent = "Copy command"; }, 1500); }); } catch (er) {}
   });
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.dataset && d.dataset.shday) OPEN[d.dataset.shday] = d.open; }, true);
   pill(); draw(); poll();
 })();
 // ---------- Ping decoder ----------

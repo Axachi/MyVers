@@ -5,6 +5,7 @@
 #   -Open <path>     open this page in the browser once the helper runs, e.g. / or /#overlay
 #   -Live <folder>   Star Citizen LIVE folder, if it is not found by itself
 #   -NoWatch         only list today's shards
+#   -Days <n>        how many days of shard history to read from the game's log backups (default 14)
 #   -Tray            run without a window: an icon by the clock with Open, Overlay and Quit
 param(
   [string]$Live = "",
@@ -12,6 +13,7 @@ param(
   [string]$Open = "",
   [int]$Every = 3,
   [int]$Port = 47800,
+  [int]$Days = 14,
   [switch]$NoWatch,
   [switch]$Tray
 )
@@ -30,6 +32,7 @@ else { Write-Host "Could not find Star Citizen's Game.log. Start the game once, 
 $rxJoin = '^<(?<t>[^>]+)>.*<Join PU> address\[(?<ip>[^\]]*)\] port\[(?<port>\d+)\] shard\[(?<shard>[^\]]+)\]'
 $rxDrop = '^<(?<t>[^>]+)>.*<Channel Disconnected>.*gamerules="SC_Default"'
 $today = (Get-Date).Date
+function Get-Since { (Get-Date).Date.AddDays(1 - [Math]::Max(1, $Days)) }
 $inv = [Globalization.CultureInfo]::InvariantCulture
 function Get-LocalTime([string]$s) { [DateTime]::Parse($s, $inv, [Globalization.DateTimeStyles]::AdjustToUniversal).ToLocalTime() }
 # adds join objects to $list; a disconnect closes the last join
@@ -44,21 +47,43 @@ function Read-Joins([string[]]$lines, $list) {
   }
 }
 
-# ---- today's shards from Game.log and today's backups
+# only the join and disconnect lines of a log file; reading the raw text is much faster than Get-Content
+function Get-JoinLines([string]$path) {
+  try { $fs = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite,Delete'); try { $t = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() } } catch { return @() }
+  if ($t.IndexOf('<Join PU>', [StringComparison]::Ordinal) -lt 0) { return @() }
+  $hits = New-Object 'System.Collections.Generic.SortedDictionary[int,string]'
+  foreach ($m in '<Join PU>', '<Channel Disconnected>') {
+    $i = 0
+    while (($i = $t.IndexOf($m, $i, [StringComparison]::Ordinal)) -ge 0) {
+      $a = $t.LastIndexOf([char]10, $i) + 1; $b = $t.IndexOf([char]10, $i); if ($b -lt 0) { $b = $t.Length }
+      $hits[$a] = $t.Substring($a, $b - $a).TrimEnd("`r"); $i = $b
+    }
+  }
+  @($hits.Values)
+}
+# a join with no disconnect line ended when the game closed: use the time the log was last written
+function Close-Open($list, [DateTime]$at) { if ($list.Count -and -not $list[$list.Count - 1].Left) { $list[$list.Count - 1].Left = $at } }
+
+# ---- the last days' shards from the log backups and Game.log
 $all = New-Object System.Collections.ArrayList
 if ($Live) {
-  $files = @(Get-ChildItem (Join-Path $Live "logbackups\*.log") -ErrorAction SilentlyContinue | Where-Object LastWriteTime -ge $today | Sort-Object LastWriteTime)
-  $files += Get-Item (Join-Path $Live "Game.log") -ErrorAction SilentlyContinue
-  foreach ($f in $files) { Read-Joins (Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue) $all }
-  $keep = @($all | Where-Object { $_.Time -ge $today } | Sort-Object Time); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) }
-  Write-Host "Shards joined today ($($today.ToString('yyyy-MM-dd'))): $($all.Count) joins" -ForegroundColor Cyan
-  $all | Format-Table @{n='Time';e={$_.Time.ToString('HH:mm:ss')}}, Region, Number, Shard, Server -AutoSize | Out-String -Width 200 | Write-Host
+  $since = Get-Since
+  $files = @(Get-ChildItem (Join-Path $Live "logbackups\*.log") -ErrorAction SilentlyContinue | Where-Object LastWriteTime -ge $since | Sort-Object LastWriteTime)
+  foreach ($f in $files) { Read-Joins (Get-JoinLines $f.FullName) $all; Close-Open $all $f.LastWriteTime }
+  $gl = Get-Item (Join-Path $Live "Game.log") -ErrorAction SilentlyContinue
+  if ($gl) { Read-Joins (Get-JoinLines $gl.FullName) $all; if (-not (Get-Process StarCitizen -ErrorAction SilentlyContinue)) { Close-Open $all $gl.LastWriteTime } }
+  $keep = @($all | Where-Object { $_.Time -ge $since } | Sort-Object Time); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) }
+  $tj = @($all | Where-Object { $_.Time -ge $today })
+  Write-Host "Shards joined today ($($today.ToString('yyyy-MM-dd'))): $($tj.Count) joins ($($all.Count) in the last $Days days)" -ForegroundColor Cyan
+  $tj | Format-Table @{n='Time';e={$_.Time.ToString('HH:mm:ss')}}, Region, Number, Shard, Server -AutoSize | Out-String -Width 200 | Write-Host
 }
 if ($NoWatch) { return }
 
 function Get-Json {
   $rows = foreach ($j in $all) { @{ t = $j.Time.ToString('o'); shard = $j.Shard; region = $j.Region; num = $j.Number; server = $j.Server; left = if ($j.Left) { $j.Left.ToString('o') } else { $null } } }
-  @{ ok = $true; found = [bool]$Live; updated = (Get-Date).ToString('o'); game = [bool](Get-Process StarCitizen -ErrorAction SilentlyContinue); joins = @($rows) } | ConvertTo-Json -Depth 4 -Compress
+  $gp = Get-Process StarCitizen -ErrorAction SilentlyContinue | Select-Object -First 1
+  $gs = $null; if ($gp) { try { $gs = $gp.StartTime.ToString('o') } catch {} }
+  @{ ok = $true; found = [bool]$Live; updated = (Get-Date).ToString('o'); game = [bool]$gp; gameStart = $gs; days = $Days; joins = @($rows) } | ConvertTo-Json -Depth 4 -Compress
 }
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
@@ -131,7 +156,7 @@ if ($all.Count) { $j = $all[$all.Count - 1]; Set-TrayText "MyVers - last shard $
 
 $log = if ($Live) { Join-Path $Live "Game.log" } else { "" }
 $pos = if ($log -and (Test-Path $log)) { (Get-Item $log).Length } else { 0 }
-$rest = ""
+$rest = ""; $lastWrite = if ($pos) { (Get-Item $log).LastWriteTime } else { Get-Date }
 $next = (Get-Date).AddSeconds($Every)
 try {
   while (-not $quit) {
@@ -139,11 +164,13 @@ try {
     if ($ni) { [Windows.Forms.Application]::DoEvents() }
     if ((Get-Date) -lt $next) { continue }
     $next = (Get-Date).AddSeconds($Every)
-    if ((Get-Date).Date -ne $today) { $today = (Get-Date).Date; $all.Clear() }   # a new day starts a new list
+    if ((Get-Date).Date -ne $today) { $today = (Get-Date).Date; $since = Get-Since; $keep = @($all | Where-Object { $_.Time -ge $since }); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) } }   # drop days older than -Days
     if (-not $log -or -not (Test-Path $log)) { continue }
-    $len = (Get-Item $log).Length
-    if ($len -lt $pos) { $pos = 0; $rest = ""; Write-Host "$(Get-Date -f HH:mm:ss)  Game restarted, new Game.log" -ForegroundColor DarkGray }
+    $gi = Get-Item $log; $len = $gi.Length
+    if (-not (Get-Process StarCitizen -ErrorAction SilentlyContinue)) { Close-Open $all $gi.LastWriteTime }   # game closed without a disconnect line
+    if ($len -lt $pos) { Close-Open $all $lastWrite; $pos = 0; $rest = ""; Write-Host "$(Get-Date -f HH:mm:ss)  Game restarted, new Game.log" -ForegroundColor DarkGray }
     if ($len -eq $pos) { continue }
+    $lastWrite = $gi.LastWriteTime
     $fs = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite,Delete')
     try { [void]$fs.Seek($pos, 'Begin'); $sr = New-Object IO.StreamReader($fs); $chunk = $rest + $sr.ReadToEnd(); $pos = $fs.Position } finally { $fs.Dispose() }
     $lines = $chunk -split "`r?`n"; $rest = $lines[-1]; $lines = if ($lines.Count -gt 1) { $lines[0..($lines.Count - 2)] } else { @() }   # keep a half-written last line for next time
