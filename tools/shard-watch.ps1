@@ -5,13 +5,15 @@
 #   -Open <path>     open this page in the browser once the helper runs, e.g. / or /#overlay
 #   -Live <folder>   Star Citizen LIVE folder, if it is not found by itself
 #   -NoWatch         only list today's shards
+#   -Tray            run without a window: an icon by the clock with Open, Overlay and Quit
 param(
   [string]$Live = "",
   [string]$Site = "",
   [string]$Open = "",
   [int]$Every = 3,
   [int]$Port = 47800,
-  [switch]$NoWatch
+  [switch]$NoWatch,
+  [switch]$Tray
 )
 $base = "http://localhost:$Port"
 
@@ -86,13 +88,55 @@ $pending = $http.GetContextAsync()
 Write-Host "MyVers helper running on $base. Leave this window open while you play; close it to stop." -ForegroundColor Green
 if ($Open) { Start-Process "$base$Open" }
 
+# ---- tray icon: no window, just an icon by the clock with Open, Overlay and Quit
+$ni = $null; $quit = $false
+if ($Tray) {
+  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+  $ico = Join-Path $PSScriptRoot "myvers.ico"
+  if (-not (Test-Path $ico)) {   # draw a small round "M" icon once
+    $bmp = New-Object Drawing.Bitmap 32, 32; $g = [Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
+    $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(11, 110, 127))), 0, 0, 31, 31)
+    $f = New-Object Drawing.Font("Segoe UI", 15, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
+    $sf = New-Object Drawing.StringFormat; $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
+    $g.DrawString("M", $f, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF(0, 1, 32, 32)), $sf); $g.Dispose()
+    $fs2 = [IO.File]::Create($ico); [Drawing.Icon]::FromHandle($bmp.GetHicon()).Save($fs2); $fs2.Close()
+  }
+  $ni = New-Object Windows.Forms.NotifyIcon
+  $ni.Icon = New-Object Drawing.Icon $ico; $ni.Text = "MyVers"; $ni.Visible = $true
+  $menu = New-Object Windows.Forms.ContextMenuStrip
+  [void]$menu.Items.Add("Open MyVers", $null, { Start-Process "$base/" })
+  [void]$menu.Items.Add("Open overlay", $null, { Start-Process "$base/#overlay" })
+  [void]$menu.Items.Add("Shard watch", $null, { Start-Process "$base/#tools" })
+  [void]$menu.Items.Add("-")
+  [void]$menu.Items.Add("Quit MyVers", $null, { $script:quit = $true })
+  $ni.ContextMenuStrip = $menu
+  $ni.add_DoubleClick({ Start-Process "$base/" })
+  $ni.ShowBalloonTip(4000, "MyVers is running", "Right-click the MyVers icon by the clock to open it or quit.", 'Info')
+}
+# ---- first run in tray mode: add "MyVers" to the Start menu and the desktop, started without a window
+if ($Tray) {
+  $start = Join-Path ([Environment]::GetFolderPath('Programs')) "MyVers.lnk"
+  if (-not (Test-Path $start)) {
+    $wsh = New-Object -ComObject WScript.Shell; $root = Split-Path $PSScriptRoot -Parent
+    foreach ($lnk in @($start, (Join-Path ([Environment]::GetFolderPath('Desktop')) "MyVers.lnk"))) {
+      if (Test-Path $lnk) { continue }
+      $s = $wsh.CreateShortcut($lnk); $s.TargetPath = "$env:SystemRoot\System32\conhost.exe"
+      $s.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSScriptRoot\shard-watch.ps1`" -Site `"$root\myvers`" -Open / -Tray"
+      $s.WorkingDirectory = $root; $s.IconLocation = (Join-Path $PSScriptRoot "myvers.ico"); $s.Description = "MyVers: Star Citizen companion"; $s.Save()
+    }
+  }
+}
+function Set-TrayText([string]$t) { if ($ni) { $ni.Text = if ($t.Length -gt 63) { $t.Substring(0, 63) } else { $t } } }
+if ($all.Count) { $j = $all[$all.Count - 1]; Set-TrayText "MyVers - last shard $($j.Number) ($($j.Time.ToString('HH:mm')))" }
+
 $log = if ($Live) { Join-Path $Live "Game.log" } else { "" }
 $pos = if ($log -and (Test-Path $log)) { (Get-Item $log).Length } else { 0 }
 $rest = ""
 $next = (Get-Date).AddSeconds($Every)
 try {
-  while ($true) {
-    while ($pending.Wait(200)) { $ctx = $pending.Result; $pending = $http.GetContextAsync(); try { Send-Reply $ctx } catch {} }
+  while (-not $quit) {
+    while ($pending.Wait(150)) { $ctx = $pending.Result; $pending = $http.GetContextAsync(); try { Send-Reply $ctx } catch {} }
+    if ($ni) { [Windows.Forms.Application]::DoEvents() }
     if ((Get-Date) -lt $next) { continue }
     $next = (Get-Date).AddSeconds($Every)
     if ((Get-Date).Date -ne $today) { $today = (Get-Date).Date; $all.Clear() }   # a new day starts a new list
@@ -103,11 +147,14 @@ try {
     $fs = [IO.File]::Open($log, 'Open', 'Read', 'ReadWrite,Delete')
     try { [void]$fs.Seek($pos, 'Begin'); $sr = New-Object IO.StreamReader($fs); $chunk = $rest + $sr.ReadToEnd(); $pos = $fs.Position } finally { $fs.Dispose() }
     $lines = $chunk -split "`r?`n"; $rest = $lines[-1]; $lines = if ($lines.Count -gt 1) { $lines[0..($lines.Count - 2)] } else { @() }   # keep a half-written last line for next time
-    $before = $all.Count; $open = if ($all.Count) { $all[$all.Count - 1].Left } else { 1 }
+    $before = $all.Count; $wasLeft = if ($all.Count) { $all[$all.Count - 1].Left } else { 1 }
     Read-Joins $lines $all
     for ($i = $before; $i -lt $all.Count; $i++) { $j = $all[$i]
-      Write-Host ("{0}  JOINED  {1}   (region {2}, shard {3}, {4})" -f $j.Time.ToString('HH:mm:ss'), $j.Shard, $j.Region, $j.Number, $j.Server) -ForegroundColor Green }
-    if ($before -and $before -eq $all.Count -and -not $open -and $all[$all.Count - 1].Left) {
-      Write-Host ("{0}  LEFT    {1}" -f $all[$all.Count - 1].Left.ToString('HH:mm:ss'), $all[$all.Count - 1].Shard) -ForegroundColor DarkYellow }
+      Write-Host ("{0}  JOINED  {1}   (region {2}, shard {3}, {4})" -f $j.Time.ToString('HH:mm:ss'), $j.Shard, $j.Region, $j.Number, $j.Server) -ForegroundColor Green
+      Set-TrayText "MyVers - on shard $($j.Number) since $($j.Time.ToString('HH:mm'))"
+      if ($ni) { $ni.ShowBalloonTip(5000, "Joined shard $($j.Number)", "$($j.Shard)  $($j.Server)", 'Info') } }
+    if ($before -and $before -eq $all.Count -and -not $wasLeft -and $all[$all.Count - 1].Left) { $j = $all[$all.Count - 1]
+      Write-Host ("{0}  LEFT    {1}" -f $j.Left.ToString('HH:mm:ss'), $j.Shard) -ForegroundColor DarkYellow
+      Set-TrayText "MyVers - left shard $($j.Number) at $($j.Left.ToString('HH:mm'))" }
   }
-} finally { $http.Stop() }
+} finally { $http.Stop(); if ($ni) { $ni.Visible = $false; $ni.Dispose() } }

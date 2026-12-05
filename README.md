@@ -22,8 +22,8 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 Current version: **v1.1.0** (game data from patch 4.10.3). Windows only; nothing to install.
 
 1. **[Download MyVers](https://github.com/Axachi/MyVers/archive/refs/heads/main.zip)** and unzip it: right-click the file and pick *Extract All*.
-2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens in your browser.
-3. Leave the black window open while you play; it keeps Shard watch up to date. Close it when you are done.
+2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens in your browser, and a round **M** icon appears by the clock. No window stays open.
+3. Next time, start **MyVers** from the Start menu or the desktop (added on the first start). To stop it, right-click the M icon and pick *Quit MyVers*.
 
 If Windows says it protected your PC, click *More info*, then *Run anyway*.
 
@@ -34,7 +34,7 @@ Also in the folder:
 
 ## How it works
 
-`start-myvers.cmd` runs `tools\shard-watch.ps1`, a small PowerShell helper that serves the app on <http://localhost:47800/>, finds Star Citizen's `Game.log` by itself, and lists the shards you join (Tools > Shard watch, and the badge in the header). It only reads the log; nothing is sent anywhere. Any other static web server works for the app too (`python -m http.server 8765 --directory myvers`), just without Shard watch.
+`start-myvers.cmd` runs `tools\shard-watch.ps1` in the background (tray icon, no window), a small PowerShell helper that serves the app on <http://localhost:47800/>, finds Star Citizen's `Game.log` by itself, and lists the shards you join (Tools > Shard watch, and the badge in the header). It only reads the log; nothing is sent anywhere. Any other static web server works for the app too (`python -m http.server 8765 --directory myvers`), just without Shard watch.
 
 ## Put it on GitHub Pages
 

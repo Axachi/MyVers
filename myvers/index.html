@@ -3571,16 +3571,16 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!live) {
       box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>Shard watch is off.</strong> To see your shard here, MyVers needs a small helper on your PC. It only reads the game's log file; nothing is installed or sent anywhere.</p>" +
         "<ol class='shsteps'><li><a class='btn primary' href='" + ZIP + "'>Download MyVers</a> and unzip it (right-click the file, <em>Extract All</em>). Do this once.</li>" +
-        "<li>In the unzipped folder, double-click <strong>start-myvers.cmd</strong>. MyVers opens in your browser.</li>" +
-        "<li>Leave the black window open while you play. Close it when you are done.</li></ol>" +
-        "<p class='src' style='margin:0'>If Windows says it protected your PC, click <em>More info</em>, then <em>Run anyway</em>. Next time, just double-click start-myvers.cmd again." + (last ? " Last shard seen: " + esc(nameOf(last) || "shard " + last.num) + " at " + hm(last.t) + "." : "") + "</p>" +
+        "<li>In the unzipped folder, double-click <strong>start-myvers.cmd</strong>. MyVers opens in your browser, and a round <strong>M</strong> icon appears by the clock.</li>" +
+        "<li>That's it. Next time, start <strong>MyVers</strong> from the Start menu or the desktop. To stop it, right-click the M icon by the clock and pick <em>Quit MyVers</em>.</li></ol>" +
+        "<p class='src' style='margin:0'>If Windows says it protected your PC, click <em>More info</em>, then <em>Run anyway</em>. No window stays open; it runs quietly in the background." + (last ? " Last shard seen: " + esc(nameOf(last) || "shard " + last.num) + " at " + hm(last.t) + "." : "") + "</p>" +
         "<details><summary class='note'>Using MyVers online instead, or want a command?</summary>" +
-        "<p class='res-note' style='margin:6px 0'>Double-click <strong>start-shard-watch.cmd</strong> in the unzipped folder and keep this page open; it picks up your shard by itself (Chrome or Edge may ask to allow access to devices on your network). Or paste a command in PowerShell:</p>" +
+        "<p class='res-note' style='margin:6px 0'>Double-click <strong>start-shard-watch.cmd</strong> in the unzipped folder and keep this page open; it runs in the background (M icon by the clock) and this page picks up your shard by itself (Chrome or Edge may ask to allow access to devices on your network). Or paste a command in PowerShell:</p>" +
         "<form class='crbar' data-shdir style='margin:0'><div class='crsearch' style='flex:1 1 320px'><label class='label' for='sh-dir'>Your MyVers folder (copy it from the address bar in File Explorer)</label><input id='sh-dir' type='text' autocomplete='off' spellcheck='false' value='" + esc(DIR) + "' placeholder='e.g. C:\\Users\\you\\Downloads\\MyVers-main'></div><button type='submit' class='btn'>Use this folder</button></form>" +
         "<pre class='shcmd'>" + esc(cmd()) + "</pre><button type='button' class='btn' data-shcopy>Copy command</button></details></div>";
       return;
     }
-    if (data.found === false) { box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The helper runs, but it could not find Star Citizen.</strong> Start the game once so it writes its log, then close and reopen start-myvers.cmd. The black window says if it found the game.</p></div>"; return; }
+    if (data.found === false) { box.innerHTML = "<div class='crcard'><p style='margin:0'><strong>The helper runs, but it could not find Star Citizen.</strong> Start the game once so it writes its log, then quit MyVers (right-click the M icon by the clock) and start it again.</p></div>"; return; }
     var js = data.joins.slice().reverse(), cur = js[0], count = {};
     data.joins.forEach(function (j) { count[j.num] = (count[j.num] || 0) + 1; });
     box.innerHTML = "<div class='crcard'>" +

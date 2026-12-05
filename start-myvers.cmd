@@ -1,6 +1,5 @@
 @echo off
-rem MyVers: double-click to start. Opens MyVers in your browser and keeps Shard watch up to date.
-rem Leave the black window open while you play; close it to stop. Nothing to install.
-title MyVers (leave this window open while you play)
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\shard-watch.ps1" -Site "%~dp0myvers" -Open "/"
-if errorlevel 1 pause
+rem MyVers: double-click to start. Opens MyVers in your browser and runs Shard watch
+rem in the background, with a MyVers icon by the clock (right-click it to quit).
+rem The first start also adds MyVers to the Start menu and the desktop. Nothing to install.
+start "" "%SystemRoot%\System32\conhost.exe" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0tools\shard-watch.ps1" -Site "%~dp0myvers" -Open / -Tray

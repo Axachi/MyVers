@@ -11,7 +11,7 @@ set URL=http://localhost:%PORT%/?v=%RANDOM%#overlay
 netstat -ano | findstr /r /c:":%PORT% .*LISTENING" >nul
 if errorlevel 1 (
   echo Starting MyVers...
-  start "MyVers (leave open while you play)" /min powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\shard-watch.ps1" -Site "%~dp0myvers"
+  start "" "%SystemRoot%\System32\conhost.exe" --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%~dp0tools\shard-watch.ps1" -Site "%~dp0myvers" -Tray
   timeout /t 3 /nobreak >nul
 )
 
