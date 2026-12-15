@@ -387,6 +387,7 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
 @media (max-width: 760px) { .ovhead .ovmenu { order: 3; flex-basis: 100%; } }
 .ovhead h2 { margin: 0; font-size: 1.15rem; }
 .ovhead .shardpill { margin-left: 0; }
+.ovhead .ovpin[aria-pressed="true"] { border-color: var(--good); color: var(--good); }
 /* installed app with the title bar hidden (Window Controls Overlay): the overlay header becomes the title bar.
    Drag the window by the header; the browser's own buttons stay at the right */
 @media (display-mode: window-controls-overlay) {
@@ -432,6 +433,11 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovdet p { margin: 0; }
 .ovk { display: inline-block; min-width: 3.6em; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
 .ovmore { display: inline; } .ovmore ul { margin: 2px 0 0; padding-left: 18px; }
+.shoplist { margin: 2px 0 0; padding-left: 18px; font-size: .92em; } .shoplist li { margin: 1px 0; }
+.wolist li.done { opacity: .55; } .wolist li.done strong { text-decoration: line-through; } .wolist li { display: block; } .wolist label { display: flex; gap: 8px; align-items: center; cursor: pointer; } .wolist input { width: 18px; height: 18px; margin: 0; flex: none; }
+.runlist li.done { opacity: .55; text-decoration: line-through; } .runlist label { display: block; }
+.crmore { list-style: none; padding: 8px 0; display: flex; gap: 10px; align-items: center; }
+.lobuy { margin-top: 4px; } .lobuy summary { cursor: pointer; } .shopitem { margin: 6px 0; }
 .ovverd { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .ovverd li { padding-left: 2px; }
 .ovchips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -442,6 +448,8 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 #ov-fship-box .bigsel { margin-top: 4px; }
 .gstep { padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bar-track); border-radius: 0 8px 8px 0; }
 .gbtns { display: flex; gap: 8px; } .gbtns .btn { flex: 1; }
+.sigprice { margin:0 0 8px; } .sigprice ul { margin:2px 0 0; }
+.gnote { width: 100%; box-sizing: border-box; font: inherit; font-size: .95rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line, #444); background: var(--bg, transparent); color: inherit; resize: vertical; }
 .gcodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
 .gcodes label { display: grid; gap: 2px; font-size: .82rem; color: var(--muted); }
 .ovpanel .gcodes input { font-size: 1rem; padding: 6px 8px; font-family: var(--font-mono); }
@@ -449,13 +457,15 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovsig { overflow-x: auto; margin: 4px 0 2px; max-width: 100%; }
 .ovl > *, .ovpanel > *, #ov-q-out > div { min-width: 0; }
 .ovl { grid-template-columns: minmax(0, 1fr); }
-.ovsig table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .78rem; white-space: nowrap; width: 100%; }
+.ovsig table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .78rem; white-space: nowrap; width: 100%; min-width: 0; }
 .ovsig th, .ovsig td { padding: 3px 3px; text-align: right; border-bottom: 1px solid var(--line); }
 .ovsig th { color: var(--muted); font-weight: 600; } .ovsig tr:first-child th { font-size: .75rem; }
 .ovsig td { color: var(--fg); font-weight: 600; }
 .ovres { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .ovres li { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ovres .note { white-space: nowrap; }
+.ovres.ovlist li { display: block; } .ovres.ovlist .note { white-space: normal; }
+.ovload { border-top: 1px solid var(--line, rgba(127,127,127,.3)); margin-top: 6px; padding-top: 4px; }
 .ovpanel pre { margin: 0; white-space: pre-wrap; }
 .ovbig { margin: 0; font-size: 1.15rem; }
 .ovl [data-resgo] { display: none; }
@@ -787,6 +797,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <div class="crbar">
       <div class="crsearch"><label class="label" for="cr-q">Search blueprints</label><input id="cr-q" type="search" placeholder="e.g. Helix, Laranite, Aves" autocomplete="off"></div>
       <div><label class="label" for="cr-cat">Category</label><select id="cr-cat" class="bigsel"><option value="">All categories</option></select></div>
+      <div id="cr-piece-box" hidden><label class="label" for="cr-piece">Piece</label><select id="cr-piece" class="bigsel"><option value="">All pieces</option><option value="helmet">Helmet</option><option value="core">Core</option><option value="arms">Arms</option><option value="legs">Legs</option><option value="suit">Full suit</option></select></div>
       <div><label class="label" for="cr-mis">Farm a mission</label><select id="cr-mis" class="bigsel"><option value="">Any mission</option></select></div>
       <label class="own"><input type="checkbox" id="cr-ob" checked> Only blueprints you can get</label>
       <label class="own"><input type="checkbox" id="cr-mine"> Only my blueprints</label>
@@ -810,18 +821,19 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   </section>
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
-    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Ore request</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
-    <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, place or ore"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
-    <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part or blueprint</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
+    <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
+    <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part, blueprint or commodity</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield, Iron"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
-    <div class="ovpanel" data-ovp="near"><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
-    <div class="ovpanel" data-ovp="req"><span class="label">Ore request</span><pre id="ov-req"></pre></div>
+    <div class="ovpanel" data-ovp="near"><div id="ov-wo"></div><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
+    <div class="ovpanel" data-ovp="req"><div id="ov-run"></div><details class="safetips"><summary>Ore list to copy</summary><p class="note" style="margin:2px 0">What to mine for this blueprint as plain text, to send to a friend or your org. <button type="button" class="btn" data-ovreqcopy>Copy</button></p><pre id="ov-req"></pre></details></div>
     <div class="ovpanel" data-ovp="log" id="ov-log"></div>
     <div class="ovpanel" data-ovp="settings" id="ov-set"></div>
     <details class="safetips" data-ovp="settings"><summary>Keep this on top of the game</summary><ol>
       <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
       <li>Open this page in its own small browser window and drag it to a corner.</li>
-      <li>Opened with <strong>start-overlay.cmd</strong> or <em>Open overlay</em> on the M icon by the clock, the window pins itself on top of the game. In another browser: install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
+      <li>Pin or unpin it yourself with the <strong>Pin on top</strong> button in the overlay header, or press <strong>Win + Alt + P</strong> from anywhere, even in the game. <strong>Win + Alt + O</strong> hides the overlay and brings it back without leaving the game, for walking around stations or on foot. These need the MyVers helper running (the M icon by the clock). No PowerToys needed.</li>
+      <li>Opened with <strong>start-overlay.cmd</strong> or <em>Open overlay</em> on the M icon by the clock, the window pins itself on top of the game. If you still prefer PowerToys: install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
       <li>Ctrl in the shortcut also reaches the game and makes you crouch. In PowerToys, under Always On Top, change the activation shortcut to one without Ctrl, for example <strong>Win + Shift + O</strong>.</li>
       <li>Alt + Tab moves between the game and the overlay. Everything here is saved in your browser, so the page remembers your last values.</li>
     </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
@@ -1282,11 +1294,11 @@ var RES = [
       stanton: { mine: "Hurston (44%), Clio, Euterpe (40%), Ita, Lyria (34.8%), Wala (25.8%), Arial (22%)", sell: [["Baijini Point, Port Tressler", 4500], ["New Babbage, Orison, Area 18, Lorville", 4000]] },
       pyro: { mine: "Ignis (36%), Monox, Pyro I (32.6%), PYR1, PYR2, PYR3 asteroids (26.7%), Pyro IV (25.7%), Terminus (20.5%)", sell: [["Dudley & Daughters", 4600], ["Gaslight", 4300]] },
       nyx: { mine: null, sell: [["Levski, Pyro Gateway (Nyx)", 4000]] } } },
-  { name: "Silicon", kind: "Ship ore", range: "2,000 to 2,900",
+  { name: "Silicon", kind: "Ship ore", range: "2,000 to 2,800",
     note: "Common ore, signature 4,255 per rock. Cheap; mine it for crafting.",
     sys: {
       stanton: { mine: "Daymar (34.7%), microTech (32.7%), Calliope (32.6%), Cellin, Yela (25.7%), CRU L3, HUR L5, MIC L1, MIC L2, MIC L5 asteroids (23.9%), Arial (22%)", sell: [["New Babbage, Orison, Lorville, Area 18", 2400]] },
-      pyro: { mine: "Ignis, Vatra (36%), Bloom (35%), Monox (32.7%), Fairo, Vuur (26.8%), Fuego, PYR5, PYR6 asteroids (26.7%)", sell: [["Patch City", 2900], ["Rat's Nest, Gaslight", 2600]] },
+      pyro: { mine: "Ignis, Vatra (36%), Bloom (35%), Monox (32.7%), Fairo, Vuur (26.8%), Fuego, PYR5, PYR6 asteroids (26.7%)", sell: [["Patch City", 2800], ["Rat's Nest, Gaslight", 2600]] },
       nyx: { mine: null, sell: [["Levski", 2400]] } } },
   { name: "Raw Ice", kind: "Ship ore", range: "4,400 to 5,700",
     note: "Signature 4,300 per rock. Easy to crack. Sold as is at most stations.",
@@ -1385,6 +1397,12 @@ function expandSpots(text) { // in source order; "ARC L1, L2 and HUR L4 asteroid
   return out;
 }
 function spawnSpots(text) { return expandSpots(text).sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); }); }
+// "Raw Silicon", "silicone" and "tin ore" all mean the ore listed here as "Silicon" / "Tin"
+function oreQ(t) {
+  t = t.toLowerCase().trim().replace(/silicone/g, "silicon");
+  if (RES.some(function (r) { return r.name.toLowerCase().indexOf(t) > -1; })) return t;
+  return t.replace(/^raw\s+|\s+ore$/g, "");
+}
 function renderRes(r, target) {
   var best = 0, topSpot = null;
   ["stanton", "pyro", "nyx"].forEach(function (k) { r.sys[k].sell.forEach(function (s) { if (s[1] > best) best = s[1]; });
@@ -1432,7 +1450,7 @@ document.addEventListener("click", function (e) {
   var q = document.getElementById("res-q"), list = document.getElementById("res-list");
   var current = RES[0], shown = [], active = -1;
   function draw(filter) {
-    var t = (filter || "").trim().toLowerCase();
+    var t = oreQ(filter || "");
     shown = RES.filter(function (r) { return !t || r.name.toLowerCase().indexOf(t) > -1 || r.kind.toLowerCase().indexOf(t) > -1; });
     list.innerHTML = shown.length ? shown.map(function (r, i) {
       return "<li role='option' id='res-opt-" + i + "' data-i='" + i + "' aria-selected='" + (i === active) + "'><span>" + esc(r.name) + "</span><span class='kind'>" + esc(r.kind) + "</span></li>";
@@ -1878,6 +1896,32 @@ var LASERS = [
       "<dt>Gadget</dt><dd>" + esc(d.gad) + "</dd></dl>" +
       "<p class='src'>Suggestion worked out from the head and rock stats, not tested in game. One gadget per rock.</p></div>");
   }
+  // Compact loadout for the overlay search: the ship picked under Mine, for one ore
+  window.mineLoadout = function (name) {
+    var o = ORES.filter(function (x) { return x[0].toLowerCase() === String(name).toLowerCase(); })[0]; if (!o) return "";
+    var cur = st; try { var sv = JSON.parse(localStorage.getItem("vmb-ship") || "null"); if (sv && sv.ship) cur = sv; } catch (e) {}
+    var s = SHIPS.filter(function (x) { return x.id === cur.ship; })[0];
+    if (!s || !s.size) return "<p class='note' style='margin:4px 0 0'>Pick a ship-mining vessel (Golem, Prospector, MOLE) under Mine to see a loadout for this ore.</p>";
+    var keep = st.ore; st.ore = o[0]; var d = recData(s); st.ore = keep;
+    var mine = cur.laser && L(cur.laser[s.id]) && L(cur.laser[s.id]).size === s.size ? L(cur.laser[s.id]) : L(s.stock);
+    var head = s.fixedHead ? L(s.stock) : d.best, n = Math.max(0, head.slots);
+    var mods = n ? d.mods.slice(0, n) : [];
+    function buyOf(nm) { var g = (GEAR || []).filter(function (x) { return x.name === nm; })[0]; return g ? g.buy : ""; }
+    var gname = (d.gad.match(/^(Sabir|BoreMax|Stalwart|Okunis)/) || [])[1];
+    var used = mods.map(function (m) { return (m.match(/^(Surge|Stampede|Overrun)/) || [])[1]; }).filter(Boolean);
+    var bring = [];
+    if (gname) bring.push("2 or 3 " + gname + " gadgets (reusable; fix a broken one with the multitool's SRT attachment)");
+    used.forEach(function (u) { if (u !== "Overrun") bring.push("spare " + u + " modules: they run out of charges (" + (u === "Surge" ? "7" : "6") + " each)"); });
+    if (s.id === "golem" && n >= 2 && used.indexOf("Surge") > -1) bring.push("on big rocks run two Surges at once; hold the second if the rock already moves");
+    var li = function (k, v) { return "<li><span><strong>" + k + ":</strong> " + v + "</span></li>"; };
+    return "<div class='ovload'><p style='margin:4px 0 2px'><strong>Your " + esc(s.name) + "</strong> <span class='note'>" + esc(d.label) + " (resistance " + o[1] + ", instability " + o[2] + ")</span></p><ul class='ovres ovlist'>" +
+      li("Head", esc(head.name) + (s.fixedHead ? " (fixed)" : "") + " <span class='note'>" + why(head, d.c) + "</span>" + (!s.fixedHead && mine.name !== head.name ? "<br><span class='note'>You have " + esc(mine.name) + " picked. " + esc(head.name) + ": " + esc(head.price ? fmt(head.price) + " aUEC at " + head.shop.split(/\.\s|\(/)[0] : head.shop) + "</span>" : "")) +
+      li("Modules", mods.length ? mods.map(function (m, i) { var u = used[i], b = u && buyOf(u); return esc(m) + (b ? " <span class='note'>(" + esc(b.split(". Craft")[0]) + ")</span>" : ""); }).join("<br>") : "<span class='note'>" + esc(head.name) + " has no module slots.</span>") +
+      li("Gadget", esc(d.gad) + (gname && buyOf(gname) ? " <span class='note'>(" + esc(buyOf(gname)) + ")</span>" : "")) +
+      (bring.length ? li("Bring", esc(bring.join("; "))) : "") +
+      (s.id === "golem" && !s.fixedHead && head.name !== "Pitman" ? li("Note", "<span class='note'>Golem head swaps in mobiGlas Vehicle Loadout with the new head in that station's inventory. CIG may lock it back to the Pitman.</span>") : "") +
+      "</ul><p class='src' style='margin:2px 0 0'>Worked out from the head and rock stats, not tested in game. One gadget per rock. Change ship under Mine.</p></div>";
+  };
 
   var PLANSHIPS = ["golem", "prospector", "mole", "roc", "rocds", "atls"];
   var GEMSETS = { roc: ["Feynmaline", "Beradom", "Glacosite"], rocds: ["Feynmaline", "Beradom", "Glacosite"], atls: ["Janalite", "Hadanite", "Dolivine", "Aphorite", "Feynmaline", "Beradom", "Glacosite"] };
@@ -2681,7 +2725,7 @@ document.addEventListener("click", function (e) {
   function results(s) {
     s = s.trim().toLowerCase(); if (!s) return [];
     var out = [];
-    RES.forEach(function (r) { if (r.name.toLowerCase().indexOf(s) > -1) out.push({ k: "Ore", label: r.name, ore: r.name }); });
+    RES.forEach(function (r) { if (r.name.toLowerCase().indexOf(oreQ(s)) > -1) out.push({ k: "Ore", label: r.name, ore: r.name }); });
     out = out.slice(0, 6);
     PAGES.forEach(function (p) { if (p[0].toLowerCase().indexOf(s) > -1 || p[2].indexOf(s) > -1) out.push({ k: "Page", label: p[0], go: p[1] }); });
     out.push({ k: "Blueprints", label: "Search blueprints for “" + s + "”", craft: s });
@@ -2770,7 +2814,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     pistol: "A personal sidearm.", smg: "A personal submachine gun, for close range.", rifle: "A personal assault rifle, for medium range.", shotgun: "A personal shotgun, for very close range.",
     sniper: "A personal sniper rifle, for long range.", lmg: "A personal light machine gun: lots of ammo, heavy to carry.", hmg: "A personal heavy machine gun.", crossbow: "A personal crossbow."
   };
-  var KLABEL = { refuelling: "refuelling nozzle", cooler: "cooler", powerplant: "power plant", quantumdrive: "quantum drive", radar: "radar", shield: "shield generator",
+  var KLABEL = { backpack: "backpack", refuelling: "refuelling nozzle", cooler: "cooler", powerplant: "power plant", quantumdrive: "quantum drive", radar: "radar", shield: "shield generator",
     mininglaser: "mining laser", tractorbeam: "tractor beam", salvage: "salvage head", carryable: "carryable part", other: "module or ore pod",
     cannon: "cannon", repeater: "repeater", gatling: "gatling", scatter: "scattergun", massdriver: "mass driver", weapon: "gun",
     arms: "arms", core: "chest", legs: "legs", helmet: "helmet", suit: "suit", backpack: "backpack", pistol: "pistol", smg: "SMG", rifle: "rifle",
@@ -2870,7 +2914,15 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var a = e.target.closest("[data-msabout]"); if (a && CR) { $("ms-q").value = ""; $("ms-sys").value = ""; $("ms-need").checked = false; msSel = window.missionNamed(a.dataset.msabout); go("missions"); return; }
     var c = e.target.closest("[data-craftbp]"); if (c && CR) { go("craft"); $("cr-q").value = ""; $("cr-cat").value = ""; $("cr-mis").value = ""; var t = CR.bp[Number(c.dataset.craftbp)]; $("cr-q").value = t[0]; sel = t; list(); show(t); return; }
   });
-  window.craftSpots = function () { return CR ? CR.spots : null; };
+  // the spawn file leaves some ores out at places where the wiki lists them (Silicon on microTech), so fill those from RES
+  function fillSpots(d) { var sys = {};
+    Object.keys(d.spots).forEach(function (o) { d.spots[o].forEach(function (x) { sys[x[1]] = x[0]; }); });
+    RES.forEach(function (r) { var l = d.spots[r.name === "Raw Ice" ? "Pressurized Ice" : r.name]; if (r.kind !== "Ship ore" || !l) return;
+      Object.keys(r.sys).forEach(function (k) { spawnSpots(r.sys[k].mine).forEach(function (x) {
+        var pl = x.place.replace(/ asteroids?$/, "").replace(/^(ARC|CRU|HUR|MIC) L/, "$1-L");
+        if (x.pct && sys[pl] === k && !l.some(function (y) { return y[1] === pl; })) l.push([k, pl, "ship", x.pct]); }); }); });
+    return d; }
+  window.craftSpots = function () { if (CR && CR.spots && !CR.filled) { CR.filled = 1; fillSpots(CR); } return CR ? CR.spots : null; };
   window.refNear = function (sys, place) { return refNear(sys, place); };
   window.craftList = function () { return CR ? CR.bp : null; };
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
@@ -2893,18 +2945,22 @@ document.getElementById("systems").addEventListener("click", function (e) {
       if (window.sigRefresh) window.sigRefresh();
     }).catch(function () { loading = false; $("cr-count").textContent = "Could not load the blueprint data. Reload the page to try again."; });
   };
+  var LIM = 80;
   function list() {
     if (!CR) return;
     var q = ($("cr-q").value || "").toLowerCase().split(/\s+/).filter(Boolean), cat = $("cr-cat").value, ob = $("cr-ob").checked, mine = $("cr-mine").checked;
-    var mis = $("cr-mis").value;
+    var mis = $("cr-mis").value, pb = $("cr-piece-box"), piece = cat === "Armor" ? $("cr-piece").value : "";
+    if (pb) pb.hidden = cat !== "Armor";
     function pOf(b) { var x = b[10].filter(function (y) { return y[0] === mis; })[0]; return x ? (x[2] === "G" ? 100 : x[1] || 0) : -1; }
-    var hits = CR.bp.filter(function (b) { return (!cat || b[1] === cat) && (!ob || b[8]) && (!mine || has(b)) && (!mis || pOf(b) >= 0) && q.every(function (t) { return b.h.indexOf(t) > -1; }); });
+    var hits = CR.bp.filter(function (b) { return (!cat || b[1] === cat) && (!piece || b[2] === piece) && (!ob || b[8]) && (!mine || has(b)) && (!mis || pOf(b) >= 0) && q.every(function (t) { return b.h.indexOf(t) > -1; }); });
     if (mis) hits.sort(function (a, c) { return pOf(c) - pOf(a); });
     var mineN = CR.bp.filter(has).length;
-    $("cr-count").textContent = hits.length + " blueprint" + (hits.length === 1 ? "" : "s") + (hits.length > 80 ? ", showing the first 80. Narrow the search." : ".") + " You have " + mineN + " ticked.";
-    $("cr-list").innerHTML = hits.slice(0, 80).map(function (b) {
+    $("cr-count").textContent = hits.length + " blueprint" + (hits.length === 1 ? "" : "s") + (hits.length > LIM ? ", showing " + LIM + "." : ".") + " You have " + mineN + " ticked.";
+    var more = hits.length - LIM;
+    $("cr-list").innerHTML = hits.slice(0, LIM).map(function (b) {
       return "<li class='crrow" + (has(b) ? " own" : "") + "'><input type='checkbox' data-own='" + b.i + "'" + (has(b) ? " checked" : "") + " aria-label='I have the " + esc(b[0]) + " blueprint' title='I have this blueprint'><button type='button' data-bp='" + b.i + "'" + (sel === b ? " aria-current='true'" : "") + "><strong>" + esc(b[0]) + "</strong>" + (b[13] ? " <span class='note'>starter</span>" : "") +
         "<span>" + esc(kindOf(b) + (b[3] ? ", S" + b[3] : "") + (b[12] ? ", " + b[12] : "")) + (mis ? ", " + (pOf(b) >= 100 ? "guaranteed" : pOf(b) + "% drop") : "") + "</span></button></li>"; }).join("") || "<li class='none'>No blueprint matches. Try a material name, like Laranite.</li>";
+    if (more > 0) $("cr-list").innerHTML += "<li class='crmore'><button type='button' class='btn' data-crmore>Show " + Math.min(more, 120) + " more</button> <button type='button' class='linkbtn' data-crmore='all'>show all " + hits.length + "</button></li>";
     if (!sel && hits.length) show(hits[0]); else if (sel && hits.indexOf(sel) < 0 && hits.length) show(hits[0]);
   }
   // ---- Mining run for a blueprint: where to mine each material, in what order, and where to refine ----
@@ -2929,7 +2985,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     b[9].forEach(function (r) {
       var isItem = r[3], info = isItem ? (CR.gems[r[1]] || "unknown") : (CR.mats[r[1]] || ["", "unknown"])[1];
       if (!/ship|roc|hand/.test(info)) { unknown.push(r[1] + ": " + (CR.notes[r[1]] || "not mined").replace(/\.$/, "")); return; }
-      var sp = (CR.spots[r[1]] || []);
+      var sp = (window.craftSpots()[r[1]] || []);
       if (!sp.length) { unknown.push(r[1] + ": " + (CR.notes[r[1]] || "no spawn data").replace(/\.$/, "")); return; }
       needs.push({ mat: r[1], amt: isItem ? r[2] * n + " pcs" : scu(r[2] * n) + " SCU", q: Math.max(r[4], aim), sp: sp, ship: !isItem && info === "ship" });
     });
@@ -2968,6 +3024,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
     steps.push("Craft it at an item fabricator. You can buy one at Kel-to or Dumper's Depot in Stanton, or at refinery shops in Pyro.");
     var bring = Object.keys(needs.reduce(function (a, nd) { var sys0 = order.filter(function (o) { return plan[o].indexOf(nd) > -1; })[0]; nd.sp.forEach(function (s) { if (s[0] === sys0) a[s[2]] = 1; }); return a; }, {}));
     var tiny = needs.every(function (nd) { return /SCU/.test(nd.amt) ? parseFloat(nd.amt) < 2 : true; });
+    // the overlay shows the last planned run as a checklist
+    var plain = function (h) { var d = document.createElement("div"); d.innerHTML = h.replace(/<button[\s\S]*?<\/button>/g, ""); return d.textContent.trim(); };
+    try { localStorage.setItem("vmb-run", JSON.stringify({ bp: b[0], n: n, at: here[1], t: Date.now(),
+      bring: bring.map(function (m) { return m === "ship" ? "mining ship" : m === "roc" ? "ROC or ATLS GEO" : "multitool with mining head"; }).join(", "),
+      need: needs.map(function (nd) { return nd.mat + " " + nd.amt + (nd.q > 1 ? ", quality " + nd.q + "+" : ""); }),
+      steps: needs.length ? steps.map(plain) : [], other: unknown })); } catch (e) {}
     return "<div class='crrun route'><div class='routehead'><h4>Mining run for " + esc(b[0]) + (n > 1 ? " x" + n : "") + "</h4>" +
       "<label class='own'>I am at <select id='cr-loc' class='bigsel'>" + ["stanton", "pyro", "nyx"].map(function (k) { return "<optgroup label='" + SYSNAME[k] + "'>" + LOCS.filter(function (l) { return l[0] === k; }).map(function (l) { return "<option" + (l === here ? " selected" : "") + ">" + esc(l[1]) + "</option>"; }).join("") + "</optgroup>"; }).join("") + "</select></label></div>" +
       (needs.length ? "<p class='src' style='margin:0 0 .4em'>Bring: " + esc(bring.map(function (m) { return m === "ship" ? "a mining ship (Golem or Prospector)" : m === "roc" ? "a ROC or ATLS GEO" : "a multitool with a mining head"; }).join(", ")) + ". Scan before you fire: the scan shows the quality, so skip rocks below the number you need." + (tiny ? " The amounts are small, so one good rock of each usually covers it." : "") + "</p>" +
@@ -2976,13 +3038,26 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<p class='src' style='margin:0'>Spawn odds from " + esc(CR.spotsrc) + ". The run picks the system with most of what you need, starting with the one you are in.</p></div>";
   }
   // ---- Whole armour set: every piece that shares the blueprint's set name, crafted as one order ----
-  var setOn = false, setPick = {}, setKey = "", SETORDER = ["helmet", "core", "arms", "legs", "suit"];
+  var setOn = false, setPick = {}, setKey = "", SETORDER = ["helmet", "core", "arms", "legs", "suit", "backpack"];
   try { setOn = localStorage.getItem("vmb-crset") === "1"; } catch (e) {}
   function setPieces(b) {
     if (b[1] !== "Armor" || !b[12]) return [];
     var by = {}; CR.bp.forEach(function (o) { if (o[1] !== "Armor" || o[12] !== b[12]) return; var k = o[2], h = by[k];
       if (!h || o === b || (h !== b && !h[8] && o[8])) by[k] = o; });
+    var bp = packFor(b); if (bp) by.backpack = bp;
     return SETORDER.filter(function (k) { return by[k]; }).map(function (k) { return by[k]; });
+  }
+  // the backpack that belongs to an armour set: same name and class ("Testudo Nightveil medium combat"),
+  // else the maker's plain backpack of that class, else another of its colours
+  function packFor(b) {
+    var brand = b[0].split(" ")[0], best = null, rank = -1;
+    CR.bp.forEach(function (o) {
+      if (o[1] !== "Backpack" || o[0].split(" ")[0] !== brand || !o[12] || (" " + b[12]).slice(-o[12].length - 1) !== " " + o[12]) return;
+      var key = o[0].replace(/ Backpack| Ammo Carrier/, "") + " " + o[12];
+      var r = key === b[12] ? 3 : o[0] === brand + " Backpack" ? 2 : o[8] ? 1 : 0;
+      if (r > rank) { rank = r; best = o; }
+    });
+    return best;
   }
   function setTitle(b) { return b[12].charAt(0).toUpperCase() + b[12].slice(1); }
   // one recipe for the picked pieces: the same material in several pieces is added up, the strictest quality wins
@@ -3040,7 +3115,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (hard.length ? "<p class='warn' style='margin:8px 0 0'>The fabricator rejects " + esc(hard.map(function (r) { return r[1] + " below " + r[4]; }).join(" and ")) + ".</p>" : "") +
       "<p style='margin:0'><button type='button' class='btn primary' data-crrun>" + (runOpen ? "Hide the mining run" : S ? "Plan a mining run for the set" : "Plan a mining run for this") + "</button></p>" +
       (runOpen ? runHtml(R, n, aim) : "") +
-      "<div class='orereq'><strong>Ore request</strong> <button type='button' class='btn' data-crcopy>Copy</button><pre id='cr-req'>" + esc(reqText) + "</pre></div>" +
+      "<div class='orereq'><strong>Ore list to copy</strong> <button type='button' class='btn' data-crcopy>Copy</button><pre id='cr-req'>" + esc(reqText) + "</pre></div>" +
       "<details class='safetips'><summary>How quality works</summary><ul><li>Quality runs from 0 to 1,000 and shows when you scan a rock, in your inventory and in the fabricator.</li>" +
       "<li>Higher quality improves the stat of the slot it goes into. Set \"Aim for quality\" to plan for better gear.</li>" +
       "<li>Any or 1 means the fabricator takes any quality. A number means it rejects anything lower.</li><li>Some recipes give worse-than-normal stats when the quality is very low. Mixed qualities in one slot average out.</li>" +
@@ -3053,12 +3128,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   document.addEventListener("input", function (e) {
     var id = e.target.id;
-    if (id === "cr-q") list();
+    if (id === "cr-q") { LIM = 80; list(); }
     if ((id === "cr-n" || id === "cr-aim") && sel) { var keep = id; show(sel); var el = $(keep); if (el) { el.focus(); try { var v = el.value; el.value = ""; el.value = v; } catch (er) {} } }
   });
   document.addEventListener("change", function (e) {
     var id = e.target.id;
-    if (id === "cr-cat" || id === "cr-ob" || id === "cr-mine" || id === "cr-mis") { sel = null; list(); }
+    if (id === "cr-cat" || id === "cr-ob" || id === "cr-mine" || id === "cr-mis" || id === "cr-piece") { sel = null; LIM = 80; list(); }
     if (id === "cr-loc") { try { localStorage.setItem("vmb-loc", e.target.value); } catch (er) {} var hs = document.getElementById("here-loc"); if (hs && hs.value !== e.target.value) { hs.value = e.target.value; hs.dispatchEvent(new Event("change")); } if (sel) show(sel); var cl = $("cr-loc"); if (cl) cl.focus(); }
     if (id === "cr-own" && sel) { setHas(sel, e.target.checked); list(); }
     if (id === "cr-set" && sel) { setOn = e.target.checked; try { localStorage.setItem("vmb-crset", setOn ? "1" : "0"); } catch (er) {} show(sel); var cs = $("cr-set"); if (cs) cs.focus(); }
@@ -3071,6 +3146,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var b = e.target.closest("[data-bp]"); if (b && CR) { show(CR.bp[Number(b.dataset.bp)]); if (window.innerWidth < 760) $("cr-detail").scrollIntoView({ block: "start" }); return; }
     if (e.target.closest("[data-crrun]") && sel) { runOpen = !runOpen; show(sel); var rb = document.querySelector("[data-crrun]"); if (rb) rb.focus(); return; }
     var g = e.target.closest("[data-resgo]"); if (g) { go("resources"); if (window.pickRes) window.pickRes(g.dataset.resgo); return; }
+    var mo = e.target.closest("[data-crmore]"); if (mo && CR) { var first = LIM; LIM = mo.dataset.crmore === "all" ? 99999 : LIM + 120; list(); var nx = document.querySelectorAll("#cr-list button[data-bp]")[first]; if (nx) nx.focus(); return; }
     var fm = e.target.closest("[data-farm]"); if (fm && CR) { go("craft"); $("cr-mis").value = fm.dataset.farm; $("cr-q").value = ""; $("cr-cat").value = ""; sel = null; list(); window.scrollTo(0, 0); return; }
     var c = e.target.closest("[data-craftq]"); if (c) { go("craft"); $("cr-q").value = c.dataset.craftq; $("cr-cat").value = ""; sel = null; if (CR) list(); return; }
     if (e.target.closest("[data-crcopy]")) { var t = $("cr-req").textContent, btn = e.target.closest("[data-crcopy]");
@@ -3085,8 +3161,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
 (function () {
   var SD = null, loading = false, waiters = [], cur = null, goal = "balanced";
   var $ = function (id) { return document.getElementById(id); };
-  var TYPE = { WeaponGun: "Weapons", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive" };
-  var ORDER = ["WeaponGun", "Shield", "PowerPlant", "Cooler", "QuantumDrive"];
+  var TYPE = { WeaponGun: "Weapons", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive", JumpDrive: "Jump module" };
+  var ORDER = ["WeaponGun", "Shield", "PowerPlant", "Cooler", "QuantumDrive", "JumpDrive"];
   var own = { "Drake Cutlass Black": 1, "Drake Golem": 1, "RSI Ursa Medivac": 1 }, fit = {};
   try { var o = JSON.parse(localStorage.getItem("vmb-own") || "null"); if (o) own = o; fit = JSON.parse(localStorage.getItem("vmb-fit") || "{}") || {}; } catch (e) {}
   function saveOwn() { try { localStorage.setItem("vmb-own", JSON.stringify(own)); localStorage.setItem("vmb-fit", JSON.stringify(fit)); } catch (e) {} }
@@ -3104,9 +3180,13 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (c.t === "PowerPlant") return fmt(c.pw || 0) + " power";
     if (c.t === "Cooler") return fmt(c.cl || 0) + " cooling";
     if (c.t === "QuantumDrive") return fmt(c.sp || 0) + " km/s, " + (c.su || 0) + " s spool";
+    if (c.t === "JumpDrive") return jumpStat(c);
     if (c.t === "WeaponGun") return fmt(Math.round(c.dps || 0)) + " DPS, " + fmt(Math.round(c.al || 0)) + " per shot, " + fmt(Math.round(c.rg2 || 0)) + " m" + (c.dt ? ", " + c.dt.toLowerCase() : "");
     return "";
   }
+  // jump modules (tools/jump-modules.py): alignment and tuning rates, fuel use multiplier
+  function jumpStat(c) { return "Alignment " + (c.al || 0) + ", tuning " + (c.tu || 0) + (c.fe != null && c.fe !== 1 ? ", fuel use × " + c.fe : ""); }
+  window.jumpStat = jumpStat;
   function sigs(c) { return (c.em != null ? "EM " + fmt(c.em) : "") + (c.ir ? ", IR " + fmt(c.ir) : ""); }
   var GW = { A: 4, B: 3, C: 2, D: 1 };
   function score(c, g) {
@@ -3117,6 +3197,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (c.t === "Cooler") return (c.cl || 0) * 10 + (GW[c.g] || 0);
     if (c.t === "QuantumDrive") return g === "travel" ? (c.sp || 0) : g === "combat" ? -(c.su || 99) : (c.sp || 0) / 1000 - (c.su || 0) * 20 + (GW[c.g] || 0) * 50;
     if (c.t === "WeaponGun") return g === "combat" ? (c.dps || 0) : (c.dps || 0) + (c.al || 0) * 0.2;
+    if (c.t === "JumpDrive") return ((c.al || 0) + (c.tu || 0)) * 100 - (c.fe || 1) * 10 + (GW[c.g] || 0);
     return 0;
   }
   function crafted(name) { try { return (window.craftNames && window.craftNames[name]) || false; } catch (e) { return false; } }
@@ -3132,11 +3213,23 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!cur || hits.indexOf(cur) < 0) { if (hits.length) show(hits[0]); }
   }
   // one entry per hardpoint, Erkul style: weapons, then systems, then racks and mining
-  var SECT = [["Weapons", ["WeaponGun"]], ["Systems", ["Shield", "PowerPlant", "Cooler", "QuantumDrive"]], ["Missiles and tools", ["Missile", "WeaponMining"]]];
+  var SECT = [["Weapons", ["WeaponGun", "Mount"]], ["Systems", ["Shield", "PowerPlant", "Cooler", "QuantumDrive", "JumpDrive"]], ["Missiles and tools", ["Missile", "WeaponMining"]]];
   function slotsOf(s) {
-    return s.slots.map(function (sl, i) { return { i: i, t: sl[0], s: sl[1], stock: sl[2], label: sl[3], ed: sl[4], n: sl[5] || 0 }; })
-      .sort(function (a, b) { return ORDER.indexOf(a.t) - ORDER.indexOf(b.t) || b.s - a.s || a.i - b.i; });
+    var rank = function (t) { return t === "Mount" ? 0.5 : ORDER.indexOf(t); };
+    return s.slots.map(function (sl, i) { return { i: i, t: sl[0], s: sl[1], stock: sl[2], label: sl[3], ed: sl[4], n: sl[5] || 0, g: sl[6] }; })
+      .sort(function (a, b) { return rank(a.t) - rank(b.t) || b.s - a.s || a.i - b.i; });
   }
+  // swappable mounts (s.mt, from tools/ship-mounts.py): a VariPuck gimbal, a fixed mount, a dual mount or a turret.
+  // The pick is kept as f["t" + mount index]; guns in a changed mount as f["g" + mount index + "_" + port].
+  function mountKey(s, k, f) { var m = s.mt && s.mt[k]; if (!m) return null; return f["t" + k] || m[1]; }
+  function mountChanged(s, k, f) { var m = s.mt && s.mt[k]; return !!(m && f["t" + k] && f["t" + k] !== m[1] && SD.mounts && SD.mounts[f["t" + k]]); }
+  function mountGuns(s, k, f) { // [{key, s, c}] for a changed mount
+    var mk = f["t" + k], mo = SD.mounts && SD.mounts[mk]; if (!mo) return [];
+    return mo.g.map(function (sz, j) { var gk = f["g" + k + "_" + j]; return { key: "g" + k + "_" + j, s: sz, c: gk && SD.comps[gk] ? SD.comps[gk] : null, pick: gk }; });
+  }
+  function gunOpts(sz) { return Object.keys(SD.comps).filter(function (k) { var c = SD.comps[k]; return c.t === "WeaponGun" && c.dps != null && c.n.indexOf("PLACEHOLDER") < 0 && c.s <= sz && c.s >= sz - 1; }); }
+  function mountName(k) { var o = SD.mounts && SD.mounts[k]; if (!o) return k; var by = {}; o.g.forEach(function (z) { by[z] = (by[z] || 0) + 1; });
+    return o.n + " · " + Object.keys(by).map(function (z) { return by[z] + " × S" + z; }).join(" + "); }
   // old saves picked per "Type|size" group; turn them into per-slot picks
   function fitOf(s) {
     var f = fit[s.n] || {}, out = {}, moved = false;
@@ -3157,12 +3250,30 @@ document.getElementById("systems").addEventListener("click", function (e) {
       return c.s === sl.s;
     });
   }
-  function compAt(s, sl, f) { var k = f[sl.i]; return (k && SD.comps[k]) ? SD.comps[k] : SD.comps[sl.stock] || null; }
+  // missile racks: the choice is kept in the loadout as f["m" + slot index]
+  // "-" = you took the part out (only offered for jump modules, which a new quantum drive comes without)
+  var NONE = "-";
+  var SIGN = { IR: "Infrared (heat)", EM: "EM", CS: "Cross-section" };
+  // swappable missile racks: Behring MSD-XYZ = rack size X, Y missiles of size Z (MSD-212 = S2 rack, 1 x S2 missile).
+  // The pick is kept as f["r" + slot index]; any rack of the same rack size fits the hardpoint.
+  function rackInfo(n) { var m = /^MSD-(\d)(\d)(\d)\b/.exec(n || ""); return m ? { rs: +m[1], n: +m[2], ms: +m[3] } : null; }
+  var RACKS = null;
+  function racks() { if (RACKS) return RACKS; var seen = {}; SD.ships.forEach(function (s) { s.slots.forEach(function (x) { if (x[0] === "Missile") { var m = /^MSD-\d{3}/.exec(x[3] || ""); if (m) seen[m[0]] = 1; } }); }); RACKS = Object.keys(seen).sort(); return RACKS; }
+  function rackOpts(sl) { var st = rackInfo(sl.label); if (!st) return []; return racks().filter(function (r) { return rackInfo(r).rs === st.rs; }); }
+  function rackAt(sl, f) { var r = f["r" + sl.i], st = rackInfo(sl.label), ri = rackInfo(r); return r && st && ri && ri.rs === st.rs && r.indexOf(sl.label.slice(0, 7)) !== 0 ? r : null; }
+  function effMiss(sl, f) { var r = rackAt(sl, f); if (!r) return sl; var ri = rackInfo(r); return Object.assign({}, sl, { s: ri.ms, n: ri.n, label: r + " Missile Rack", stockRack: sl.label, rack: r }); }
+  function missAt(sl, f) { var k = f["m" + sl.i]; return (k && SD.miss && SD.miss[k] && SD.miss[k].s === effMiss(sl, f).s) ? SD.miss[k] : null; }
+  function missOpts(sl) { return Object.keys(SD.miss || {}).filter(function (k) { return SD.miss[k].s === sl.s; }).sort(function (a, b) { return SD.miss[b].dmg - SD.miss[a].dmg; }); }
+  function compAt(s, sl, f) { var k = f[sl.i]; if (k === NONE) return null; return (k && SD.comps[k]) ? SD.comps[k] : SD.comps[sl.stock] || null; }
   // totals for a loadout; f = picks ({} for stock)
   function totals(s, f) {
-    var t = { dps: 0, alpha: 0, hp: 0, rg: 0, pw: 0, cl: 0, qsp: 0, qsu: 0, em: 0, ir: 0 };
+    var t = { dps: 0, alpha: 0, hp: 0, rg: 0, pw: 0, cl: 0, qsp: 0, qsu: 0, em: 0, ir: 0, mn: 0, md: 0, jp: 0, jd: null };
     s.slots.forEach(function (raw, i) {
+      if (raw[0] === "Missile") { var ms = { i: i, s: raw[1], label: raw[3], n: raw[5] || 0 }, em = effMiss(ms, f), mm = missAt(ms, f); t.mn += em.n; if (mm) t.md += em.n * mm.dmg; return; }
+      if (raw[0] === "WeaponGun" && raw[6] != null && mountChanged(s, raw[6], f)) return;
+      if (raw[0] === "JumpDrive") t.jp = 1;
       if (!TYPE[raw[0]]) return; var c = compAt(s, { i: i, stock: raw[2] }, f); if (!c) return;
+      if (c.t === "JumpDrive") t.jd = c;
       if (c.t === "WeaponGun") { t.dps += c.dps || 0; t.alpha += c.al || 0; }
       if (c.t === "Shield") { t.hp += c.hp || 0; t.rg += c.rg || 0; }
       if (c.t === "PowerPlant") t.pw += c.pw || 0;
@@ -3170,6 +3281,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
       if (c.t === "QuantumDrive" && (c.sp || 0) > t.qsp) { t.qsp = c.sp || 0; t.qsu = c.su || 0; }
       t.em += c.em || 0; t.ir += c.ir || 0;
     });
+    (s.mt || []).forEach(function (m, k) { if (!mountChanged(s, k, f)) return;
+      mountGuns(s, k, f).forEach(function (gp) { if (!gp.c) return; t.dps += gp.c.dps || 0; t.alpha += gp.c.al || 0; t.em += gp.c.em || 0; t.ir += gp.c.ir || 0; }); });
     return t;
   }
   // fill every swappable slot with the top component for a goal
@@ -3212,34 +3325,110 @@ document.getElementById("systems").addEventListener("click", function (e) {
     else if (bi && bi[13]) src = " Starter blueprint";
     return "<span class='note'><button type='button' class='linkbtn' data-craftq='" + esc(c.n) + "'>Craftable</button>" + src + "</span>";
   }
-  function slotCard(s, sl, f) {
-    var stock = SD.comps[sl.stock], c = compAt(s, sl, f), changed = f[sl.i] && SD.comps[f[sl.i]] && f[sl.i] !== sl.stock;
+  window.partShops = function (c, open) {
+    var b = (c && c.buy) || []; if (!b.length) return "<span class='note'>Not sold in shops (loot, crafting or pledge)</span>";
+    var li = function (r) { return "<li>" + fmt(r[0]) + " aUEC · " + esc(r[1]) + "</li>"; }, n = open || 3;
+    return "<ul class='shoplist'>" + b.slice(0, n).map(li).join("") + "</ul>" +
+      (b.length > n ? "<details class='ovmore'><summary class='note'>" + (b.length - n) + " more shop" + (b.length - n === 1 ? "" : "s") + "</summary><ul class='shoplist'>" + b.slice(n).map(li).join("") + "</ul></details>" : "");
+  };
+  // the mount at a hardpoint: pick another VariPuck, a fixed or dual mount, or a turret; then the guns it holds
+  function mountCard(s, k, f, inner) {
+    var m = s.mt[k], cur = mountKey(s, k, f), ch = mountChanged(s, k, f), stockGun = m[1] && SD.mounts && SD.mounts[m[1]];
+    var opts = m[3].slice(); if (m[1] && opts.indexOf(m[1]) < 0 && stockGun) opts.unshift(m[1]);
+    var sel = "<label class='sr-only' for='sy-mt" + k + "'>" + esc(m[0]) + " mount</label><select id='sy-mt" + k + "' data-symount='" + k + "'>" +
+      (stockGun ? "" : "<option value=''>" + esc(m[2] ? m[2] + " (no guns) · stock" : "Empty · stock") + "</option>") +
+      opts.map(function (o) { return "<option value='" + esc(o) + "'" + (o === cur ? " selected" : "") + ">" + esc(mountName(o) + (o === m[1] ? " · stock" : "")) + "</option>"; }).join("") + "</select>";
+    var hangar = "<span class='note'>Fit mounts at the ship in your hangar: mobiGlas Vehicle Loadout can't attach them. Insurance doesn't cover it: the insured loadout never lists the mount, and after a claim the mount and the guns on it are gone. Keep spares in the hangar. Take the guns off before you remove a mount, or they can get stuck inside it.</span>";
+    var out = "<div class='loslot" + (ch ? " changed" : "") + "'><div class='lohead'><span class='lotype'>" + esc(m[0]) + " mount</span>" + (SD.mounts[cur] ? "<span class='pill'>S" + SD.mounts[cur].s + "</span>" : "") + "</div>" + sel + (ch || !stockGun ? hangar : "") +
+      (ch ? "<span class='note'>Holds " + esc(mountName(cur).split(" · ")[1]) + ". Pick the guns below.</span><button type='button' class='linkbtn' data-symountreset='" + k + "'>Back to stock (" + esc(m[2] || "empty") + ")</button>"
+        : !stockGun ? "<span class='note'>Nothing fitted from the factory. Fit a mount to add guns here.</span>" : "<span class='note'>Swap it for a fixed or dual mount if you want.</span>") + "</div>";
+    if (!ch) return out + (inner || "");
+    return out + mountGuns(s, k, f).map(function (gp, j) {
+      var op = gunOpts(gp.s).sort(function (a, b) { return score(SD.comps[b], goal) - score(SD.comps[a], goal); }), c = gp.c;
+      return "<div class='loslot" + (c ? " changed" : "") + "'><div class='lohead'><span class='lotype'>Weapons</span><span class='pill'>S" + gp.s + "</span></div>" +
+        "<label class='sr-only' for='sy-mg" + k + "_" + j + "'>Gun " + (j + 1) + " in the " + esc(m[0].toLowerCase()) + " mount</label><select id='sy-mg" + k + "_" + j + "' data-sygun='" + k + "_" + j + "'><option value=''>Empty</option>" +
+        op.map(function (o) { var x = SD.comps[o]; return "<option value='" + esc(o) + "'" + (c === x ? " selected" : "") + ">" + esc(x.n + (x.g ? " " + x.g : "") + (x.s !== gp.s ? " (S" + x.s + ")" : "")) + "</option>"; }).join("") + "</select>" +
+        (c ? "<span class='lostats'>" + esc(stat(c)) + "</span><span class='note'>" + esc([c.m, c.c].filter(Boolean).join(", ")) + (sigs(c) ? " · " + esc(sigs(c)) : "") + "</span>" + craftNote(c) +
+          "<details class='lobuy'><summary class='note'>" + (c.buy && c.buy.length ? "Buy from " + fmt(c.buy[0][0]) + " aUEC, " + c.buy.length + " shop" + (c.buy.length === 1 ? "" : "s") : "Not sold in shops") + "</summary>" + window.partShops(c, 99) + "</details>" : "") + "</div>";
+    }).join("");
+  }
+  function slotCard(s, sl, f, seen) {
+    if (sl.t === "Mount") return mountCard(s, sl.g, f);
+    if (sl.g != null && s.mt && s.mt[sl.g]) {
+      if (mountChanged(s, sl.g, f)) { if (seen[sl.g]) return ""; seen[sl.g] = 1; return mountCard(s, sl.g, f); }
+      if (!seen[sl.g]) { seen[sl.g] = 1; return mountCard(s, sl.g, f, slotCard(s, Object.assign({}, sl, { g: null }), f, seen)); }
+    }
+    var stock = SD.comps[sl.stock], c = compAt(s, sl, f), changed = (f[sl.i] && SD.comps[f[sl.i]] && f[sl.i] !== sl.stock) || (f[sl.i] === NONE && !!stock);
     var head = "<div class='lohead'><span class='lotype'>" + (TYPE[sl.t] || (sl.t === "Missile" ? "Missile rack" : "Mining laser")) + "</span><span class='pill'>S" + sl.s + "</span></div>";
+    if (sl.t === "Missile" && sl.n && SD.miss && (missOpts(sl).length || rackOpts(sl).length > 1)) {
+      var ro = rackOpts(sl), rk = rackAt(sl, f), st0 = rackInfo(sl.label);
+      var rsel = ro.length > 1 ? "<label class='sr-only' for='sy-rk" + sl.i + "'>Rack " + (sl.i + 1) + "</label><select id='sy-rk" + sl.i + "' data-syrack='" + sl.i + "'>" + ro.map(function (r) { var ri = rackInfo(r), isStock = sl.label.indexOf(r) === 0;
+          return "<option value='" + (isStock ? "" : r) + "'" + ((rk ? rk === r : isStock) ? " selected" : "") + ">" + r + " · " + ri.n + " × S" + ri.ms + (isStock ? " · stock" : "") + "</option>"; }).join("") + "</select>" : "";
+      head = "<div class='lohead'><span class='lotype'>Missile rack</span><span class='pill'>S" + (st0 ? st0.rs : sl.s) + "</span></div>";
+      sl = effMiss(sl, f);
+      var mc = missAt(sl, f), mo = missOpts(sl);
+      return "<div class='loslot" + (mc || rk ? " changed" : "") + "'>" + head + rsel + "<span class='note'>" + esc(sl.label || "Missile rack") + ", " + sl.n + " × S" + sl.s + " missiles</span>" +
+        (rk ? "<span class='note'>Swap racks at the ship in your hangar (not in mobiGlas). No shop prices for racks in the data; check the ship weapons terminals. <button type='button' class='linkbtn' data-syrackreset='" + sl.i + "'>Back to " + esc(sl.stockRack.replace(/ Missile Rack$/, "")) + "</button></span>" : "") +
+        "<label class='sr-only' for='sy-ms" + sl.i + "'>Missiles for rack " + (sl.i + 1) + "</label><select id='sy-ms" + sl.i + "' data-symis='" + sl.i + "'><option value=''>Stock missiles</option>" +
+        mo.map(function (k) { var o = SD.miss[k]; return "<option value='" + esc(k) + "'" + (mc === o ? " selected" : "") + ">" + esc(o.n.replace(/ Missile$/, "") + " · " + o.sig + " · " + fmt(o.dmg)) + "</option>"; }).join("") + "</select>" +
+        (mc ? "<span class='lostats'>" + sl.n + " × " + fmt(mc.dmg) + " = " + fmt(sl.n * mc.dmg) + " damage</span><span class='note'>" + esc(SIGN[mc.sig] || mc.sig) + " tracking · lock " + mc.lock + " s · " + fmt(Math.round(mc.spd)) + " m/s</span>" +
+          "<details class='lobuy'><summary class='note'>" + (mc.buy && mc.buy.length ? "Buy from " + fmt(mc.buy[0][0]) + " aUEC each, " + mc.buy.length + " shop" + (mc.buy.length === 1 ? "" : "s") : "Not sold in shops") + "</summary>" + window.partShops(mc, 99) + "</details>" +
+          "<button type='button' class='linkbtn' data-symisreset='" + sl.i + "'>Back to stock missiles</button>" : "") + "</div>";
+    }
     if (!TYPE[sl.t]) return "<div class='loslot fixed'>" + head + "<strong>" + esc(sl.label || (stock && stock.n) || "Empty") + "</strong>" + (sl.n ? "<span class='note'>" + sl.n + " missile" + (sl.n === 1 ? "" : "s") + "</span>" : "") + "</div>";
     var body;
     if (!sl.ed) body = "<strong>" + esc(stock ? stock.n : sl.label || "Unknown") + "</strong><span class='note'>Fixed on this ship</span>";
     else {
       var opts = optsFor(sl).sort(function (a, b) { return score(SD.comps[b], goal) - score(SD.comps[a], goal); });
       body = "<label class='sr-only' for='sy-sl" + sl.i + "'>" + (TYPE[sl.t]) + " slot " + (sl.i + 1) + "</label><select id='sy-sl" + sl.i + "' data-syslot='" + sl.i + "'>" +
-        (stock ? "" : "<option value=''>" + esc(sl.label || "Empty") + "</option>") +
+        (stock ? "" : "<option value=''>" + esc(sl.label || (sl.t === "JumpDrive" ? "None fitted" : "Empty")) + "</option>") +
+        (stock && sl.t === "JumpDrive" ? "<option value='" + NONE + "'" + (f[sl.i] === NONE ? " selected" : "") + ">None fitted</option>" : "") +
         opts.map(function (k) { var o = SD.comps[k]; return "<option value='" + esc(k) + "'" + (c === o ? " selected" : "") + ">" + esc(o.n + (o.g ? " " + o.g : "") + (o.t === "WeaponGun" && o.s !== sl.s ? " (S" + o.s + ")" : "") + (k === sl.stock ? " · stock" : "")) + "</option>"; }).join("") + "</select>";
     }
-    var line = c ? "<span class='lostats'>" + esc(stat(c)) + "</span><span class='note'>" + esc([c.m, c.c].filter(Boolean).join(", ")) + (sigs(c) ? " · " + esc(sigs(c)) : "") + "</span>" + craftNote(c) : "";
+    var jumpNote = "";
+    if (sl.t === "JumpDrive") jumpNote = c ? "<span class='note'>Sits on the quantum drive. Lets the ship use jump points between systems.</span>"
+      : "<p class='warn'>No jump module: the ship can quantum inside a system but cannot jump to another. Fit one in mobiGlas Vehicle Loadout.</p>";
+    if (sl.t === "QuantumDrive" && changed && s.slots.some(function (x) { return x[0] === "JumpDrive"; }))
+      jumpNote = "<p class='warn'>A new quantum drive comes with an empty jump module port. Move the jump module over from the old drive, or buy one, or the ship cannot use jump points.</p>";
+    var line = jumpNote + (c ? "<span class='lostats'>" + esc(stat(c)) + "</span><span class='note'>" + esc([c.m, c.c].filter(Boolean).join(", ")) + (sigs(c) ? " · " + esc(sigs(c)) : "") + "</span>" + craftNote(c) +
+      (sl.ed ? "<details class='lobuy'><summary class='note'>" + (c.buy && c.buy.length ? "Buy from " + fmt(c.buy[0][0]) + " aUEC, " + c.buy.length + " shop" + (c.buy.length === 1 ? "" : "s") : "Not sold in shops") + "</summary>" + window.partShops(c, 99) + "</details>" : "") : "");
     return "<div class='loslot" + (changed ? " changed" : "") + (sl.ed ? "" : " fixed") + "'>" + head + body + line +
       (changed ? "<button type='button' class='linkbtn' data-syreset='" + sl.i + "'>Back to stock (" + esc(stock ? stock.n : "empty") + ")</button>" : "") + "</div>";
   }
+  // one line per part you changed: how many, and every shop that sells it
+  function shopping(slots, f) {
+    var cnt = {}, total = 0; slots.forEach(function (sl) {
+      if (sl.t === "Missile") { var mm = missAt(sl, f), mk = f["m" + sl.i]; if (mm) cnt["m:" + mk] = (cnt["m:" + mk] || 0) + effMiss(sl, f).n; return; }
+      if (sl.g != null && mountChanged(cur, sl.g, f)) return;
+      var k = f[sl.i]; if (k && SD.comps[k] && k !== sl.stock) cnt[k] = (cnt[k] || 0) + 1; });
+    (cur.mt || []).forEach(function (m, mk) { if (!mountChanged(cur, mk, f)) return; cnt["t:" + f["t" + mk]] = (cnt["t:" + f["t" + mk]] || 0) + 1;
+      mountGuns(cur, mk, f).forEach(function (gp) { if (gp.pick && gp.c) cnt[gp.pick] = (cnt[gp.pick] || 0) + 1; }); });
+    var ks = Object.keys(cnt); if (!ks.length) return "";
+    var item = function (k) { return k.indexOf("m:") === 0 ? Object.assign({ t: "Missile" }, SD.miss[k.slice(2)]) : k.indexOf("t:") === 0 ? Object.assign({ t: "Mount" }, SD.mounts[k.slice(2)]) : SD.comps[k]; };
+    ks.forEach(function (k) { var c = item(k); if (c.buy && c.buy.length) total += c.buy[0][0] * cnt[k]; });
+    return "<h4 class='sub-h' style='margin:10px 0 4px'>Shopping list <span class='note'>about " + fmt(total) + " aUEC at the cheapest shops</span></h4>" + ks.map(function (k) { var c = item(k);
+      return "<div class='shopitem'><strong>" + cnt[k] + " × " + esc(c.n) + "</strong> <span class='note'>" + (TYPE[c.t] || c.t) + " S" + c.s + "</span>" + (c.t === "Mount" ? "<span class='note'>No shop prices for mounts in the data yet. Check the ship parts terminals. Fit it at the ship in the hangar, not in mobiGlas Vehicle Loadout.</span>" : window.partShops(c, 99)) + "</div>"; }).join("");
+  }
   function show(s) {
     cur = s; var f = fitOf(s), slots = slotsOf(s), now = totals(s, f), was = totals(s, {}), picks = [];
-    slots.forEach(function (sl) { if (f[sl.i] && SD.comps[f[sl.i]] && f[sl.i] !== sl.stock) picks.push(TYPE[sl.t] + " S" + sl.s + ": " + SD.comps[f[sl.i]].n + (SD.comps[sl.stock] ? " (was " + SD.comps[sl.stock].n + ")" : "")); });
+    slots.forEach(function (sl) { if (sl.t !== "Missile") return; var e = effMiss(sl, f), mm = SD.miss && missAt(sl, f);
+      if (e.rack) picks.push("Rack: " + e.rack + " (was " + sl.label.replace(/ Missile Rack$/, "") + ")");
+      if (mm) picks.push("Missiles S" + e.s + ": " + e.n + " × " + mm.n); });
+    slots.forEach(function (sl) { if (sl.g != null && mountChanged(s, sl.g, f)) return; if (f[sl.i] === NONE && SD.comps[sl.stock]) picks.push(TYPE[sl.t] + " S" + sl.s + ": none fitted (was " + SD.comps[sl.stock].n + ")");
+      if (f[sl.i] && SD.comps[f[sl.i]] && f[sl.i] !== sl.stock) picks.push(TYPE[sl.t] + " S" + sl.s + ": " + SD.comps[f[sl.i]].n + (SD.comps[sl.stock] ? " (was " + SD.comps[sl.stock].n + ")" : "")); });
+    (s.mt || []).forEach(function (m, k) { if (!mountChanged(s, k, f)) return; picks.push(m[0] + " mount: " + SD.mounts[f["t" + k]].n + " (was " + (m[2] || "empty") + ")");
+      mountGuns(s, k, f).forEach(function (gp) { if (gp.c) picks.push("  Weapons S" + gp.s + ": " + gp.c.n); }); });
     var bar = "<div class='lobar'>" +
       statCard("Gun DPS", fmt(Math.round(now.dps)) + delta(now.dps, was.dps), "Alpha " + fmt(Math.round(now.alpha)) + delta(now.alpha, was.alpha)) +
       statCard("Shield HP", fmt(Math.round(now.hp)) + delta(now.hp, was.hp), "Regen " + fmt(Math.round(now.rg)) + "/s" + delta(now.rg, was.rg)) +
       statCard("Power", fmt(now.pw) + delta(now.pw, was.pw), "Cooling " + fmt(now.cl) + delta(now.cl, was.cl)) +
-      statCard("Quantum", now.qsp ? fmt(Math.round(now.qsp / 1000)) + " Mm/s" + delta(now.qsp / 1000, was.qsp / 1000) : "-", now.qsp ? "Spool " + now.qsu + " s" + delta(now.qsu, was.qsu, true, 1) : "") +
-      statCard("Signature", "EM " + fmt(Math.round(now.em)) + delta(now.em, was.em, true), "IR " + fmt(Math.round(now.ir)) + delta(now.ir, was.ir, true)) + "</div>";
+      statCard("Quantum", now.qsp ? fmt(Math.round(now.qsp / 1000)) + " Mm/s" + delta(now.qsp / 1000, was.qsp / 1000) : "-", (now.qsp ? "Spool " + now.qsu + " s" + delta(now.qsu, was.qsu, true, 1) : "") + (now.jp ? "<br>" + (now.jd ? "Jump: " + esc(now.jd.n) : "<span class='bad'>No jump module</span>") : "")) +
+      statCard("Signature", "EM " + fmt(Math.round(now.em)) + delta(now.em, was.em, true), "IR " + fmt(Math.round(now.ir)) + delta(now.ir, was.ir, true)) +
+      (now.mn ? statCard("Missiles", now.mn + " in racks", now.md ? fmt(now.md) + " damage picked" : "Pick missiles per rack") : "") + "</div>";
     var grid = SECT.map(function (sec) {
       var mine = slots.filter(function (sl) { return sec[1].indexOf(sl.t) > -1; }); if (!mine.length) return "";
-      return "<h4 class='sub-h'>" + sec[0] + "</h4><div class='logrid'>" + mine.map(function (sl) { return slotCard(s, sl, f); }).join("") + "</div>";
+      var seen = {};
+      return "<h4 class='sub-h'>" + sec[0] + "</h4><div class='logrid'>" + mine.map(function (sl) { return slotCard(s, sl, f, seen); }).join("") + "</div>";
     }).join("");
     $("sy-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(s.n) + "</h3>" + (own[s.n] ? "<span class='pill'>Yours</span>" : "") + (s.buy ? "<span class='pill'>" + fmt(s.buy[0][0]) + " aUEC</span>" : "") + "</div>" +
       "<p class='res-note' style='margin:0'>" + esc([s.m, s.car, s.r].filter(Boolean).join(" · ")) + " · crew " + (s.crew || "-") + " · " + (s.cargo ? fmt(s.cargo) + " SCU cargo" : "no cargo") + (s.ins ? " · claim " + Math.round(s.ins) + " min" : "") + "</p>" +
@@ -3247,9 +3436,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<div class='crctl'><span class='label' style='margin:0'>Fill every slot with the best for</span><div class='seg' role='group' aria-label='Fill loadout'>" +
         [["stock", "Stock"], ["combat", "Combat"], ["balanced", "Balanced"], ["stealth", "Stealth"], ["travel", "Long trips"]].map(function (g2) { return "<button type='button' data-sygoal='" + g2[0] + "'>" + g2[1] + "</button>"; }).join("") + "</div></div>" +
       (grid || "<p class='none'>No components found for this ship.</p>") +
-      (picks.length ? "<div class='orereq'><strong>Your changes</strong> <button type='button' class='btn' data-sycopy>Copy</button><pre id='sy-req'>" + esc(s.n + "\n" + picks.join("\n")) + "</pre></div>" : "") +
+      (picks.length ? "<div class='orereq'><strong>Your changes</strong> <button type='button' class='btn' data-sycopy>Copy</button><pre id='sy-req'>" + esc(s.n + "\n" + picks.join("\n")) + "</pre>" + shopping(slots, f) + "</div>" : "") +
       shopsHtml(s) +
-      "<p class='src' style='margin:0'>Totals add up every gun, shield, power plant and cooler on the ship; green and red show the change from stock. Weapon slots also take guns one size smaller (gimballed). Stats come from the game files; component shop stock is not in this data, so check the terminal or uexcorp.space for where to buy parts.</p></div>";
+      "<p class='src' style='margin:0'>Totals add up every gun, shield, power plant and cooler on the ship; green and red show the change from stock. Weapon slots also take guns one size smaller (gimballed). Where the game lets you swap the mount, pick a VariPuck gimbal, a fixed or dual mount, or a turret first. Stats come from the game files. Part shops and prices come from UEX Corp terminal reports; check the terminal before you fly there.</p></div>";
     document.querySelectorAll("#sy-list button[data-sy]").forEach(function (x) { if (Number(x.dataset.sy) === s.i) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
   }
   window.syRefresh = function () { if (cur) show(cur); };
@@ -3280,11 +3469,37 @@ document.getElementById("systems").addEventListener("click", function (e) {
       if (!t.value || t.value === stockKey) delete f[i]; else f[i] = t.value;
       fit[cur.n] = f; saveOwn(); show(cur); var again = $("sy-sl" + i); if (again) again.focus(); return;
     }
+    if (t.hasAttribute && t.hasAttribute("data-symount") && cur) {
+      var mk = t.dataset.symount, ff = fitOf(cur), was = ff["t" + mk];
+      if (!t.value || t.value === cur.mt[mk][1]) delete ff["t" + mk]; else ff["t" + mk] = t.value;
+      if (ff["t" + mk] !== was) Object.keys(ff).forEach(function (x) { if (x.indexOf("g" + mk + "_") === 0) delete ff[x]; });
+      // keep the stock guns when the new mount takes the same size
+      if (ff["t" + mk]) cur.slots.forEach(function (sl, i) { if (sl[0] === "WeaponGun" && sl[6] === Number(mk)) { var j = cur.slots.slice(0, i).filter(function (x) { return x[0] === "WeaponGun" && x[6] === Number(mk); }).length, g = (ff[i] || sl[2]), sz = SD.mounts[ff["t" + mk]].g[j];
+        if (sz != null && SD.comps[g] && SD.comps[g].s <= sz && SD.comps[g].s >= sz - 1) ff["g" + mk + "_" + j] = g; } });
+      fit[cur.n] = ff; saveOwn(); show(cur); var ma2 = $("sy-mt" + mk); if (ma2) ma2.focus(); return;
+    }
+    if (t.hasAttribute && t.hasAttribute("data-sygun") && cur) {
+      var gk = t.dataset.sygun, gf = fitOf(cur); if (t.value) gf["g" + gk] = t.value; else delete gf["g" + gk];
+      fit[cur.n] = gf; saveOwn(); show(cur); var ga = $("sy-mg" + gk); if (ga) ga.focus(); return;
+    }
+    if (t.hasAttribute && t.hasAttribute("data-syrack") && cur) {
+      var ri = t.dataset.syrack, rf = fitOf(cur); if (t.value) rf["r" + ri] = t.value; else delete rf["r" + ri];
+      fit[cur.n] = rf; saveOwn(); show(cur); var ra = $("sy-rk" + ri); if (ra) ra.focus(); return;
+    }
+    if (t.hasAttribute && t.hasAttribute("data-symis") && cur) {
+      var mi = t.dataset.symis, mf = fitOf(cur); if (t.value) mf["m" + mi] = t.value; else delete mf["m" + mi];
+      fit[cur.n] = mf; saveOwn(); show(cur); var ma = $("sy-ms" + mi); if (ma) ma.focus(); return;
+    }
     if (t.hasAttribute && t.hasAttribute("data-syown") && SD) { var s = SD.ships[Number(t.dataset.syown)]; if (t.checked) own[s.n] = 1; else delete own[s.n]; saveOwn(); list(); var cb = document.querySelector("[data-syown='" + s.i + "']"); if (cb) cb.focus(); if (cur === s) show(s); }
   });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-sy]"); if (b && SD) { show(SD.ships[Number(b.dataset.sy)]); if (window.innerWidth < 760) $("sy-detail").scrollIntoView({ block: "start" }); return; }
-    var g = e.target.closest("[data-sygoal]"); if (g && cur) { var gl = g.dataset.sygoal; if (gl !== "stock") goal = gl; fit[cur.n] = preset(cur, gl); saveOwn(); show(cur); var gb = document.querySelector("[data-sygoal='" + gl + "']"); if (gb) gb.focus(); return; }
+    var mtr = e.target.closest("[data-symountreset]"); if (mtr && cur) { var tf = fitOf(cur), tk = mtr.dataset.symountreset; delete tf["t" + tk]; Object.keys(tf).forEach(function (x) { if (x.indexOf("g" + tk + "_") === 0) delete tf[x]; }); fit[cur.n] = tf; saveOwn(); show(cur); var mf2 = $("sy-mt" + tk); if (mf2) mf2.focus(); return; }
+    var rr = e.target.closest("[data-syrackreset]"); if (rr && cur) { var rrf = fitOf(cur); delete rrf["r" + rr.dataset.syrackreset]; fit[cur.n] = rrf; saveOwn(); show(cur); return; }
+    var mr = e.target.closest("[data-symisreset]"); if (mr && cur) { var rf = fitOf(cur); delete rf["m" + mr.dataset.symisreset]; fit[cur.n] = rf; saveOwn(); show(cur); return; }
+    var g = e.target.closest("[data-sygoal]"); if (g && cur) { var gl = g.dataset.sygoal, keep = fitOf(cur); if (gl !== "stock") goal = gl; fit[cur.n] = preset(cur, gl); Object.keys(keep).forEach(function (k) { if (k.charAt(0) === "m" || k.charAt(0) === "t" || (gl === "stock" ? false : k.charAt(0) === "g")) fit[cur.n][k] = keep[k]; });
+      if (gl !== "stock") (cur.mt || []).forEach(function (m, k) { if (!mountChanged(cur, k, fit[cur.n])) return; mountGuns(cur, k, fit[cur.n]).forEach(function (gp) { var b = gunOpts(gp.s).sort(function (x, y) { return score(SD.comps[y], gl) - score(SD.comps[x], gl); })[0]; if (b) fit[cur.n][gp.key] = b; }); });
+      if (gl === "stock") Object.keys(fit[cur.n]).forEach(function (k) { if (k.charAt(0) === "t") delete fit[cur.n][k]; }); saveOwn(); show(cur); var gb = document.querySelector("[data-sygoal='" + gl + "']"); if (gb) gb.focus(); return; }
     var r = e.target.closest("[data-syreset]"); if (r && cur) { var f = fitOf(cur); delete f[r.dataset.syreset]; fit[cur.n] = f; saveOwn(); show(cur); return; }
     if (e.target.closest("[data-sycopy]")) { var txt = $("sy-req").textContent, btn = e.target.closest("[data-sycopy]");
       var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
@@ -3326,7 +3541,33 @@ document.getElementById("systems").addEventListener("click", function (e) {
       return "<option value='" + esc(p.sys + "|" + p.id) + "'" + (cur && p.sys === cur.sys && p.id === cur.id ? " selected" : "") + ">" + esc(p.id) + "</option>"; }).join("") + "</optgroup>"; }).join("");
     $("ov-ref").innerHTML = cur ? refHtml(cur) : "";
     $("ov-req").textContent = get("vmb-orereq", "Open a blueprint under Craft and its ore request shows up here.");
+    drawRun();
   };
+  // the blueprint mining run planned under Craft, as a checklist you tick off in game
+  function drawRun() {
+    var box = $("ov-run"); if (!box) return;
+    var r = null; try { r = JSON.parse(get("vmb-run", "null")); } catch (e) {}
+    if (!r || !r.bp) { box.innerHTML = "<p class='none' style='margin:0 0 6px'>No mining run yet. Under Craft, open a blueprint and press Plan a mining run; it shows up here as a checklist.</p>"; return; }
+    var done = []; try { var dd = JSON.parse(get("vmb-run-done", "null")); if (dd && dd.t === r.t) done = dd.d; } catch (e) {}
+    box.innerHTML = "<p class='ovbig' style='margin:0'>Mining run for <strong>" + esc(r.bp) + (r.n > 1 ? " ×" + r.n : "") + "</strong></p>" +
+      (r.need.length ? "<p class='note' style='margin:2px 0'>Need: " + esc(r.need.join("; ")) + "</p>" : "") +
+      (r.bring ? "<p class='note' style='margin:2px 0'>Bring: " + esc(r.bring) + "</p>" : "") +
+      (r.steps.length ? "<ol class='glist runlist'>" + r.steps.map(function (t, i) { var on = done.indexOf(i) > -1;
+        return "<li" + (on ? " class='done'" : "") + "><label><input type='checkbox' data-rundone='" + i + "'" + (on ? " checked" : "") + "> " + esc(t) + "</label></li>"; }).join("") + "</ol>" : "<p class='none'>Nothing in this recipe is mined.</p>") +
+      (r.other && r.other.length ? "<p class='src' style='margin:0'>Get another way: " + esc(r.other.join("; ")) + "</p>" : "") +
+      "<p class='src' style='margin:2px 0 8px'>" + done.length + " of " + r.steps.length + " done · planned from " + esc(r.at) + " · <button type='button' class='linkbtn' data-go='craft'>Open in Craft</button></p>";
+  }
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t.dataset || t.dataset.rundone == null) return;
+    var r = null; try { r = JSON.parse(get("vmb-run", "null")); } catch (er) {} if (!r) return;
+    var done = []; try { var dd = JSON.parse(get("vmb-run-done", "null")); if (dd && dd.t === r.t) done = dd.d; } catch (er) {}
+    var i = Number(t.dataset.rundone); done = done.filter(function (x) { return x !== i; }); if (t.checked) done.push(i);
+    try { localStorage.setItem("vmb-run-done", JSON.stringify({ t: r.t, d: done })); } catch (er) {}
+    drawRun(); var again = document.querySelector("[data-rundone='" + i + "']"); if (again) again.focus();
+  });
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ovreqcopy]"); if (!b) return; var t = ($("ov-req") || {}).textContent || "";
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }, function () {}); });
+  window.addEventListener("storage", function (e) { if (e.key === "vmb-run" || e.key === "vmb-orereq" || e.key === "vmb-run-done") { drawRun(); var q = $("ov-req"); if (q) q.textContent = get("vmb-orereq", ""); } });
   function sigOf(name) { var t = window.sigTable ? window.sigTable() : []; var h = t.filter(function (x) { return x[1] === name || (x[1].indexOf("(") > -1 && x[1].indexOf(name) > x[1].indexOf("(")); })[0]; return h ? h[0] : 0; }
   function atPlace(t) { var out = [];
     RES.forEach(function (r) { if (!r.sys) return; Object.keys(r.sys).forEach(function (k) { var m = r.sys[k] && r.sys[k].mine; if (!m) return;
@@ -3336,26 +3577,63 @@ document.getElementById("systems").addEventListener("click", function (e) {
         var o = out.filter(function (x) { return x.place === place && x.sys === k; })[0]; if (!o) { o = { place: place, sys: k, ores: [] }; out.push(o); }
         if (!o.ores.some(function (x) { return x.r === r; })) o.ores.push({ r: r, p: pc }); }); }); });
     out.forEach(function (o) { o.ores.sort(function (a, b) { return b.p - a.p; }); }); return out; }
+  var ovBack = "";
   function search() {
     var el = $("ov-q"), out = $("ov-q-out"); if (!el || !out) return;
     var v = el.value.trim(), num = /^\d[\d\s,.]*$/.test(v) ? Number(v.replace(/[\s,.]/g, "")) : 0;
     var pn = document.getElementById("ping-n");
     if (pn) { pn.value = num || ""; pn.dispatchEvent(new Event("input", { bubbles: true })); }
     if (!v || num) { out.innerHTML = ""; return; }
-    var t = v.toLowerCase(), cur = nearNow(), html = "";
-    var ores = RES.filter(function (r) { return r.name.toLowerCase().indexOf(t) === 0; }).concat(RES.filter(function (r) { var i = r.name.toLowerCase().indexOf(t); return i > 0; })).slice(0, 3);
-    ores.forEach(function (r) { var sg = sigOf(r.name), here = cur && r.sys && r.sys[cur.sys];
-      html += "<div><p class='ovbig' style='margin:0'><strong>" + esc(r.name) + "</strong> <span class='note'>" + esc(r.kind) + (sg ? ", ping " + fmt(sg) + " per rock" : "") + "</span></p>" +
-        (sg ? "<div class='ovsig'><table><tr><th>Rocks</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<th>" + k + "</th>"; }).join("") + "</tr><tr><th>Ping</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<td>" + fmt(sg * k) + "</td>"; }).join("") + "</tr></table></div>" : "") +
-        "<p style='margin:2px 0 0'>" + esc(r.range || "") + " aUEC</p>" +
-        (r.sys ? Object.keys(r.sys).filter(function (k) { return r.sys[k] && r.sys[k].mine; }).sort(function (a, b) { return (b === (cur && cur.sys)) - (a === (cur && cur.sys)); }).slice(0, 2).map(function (k) { var x = r.sys[k];
-          return "<p style='margin:2px 0 0'><strong>" + SYSNAME[k] + ":</strong> " + esc(x.mine) + (x.sell && x.sell[0] ? ". Sells best at " + esc(x.sell[0][0]) : "") + ".</p>"; }).join("") : "") + "</div>"; });
-    if (t.length >= 3) atPlace(t).slice(0, 3).forEach(function (o) {
-      html += "<div><p class='ovbig' style='margin:0'><strong>" + esc(o.place) + "</strong> <span class='note'>" + SYSNAME[o.sys] + "</span></p><ul class='ovres'>" + o.ores.map(function (x) { var sg = sigOf(x.r.name);
-        return "<li><span>" + esc(x.r.name) + (x.p ? " " + x.p + "%" : "") + "</span><span class='note'>" + (sg ? "ping " + fmt(sg) : esc(x.r.kind)) + "</span></li>"; }).join("") + "</ul></div>"; });
-    out.innerHTML = html || "<p class='none' style='margin:0'>No ore or place matches. Try an ore name, a moon or belt, or the ping number.</p>";
+    // several at once, split on commas: "gold, quant, daymar". A comma inside a number ("38,000") stays put.
+    var parts = v.split(/(?<!\d),|,(?!\d)|;/).map(function (x) { return x.trim(); }).filter(Boolean), shown = [], side = parts.length > 1 ? [] : null;
+    var html = parts.map(function (x) { return lookUp(x, shown, side) || "<p class='none' style='margin:0'>No ore or place matches" + (parts.length > 1 ? " “" + esc(x) + "”" : "") + ". Try an ore name, a moon or belt, or the ping number.</p>"; }).join("");
+    if (side) html = sideBySide(side) + html;
+    if (ovBack) html = "<p style='margin:0 0 4px'><button type='button' class='linkbtn' data-ovback='1'>← Back to " + esc(ovBack) + "</button></p>" + html;
+    out.innerHTML = html;
   }
-  document.addEventListener("input", function (e) { if (e.target.id === "ov-q") search(); });
+  // several ores: one column each, so a line reads across all of them; the rest is folded away
+  function sideBySide(list) {
+    var sig = list.filter(function (x) { return x.sg; });
+    var table = sig.length ? "<div class='ovsig'><table><tr><th>Rocks</th>" + sig.map(function (x) { return "<th>" + esc(x.name) + "</th>"; }).join("") + "</tr>" +
+      [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<tr><th>" + k + "</th>" + sig.map(function (x) { return "<td>" + fmt(x.sg * k) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>" : "";
+    return table + list.map(function (x) { return "<details><summary><strong>" + esc(x.name) + "</strong> <span class='note'>price, where, loadout</span></summary>" + x.body + "</details>"; }).join("");
+  }
+  // the results for one search term; ores already shown for an earlier term are skipped
+  function lookUp(v, shown, side) {
+    // "quant 38k", "38000 quant", "gold 25k 40%": crack check. A bare number under 1000 means thousands of kg.
+    var cm = v.toLowerCase().replace(/\b(can|i|crack|it|kg)\b|\?/g, " "), cres = null, cmass = 0;
+    cm = cm.replace(/(\d+(?:[.,]\d+)?)\s*%/, function (a, n) { cres = Number(n.replace(",", ".")); return " "; });
+    cm = cm.replace(/(\d[\d.,]*)\s*(k|t|kg)?\b/, function (a, n, u) { var x = Number(n.replace(/,/g, "")); if (u === "k" || u === "t" || x < 1000) x *= 1000; cmass = Math.round(x); return " "; });
+    if (cmass && window.rockCrack) { var ch = window.rockCrack(cm, cmass, cres); if (ch) return ch; }
+    var t = oreQ(v), cur = nearNow(), html = "";
+    // a place name typed (Ita, Daymar) shows the place first; "ita" shouldn't drag Titanium in front of it
+    var pls = t.length >= 3 && !ovBack ? atPlace(t) : [], plFirst = pls.some(function (o) { return o.place.toLowerCase().indexOf(t) === 0; });
+    var ores = ovBack ? RES.filter(function (r) { return r.name.toLowerCase() === t; })
+      : RES.filter(function (r) { return r.name.toLowerCase().indexOf(t) === 0; }).concat(plFirst ? [] : RES.filter(function (r) { var i = r.name.toLowerCase().indexOf(t); return i > 0; })).slice(0, 3);
+    var placeHtml = "";
+    pls.slice(0, 3).forEach(function (o) {
+      placeHtml += "<div><p class='ovbig' style='margin:0'><strong>" + esc(o.place) + "</strong> <span class='note'>" + SYSNAME[o.sys] + " · click an ore for its pings</span></p><ul class='ovres'>" + o.ores.map(function (x) { var sg = sigOf(x.r.name);
+        return "<li><span><button type='button' class='linkbtn' data-ovore='" + esc(x.r.name) + "' title='Show all pings for " + esc(x.r.name) + "'>" + esc(x.r.name) + "</button>" + (x.p ? " " + x.p + "%" : "") + "</span><span class='note'>" + (sg ? "ping " + fmt(sg) : esc(x.r.kind)) + "</span></li>"; }).join("") + "</ul></div>"; });
+    if (plFirst) html += placeHtml;
+    ores.forEach(function (r) { if (shown.indexOf(r) > -1) return; shown.push(r); var sg = sigOf(r.name), here = cur && r.sys && r.sys[cur.sys];
+      var head = "<div><p class='ovbig' style='margin:0'><strong>" + esc(r.name) + "</strong> <span class='note'>" + esc(r.kind) + (sg ? ", ping " + fmt(sg) + " per rock" : "") + "</span></p>" +
+        (sg ? "<div class='ovsig'><table><tr><th>Rocks</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<th>" + k + "</th>"; }).join("") + "</tr><tr><th>Ping</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<td>" + fmt(sg * k) + "</td>"; }).join("") + "</tr></table></div>" : "");
+      var body = "<p style='margin:2px 0 0'>" + esc(r.range || "") + " aUEC</p>" +
+        (r.sys ? Object.keys(r.sys).filter(function (k) { return r.sys[k] && r.sys[k].mine; }).sort(function (a, b) { return (b === (cur && cur.sys)) - (a === (cur && cur.sys)); }).slice(0, 2).map(function (k) { var x = r.sys[k];
+          return "<p style='margin:2px 0 0'><strong>" + SYSNAME[k] + ":</strong> " + esc(x.mine) + (x.sell && x.sell[0] ? ". Sells best at " + esc(x.sell[0][0]) : "") + ".</p>"; }).join("") : "") +
+        (r.kind === "Ship ore" && window.mineLoadout ? window.mineLoadout(r.name) : "");
+      if (side) side.push({ name: r.name, sg: sg, body: body }); else html += head + body + "</div>"; });
+    if (!plFirst) html += placeHtml;
+    // an ore already listed under an earlier term is a match, not a miss
+    return html || (ores.length ? "<div hidden></div>" : "");
+  }
+  document.addEventListener("input", function (e) { if (e.target.id === "ov-q") { ovBack = ""; search(); } });
+  // click an ore under a place to see all its pings, with a way back to the place
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-ovore],[data-ovback]"), q = $("ov-q"); if (!b || !q) return;
+    if (b.dataset.ovback) { q.value = ovBack; ovBack = ""; } else { ovBack = q.value.trim(); q.value = b.dataset.ovore; }
+    search(); q.focus();
+  });
   document.addEventListener("change", function (e) { if (e.target.id !== "ov-near") return; try { localStorage.setItem("vmb-ovnear", e.target.value); } catch (er) {} window.drawOverlay(); var s = $("ov-near"); if (s) s.focus(); });
   // a blueprint opened in another MyVers window updates the overlay straight away
   window.addEventListener("storage", function (e) { if (curTab() === "overlay" && (e.key === "vmb-orereq" || e.key === "vmb-ovnear")) window.drawOverlay(); });
@@ -3365,9 +3643,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
 // One tight line per hit; the picked hit shows its details below the list; a mission opens in place of the details.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var SD = null, PICK = "", MIS = "", TY = { WeaponGun: "Weapon", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive" };
+  var GD = null, gdLoading = false, SD = null, PICK = "", MIS = "", TY = { WeaponGun: "Weapon", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive", JumpDrive: "Jump module" };
   // where players found the part itself as loot (not in the game data; add what you find)
-  var LOOT = { "FR-66": "Vanduul smugglers mission: the last warehouse has lots of ship parts (player report, Dec 2026)" };
+  var LOOT = { "FR-66": ["Vanduul Tech Smugglers mission: Cargo Deck C at the end has lots of ship parts (player report, Dec 2026)", "smuggler"] };
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function notes() { try { return JSON.parse(get("vmb-partnotes", "{}")) || {}; } catch (e) { return {}; } }
   function norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -3377,6 +3655,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (c.t === "PowerPlant") return fmt(c.pw || 0) + " power";
     if (c.t === "Cooler") return fmt(c.cl || 0) + " cooling";
     if (c.t === "QuantumDrive") return fmt(c.sp || 0) + " km/s, " + (c.su || 0) + " s spool";
+    if (c.t === "JumpDrive") return window.jumpStat ? window.jumpStat(c) : "";
     if (c.t === "WeaponGun") return fmt(Math.round(c.dps || 0)) + " DPS, " + fmt(Math.round(c.rg2 || 0)) + " m" + (c.dt ? ", " + c.dt.toLowerCase() : "");
     return "";
   }
@@ -3397,7 +3676,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       return "<button type='button' data-ovmis='" + esc(x[0]) + "' title='How to get this mission'>" + esc(x[0]) + " <b>" + pct(x) + "</b></button>"; }).join("") + "</div>";
   }
   // ---- will it fit, and is it worth it: compare with what each of your ships has fitted now
-  var UNIT = { Shield: "shield HP", PowerPlant: "power", Cooler: "cooling", QuantumDrive: "quantum speed", WeaponGun: "DPS" };
+  var UNIT = { Shield: "shield HP", PowerPlant: "power", Cooler: "cooling", QuantumDrive: "quantum speed", WeaponGun: "DPS", JumpDrive: "jump rating" };
   function val(c) {
     if (!c) return 0;
     if (c.t === "Shield") return (c.hp || 0) + (c.rg || 0) * 5;   // HP plus regen, regen weighted for fights
@@ -3405,6 +3684,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (c.t === "Cooler") return c.cl || 0;
     if (c.t === "QuantumDrive") return c.sp || 0;
     if (c.t === "WeaponGun") return c.dps || 0;
+    if (c.t === "JumpDrive") return (c.al || 0) + (c.tu || 0);
     return 0;
   }
   function pc(a, b) { var d = b ? Math.round((a / b - 1) * 100) : 100; return (d >= 0 ? "+" : "") + d + "%"; }
@@ -3428,7 +3708,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     ships.forEach(function (s) {
       var f = fits(c, s); if (!f.length) return;
       var fitted = (window.syFitted && window.syFitted(s)) || {}, slots = [], worse = 0, same = 0, best = null;
-      f.forEach(function (sl) { var i = s.slots.indexOf(sl), nk = fitted[i] && SD.comps[fitted[i]] ? fitted[i] : sl[2], now = SD.comps[nk];
+      f.forEach(function (sl) { var i = s.slots.indexOf(sl), nk = fitted[i] && SD.comps[fitted[i]] ? fitted[i] : sl[2], now = fitted[i] === "-" ? null : SD.comps[nk];
         if (now && now.n === c.n) { same++; return; }
         if (val(c) > val(now)) { slots.push(i); if (!best || val(now) < val(best)) best = now; } else worse++; });
       var nm = esc(s.n.replace(/^(Anvil|Aegis|Drake|RSI|MISC|Origin|Crusader|Argo|Consolidated Outland|Greycat|Tumbril|Esperia|Gatac|Mirai|Kruger|Banu|Aopoa) /, ""));
@@ -3453,12 +3733,45 @@ document.getElementById("systems").addEventListener("click", function (e) {
       var hay = norm(c.n) + "|" + norm(c.m) + "|" + norm(TY[c.t] || c.t) + "|s" + c.s + "|" + norm(c.c);
       if (toks.every(function (t) { return hay.indexOf(t) > -1; })) { seen[c.n] = 1; out.push({ key: "c:" + c.n, k: k, c: c, b: window.craftInfo ? window.craftInfo(c.n) : null }); } });
     out.sort(function (a, b) { return (norm(a.c.n).indexOf(toks[0]) === 0 ? 0 : 1) - (norm(b.c.n).indexOf(toks[0]) === 0 ? 0 : 1) || (ship ? (fits(b.c, ship).length ? 1 : 0) - (fits(a.c, ship).length ? 1 : 0) : 0) || a.c.n.localeCompare(b.c.n); });
+    // weapon mounts and turrets (VariPucks, ball and nose turrets)
+    Object.keys(SD.mounts || {}).forEach(function (k) { var mo = SD.mounts[k];
+      if (/placeholder/i.test(mo.n) || seen[mo.n]) return;
+      var hay = norm(mo.n) + "|" + norm(k) + "|mount|turret|gimbal|s" + mo.s;
+      if (toks.every(function (t) { return hay.indexOf(t) > -1; })) { seen[mo.n] = 1; out.push({ key: "m:" + k, mk: k, mo: mo }); } });
+    if (GD) { var gh = []; Object.keys(GD.goods).forEach(function (n) { var hay = norm(n) + "|commodity|trade";
+      if (toks.every(function (t) { return hay.indexOf(t) > -1; })) gh.push({ key: "g:" + n, g: n, rows: GD.goods[n] }); });
+      gh.sort(function (a, b) { return (norm(a.g).indexOf(toks[0]) === 0 ? 0 : 1) - (norm(b.g).indexOf(toks[0]) === 0 ? 0 : 1) || a.g.length - b.g.length; });
+      out = gh.filter(function (h) { return norm(h.g).indexOf(toks[0]) === 0; }).concat(out, gh.filter(function (h) { return norm(h.g).indexOf(toks[0]) !== 0; })); }
+    // mined ores go on top: "raw silicon" is not sold in shops, so it is in neither list above
+    out = RES.filter(function (r) { var n = norm(r.name), hay = n + "|raw|ore|mining";
+      return toks.some(function (t) { return t.length > 1 && n.indexOf(t) === 0; }) && toks.every(function (t) { return hay.indexOf(t) > -1; }); })
+      .map(function (r) { return { key: "o:" + r.name, o: r }; }).concat(out);
     ((window.craftList && window.craftList()) || []).forEach(function (b) {
       if (seen[b[0]]) return; var hay = norm(b[0]) + "|" + norm(b[1]) + "|" + norm(b[2]);
       if (toks.every(function (t) { return hay.indexOf(t) > -1; })) { seen[b[0]] = 1; out.push({ key: "b:" + b.i, b: b }); } });
     return out;
   }
+  function boxes(r) { var b = r[3] ? r[3].split(",") : []; return b.length ? (b.length > 1 ? b[0] + "–" + b[b.length - 1] : b[0]) + " SCU boxes" : "box sizes unknown"; }
+  function goodRows(h) { var want = get("vmb-gbox", ""); return h.rows.filter(function (r) { return !want || (r[3] || "").split(",").indexOf(want) > -1; }); }
+  function goodDetail(h) {
+    var want = get("vmb-gbox", ""), rows = goodRows(h), li = function (r) { return "<li><strong>" + fmt(r[0]) + "</strong>/SCU · " + esc(r[1]) + " <span class='note'>· " + fmt(r[2]) + " SCU in stock · " + boxes(r) + " · " + r[4].slice(5) + "</span></li>"; };
+    return "<div class='ovdet'><p><strong>" + esc(h.g) + "</strong> <span class='note'>commodity, sold at " + h.rows.length + " terminal" + (h.rows.length === 1 ? "" : "s") + "</span></p>" +
+      "<p style='margin:2px 0'><label class='note' for='ov-gbox'>I need boxes of</label> <select id='ov-gbox'>" + [["", "any size"], ["1", "1 SCU"], ["2", "2 SCU"], ["4", "4 SCU"], ["8", "8 SCU"]].map(function (o) { return "<option value='" + o[0] + "'" + (o[0] === want ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></p>" +
+      (rows.length ? "<ul class='shoplist'>" + rows.slice(0, 6).map(li).join("") + "</ul>" + (rows.length > 6 ? "<details class='ovmore'><summary class='note'>" + (rows.length - 6) + " more</summary><ul class='shoplist'>" + rows.slice(6).map(li).join("") + "</ul></details>" : "")
+        : "<p class='none'>No terminal sells " + esc(h.g) + " in " + want + " SCU boxes.</p>") +
+      "<p class='src' style='margin:4px 0 0'>Prices, stock and box sizes reported to UEX Corp by players (" + esc(GD.date) + "). A delivery takes the whole box, so buy the box size the contract needs.</p></div>";
+  }
+  function oreDetail(h) {
+    var r = h.o, out = "<div class='ovdet'><p><strong>" + esc(r.name) + "</strong> <span class='note'>" + esc(r.kind) + " · " + esc(r.range) + " aUEC</span></p><p class='note'>" + esc(r.note) + "</p>";
+    Object.keys(r.sys || {}).forEach(function (k) { var x = r.sys[k]; if (!x.mine && !x.sell.length) return;
+      out += row(SYSNAME[k], (x.mine ? "Mine: " + esc(x.mine) + ". " : "") + (x.sell[0] ? "Sell: " + esc(x.sell[0][0]) + " (" + fmt(x.sell[0][1]) + ")." : "")); });
+    return out + noteRow(r.name) + "</div>";
+  }
   function hitLine(h, ship) {
+    if (h.o) return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(h.o.name) + "</strong> <span class='note'>" + esc(h.o.kind) + "</span></span><span class='b'>mine</span></button></li>";
+    if (h.g) { var gr = goodRows(h); return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(h.g) + "</strong> <span class='note'>Commodity</span></span><span class='b'>" + (gr.length ? short(gr[0][0]) + "/SCU" : "none") + "</span></button></li>"; }
+    if (h.mo) { var mt = []; if (ship) mt.push(mountFits(h.mk, ship) ? "<span class='good'>✓ fits</span>" : "<span class='bad'>✗</span>"); if (h.mo.buy && h.mo.buy.length) mt.push(short(h.mo.buy[0][0]));
+      return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(h.mo.n) + "</strong> <span class='note'>Mount S" + h.mo.s + " · " + esc(gunsTxt(h.mo)) + "</span></span><span class='b'>" + mt.join(" · ") + "</span></button></li>"; }
     var c = h.c, b = h.b, sub, tag = [];
     if (c) {
       sub = (TY[c.t] || c.t) + " S" + c.s + (c.g ? " " + c.g : "");
@@ -3468,15 +3781,29 @@ document.getElementById("systems").addEventListener("click", function (e) {
     } else { sub = b[1] + (b[3] ? " S" + b[3] : ""); tag.push("craft"); }
     return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(c ? c.n : b[0]) + "</strong> <span class='note'>" + esc(sub) + "</span></span><span class='b'>" + tag.join(" · ") + "</span></button></li>";
   }
+  function gunsTxt(mo) { var by = {}; mo.g.forEach(function (z) { by[z] = (by[z] || 0) + 1; }); return Object.keys(by).map(function (z) { return by[z] + " × S" + z; }).join(" + ") + " guns"; }
+  function mountFits(k, s) { return (s.mt || []).some(function (m) { return m[1] === k || (m[3] || []).indexOf(k) > -1; }) || ((SD.mounts[k] || {}).stock || []).indexOf(s.n) > -1; }
+  function mountDetail(h, ship) {
+    var mo = h.mo, o = own(), ships = SD.ships.filter(function (s) { return mountFits(h.mk, s); }), nm = function (s) { return s.n.replace(/^Anvil /, ""); };
+    var mine = ships.filter(function (s) { return o[s.n]; }), stock = ships.filter(function (s) { return (s.mt || []).some(function (m) { return m[1] === h.mk; }) || (mo.stock || []).indexOf(s.n) > -1; });
+    var out = "<div class='ovdet'>" + row("Is", "Weapon mount, size " + mo.s + ", holds " + esc(gunsTxt(mo)) + " (guns one size smaller fit too)");
+    out += row("Fits", ships.length ? (mine.length ? "<span class='good'>Your " + esc(mine.map(nm).join(", ")) + "</span> · " : "") + esc(ships.map(nm).join(", ")) : "<span class='note'>No ship in the data lists it.</span>");
+    if (stock.length) out += row("Stock on", esc(stock.map(nm).join(", ")));
+    out += row("Buy", mo.buy && mo.buy.length ? "<ul class='shoplist'>" + mo.buy.map(function (x) { return "<li><strong>" + fmt(x[0]) + "</strong> · " + esc(x[1]) + "</li>"; }).join("") + "</ul><span class='note'>Shop reports from UEX via the wiki; check the terminal.</span>" : "<span class='note'>No shop known. Try CenterMass (Area 18, New Babbage) or Cousin Crow's (Orison).</span>");
+    out += row("Fit", "<span class='note'>At the ship in your hangar; mobiGlas Vehicle Loadout can't attach mounts. Insurance doesn't list it, so after a claim the mount and its guns are gone. Take the guns off before you remove it.</span>");
+    return out + noteRow(mo.n) + "</div>";
+  }
   function detail(h, ship) {
+    if (h.o) return oreDetail(h);
+    if (h.g) return goodDetail(h);
+    if (h.mo) return mountDetail(h, ship);
     var c = h.c, b = h.b, out = "<div class='ovdet'>";
     if (c) {
       var st = stat(c);
       out += row("Stats", (st || "-") + (c.em != null ? " <span class='note'>· EM " + fmt(c.em) + (c.ir ? ", IR " + fmt(c.ir) : "") + "</span>" : "") + " <span class='note'>· " + esc([c.c, c.m].filter(Boolean).join(", ")) + "</span>");
       out += verdicts(h, ship);
-      if (c.buy && c.buy.length) out += row("Buy", fmt(c.buy[0][0]) + " aUEC at " + esc(c.buy[0][1]) + (c.buy.length > 1 ? " <details class='ovmore'><summary class='note'>+" + (c.buy.length - 1) + " shops</summary><ul>" + c.buy.slice(1).map(function (r) { return "<li>" + fmt(r[0]) + " · " + esc(r[1]) + "</li>"; }).join("") + "</ul></details>" : ""));
-      else out += row("Buy", "<span class='note'>Not sold in shops</span>");
-      if (LOOT[c.n]) out += row("Loot", esc(LOOT[c.n]));
+      out += row("Buy", window.partShops ? window.partShops(c, 3) : "");
+      if (LOOT[c.n]) out += row("Loot", esc(LOOT[c.n][0]) + (LOOT[c.n][1] ? " <button type='button' class='linkbtn' data-ovguide='" + LOOT[c.n][1] + "'>Open guide</button>" : ""));
     } else out += row("Is", esc(b[1] + (b[3] ? ", size " + b[3] : "") + (b[4] ? ", grade " + b[4] : "")));
     if (b) out += row("Craft", (mats(b) ? "needs " + esc(mats(b)) + " · " : "") + "<button type='button' class='linkbtn' data-craftbp='" + b.i + "'>open in Craft</button>") + chips(b);
     else if (c) out += row("Craft", "<span class='note'>No blueprint</span>");
@@ -3497,28 +3824,37 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var MAX = 8;
   function find() {
     var out = $("ov-fout"), q = $("ov-fq"); if (!out || !q || !SD) return;
-    var toks = q.value.toLowerCase().split(/\s+/).map(norm).filter(Boolean);
-    if (!toks.length) { out.innerHTML = ""; PICK = ""; MIS = ""; return; }
-    var ship = SD.byName[get("vmb-ovship", "")] || null, hs = hits(toks, ship);
+    // several items at once, split on commas: "FR66, iron"
+    var terms = q.value.split(/[,;]/).map(function (x) { return x.toLowerCase().replace(/silicone/g, "silicon").split(/\s+/).map(norm).filter(Boolean); }).filter(function (x) { return x.length; });
+    var raw = q.value.split(/[,;]/).map(function (x) { return x.trim(); }).filter(function (x) { return norm(x); });
+    if (!terms.length) { out.innerHTML = ""; PICK = ""; MIS = ""; return; }
+    // each item gets its share of the list, so the first one can't crowd out the rest
+    var ship = SD.byName[get("vmb-ovship", "")] || null, per = Math.max(3, Math.floor(MAX / terms.length)), hs = [], seen = {}, missed = [], more = 0;
+    terms.forEach(function (toks, i) { var all = hits(toks, ship); if (!all.length) missed.push(raw[i]); more += Math.max(0, all.length - per);
+      all.slice(0, per).forEach(function (h) { if (!seen[h.key]) { seen[h.key] = 1; hs.push(h); } }); });
     if (!hs.length) { out.innerHTML = "<p class='none' style='margin:4px 0 0'>Nothing matches. Try part of the name, like FR66 or Palisade.</p>"; return; }
     var cur = hs.filter(function (h) { return h.key === PICK; })[0]; if (!cur) { cur = hs[0]; PICK = cur.key; MIS = ""; }
-    out.innerHTML = "<ul class='ovhits'>" + hs.slice(0, MAX).map(function (h) { return hitLine(h, ship); }).join("") + "</ul>" +
-      (hs.length > MAX ? "<p class='note' style='margin:0'>+" + (hs.length - MAX) + " more, type more of the name</p>" : "") +
-      (MIS ? misHtml(MIS, cur.c ? cur.c.n : cur.b[0]) : detail(cur, ship));
+    out.innerHTML = "<ul class='ovhits'>" + hs.map(function (h) { return hitLine(h, ship); }).join("") + "</ul>" +
+      (more ? "<p class='note' style='margin:0'>+" + more + " more, type more of the name</p>" : "") +
+      (missed.length ? "<p class='none' style='margin:0'>Nothing matches “" + esc(missed.join("”, “")) + "”.</p>" : "") +
+      (MIS && !cur.g && !cur.mo && !cur.o ? misHtml(MIS, cur.c ? cur.c.n : cur.b[0]) : detail(cur, ship));
   }
   function ensure() {
     if (!$("ov-find")) return;
     if (window.loadCraft) window.loadCraft();
     if (!SD && window.loadShips) window.loadShips(function (d) { SD = d; var b = $("ov-fship-box"); if (b) b.innerHTML = shipSel(); find(); });
+    if (!GD && !gdLoading) { gdLoading = true; fetch("goods.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { GD = d; find(); }).catch(function () { gdLoading = false; }); }
   }
   window.ovFindRefresh = find;
   var od = window.drawOverlay; window.drawOverlay = function () { if (od) od(); ensure(); };
   document.addEventListener("focusin", function (e) { if (e.target.id === "ov-fq") ensure(); });
   document.addEventListener("input", function (e) { if (e.target.id === "ov-fq") { PICK = ""; MIS = ""; find(); } });
+  document.addEventListener("change", function (e) { if (e.target.id === "ov-gbox") { try { localStorage.setItem("vmb-gbox", e.target.value); } catch (er) {} find(); var gb = $("ov-gbox"); if (gb) gb.focus(); return; } });
   document.addEventListener("change", function (e) { if (e.target.id !== "ov-fship") return; try { localStorage.setItem("vmb-ovship", e.target.value); } catch (er) {} find(); });
   document.addEventListener("click", function (e) {
     var o = $("ov-fout"); if (!o || !e.target.closest || !o.contains(e.target)) return;
     var p = e.target.closest("[data-fpick]"); if (p) { PICK = p.dataset.fpick; MIS = ""; find(); var n = o.querySelector("[data-fpick][aria-current]"); if (n) n.focus(); return; }
+    var og = e.target.closest("[data-ovguide]"); if (og) { try { localStorage.setItem("vmb-guide", og.dataset.ovguide); } catch (x) {} if (window.drawGuide) window.drawGuide(); var gb = $("ov-guide"); if (gb) { gb.scrollIntoView({ block: "start" }); var gs = $("ov-gsel"); if (gs) gs.focus(); } return; }
     var m = e.target.closest("[data-ovmis]"); if (m) { MIS = m.dataset.ovmis; find(); var bk = o.querySelector("[data-ovback]"); if (bk) bk.focus(); return; }
     if (e.target.closest("[data-ovback]")) { MIS = ""; find(); return; }
     var ins = e.target.closest("[data-finst]");
@@ -3563,6 +3899,58 @@ document.getElementById("systems").addEventListener("click", function (e) {
         ["Fire", "Get your mining ship ready nearby. In the laser control room, check power, reboot, lenses, refractors and catalysts, then fire the laser. If the screen shows a refractor wrong but the codes are right, it should still fire."],
         ["Mine the rock", "The beam opens the target rock. Fly out and mine it with your ship."]
       ] },
+    smuggler: { name: "Vanduul Tech Smugglers (QV station, Nyx)", src: "Put together from a 4.4 PTU video walkthrough and player reports on Spectrum (4.10). Details change between patches; trust the objective markers.",
+      bring: ["The contract: Vanduul Tech Smugglers, under Investigation in Contract Manager. It shows up after Intersect security missions (terrorist neutralization and experienced combat pilot), at about Applicant or Junior Contractor with Intersect.",
+        "Heavy or medium armour, a medium or large backpack, plenty of medpens and med gel.",
+        "Your own weapons. The Pulverizer and its ammo are sold at Levski.",
+        "A ship with medical beds, the bigger the better. A Cutlass Red or Terrapin Medic works; bring spare med gel.",
+        "A combat ship, or friends, for the Vanduul fighters at the station and at the three derelicts.",
+        "Cargo space for the Cargo Deck C loot: ship components, weapons and armour."],
+      steps: [
+        ["Arrive, beat the fighters", "Vanduul fighters wait at the QV station. In a small or weak ship, fly under the big station structure and park in the hiding spot there; the fighters usually crash into the station while chasing you."],
+        ["Get in", "When Intersect says the fighters are down, request a hangar. If the hangar does not answer or your ship is too big, land on the outside pad and walk in. The mission moves on once you reach the atrium."],
+        ["Lift the lockdown", "Take the elevator up to the atrium (a Vanduul boarding ship sticks out of the floor). Go up the stairs on the right, right again at the top, through the maintenance tunnel to two rooms at a dead end. In the back left room, flip the small switch on the wall until it is green."],
+        ["Clear the security room", "Back down the stairs, the door on your right is now open: the security room. It is full of enemies; peek and shoot from the doorway. The gun rack at the back has a Boom Tube with 3 ammo and often a Pulverizer or Killshot."],
+        ["First data and key", "Find the enemy with a Vanduul skull helmet. Use his body once to upload data to your mobiGlas, then loot it for the encryption key. Upload at the terminal in the middle of the room, then put the key in the yellow slot. You always need both data and key. If you die you drop keys, not data, so turn them in right away."],
+        ["Passcode disc 1/3", "Take the passcode disc in the security room, put it in the server rack next to the terminal, and take it back when it ejects. It builds the key for Cargo Deck C; inspect it to see its percent (33%)."],
+        ["Cargo Deck B", "Right next to the security room. Mounted Gatling turrets: stay in cover. Kill the target with the yellow marker or the skull helmet, take data and key, turn them in at the terminal. If the target never spawns, you may need a new instance of the mission."],
+        ["Cargo Deck A", "Same as B, but enemies stand on the catwalks above, and the target usually spawns up there. Turn in data and key at the terminal."],
+        ["Docked Polaris", "Go out to your ship and fly to the Polaris docked at the station. Enter on foot through the docking port on the side away from the station collar. Fight through to the hangar (left at the stairwell, the big door across from the elevator). The target is usually near the hangar, but may wander towards the bridge."],
+        ["Passcode disc 2/3", "In the Polaris hangar, put the disc in the server rack by the Drake Cutter and take it back. It should show 66%."],
+        ["Airlock keycard", "Fly to the outside facility: a nearby rock with a long antenna. Its airlock needs a QV airlock access keycard. Visit derelict sites A, B and C (about 3 Vanduul fighters arrive at each; you can lure them into the station again). The keycard is on a floating body with a yellow marker."],
+        ["Inside the facility", "Through the airlock, keep going, take the hallway on the left and grab the fuse in the bathroom. Push on to a broken airlock door with dead Vanduul and clear the room beyond (enemies in the bar at the far end). Jump in through the window of the room with the metal bar door next to the security office and use the fuse there."],
+        ["Door code and last data", "Read the 4-digit code in an email on the laptop there. Use it on the door across from the bathroom. The last data and key are on the NPC pinned to the wall by a Vanduul spear. Another gun rack here."],
+        ["Passcode disc 3/3", "Put the disc in this room's server rack and take it back. It should show 100%. If it stops at about 60 to 66%, players report this fix: put a blank keycard in the slot, fly a few Gm away, come back, take the blank card out, then use your disc. Doing the steps in order seems to avoid it."],
+        ["Turn in, open Cargo Deck C", "Fly back and turn in the last data and key at the security room terminal (the contract pays about 50 guild scrip). Put the 100% disc in the slot by the Cargo Deck C door to open the elevator to the loot: ship components (the FR-66 shield was reported here), weapons, armour and Vanduul capsules."]
+      ] },
+    recover: { name: "Recover Vanduul Tech (QV station to Castra Jump Point, Nyx)", src: "From the contract text (4.10.3, 681,750 aUEC) and mission data on the Star Citizen Wiki and Subliminal. No player walkthrough exists yet (MrKraken's Vanduul Incursion video skips this contract), so the station tips come from the Vanduul Tech Smugglers run at the same station. Trust the objective markers.",
+      bring: ["The contract: Recover Vanduul Tech from InterSec Defense Solutions (Nyx). It unlocks after an InterSec contract like Vanduul Tech Smugglers. Solo only, it can't be shared with a party, and if you abandon or fail it you can't take it again.",
+        "Medium or heavy armour, your own rifle with plenty of ammo, medpens. Shattered Blade outlaws hold the station and are armed.",
+        "A combat-capable ship with some cargo space for 5 Vanduul Plating and 5 Vanduul Metal. The Cutlass works. One player did it solo in a Starfarer.",
+        "Multitool with the tractor beam attachment, to carry the crates if you can't pick them up by hand.",
+        "No deadline on the contract (the game estimates about 1 h 36 min)."],
+      steps: [
+        ["Fly to the QV station", "The QV Logistics Station is a mission-only place: it is not in Starmap search and only gets a quantum marker when a contract objective points at it. In your Smugglers run (2 Dec) the marker came up as you left Levski and you were there about 8 minutes later, so it is close to Levski. If no marker shows: fly out of Levski's armistice zone, check the contract is tracked, then relog or change server. It is the same station as in Vanduul Tech Smugglers. Expect Shattered Blade at the station, and maybe fighters outside. In a small ship, use the cover under the big station structure."],
+        ["Get in", "Request a hangar. If it won't answer or your ship is too big, land on the outside pad and walk in."],
+        ["Clear and search", "Fight through the outlaws. There are no markers: the contract only has the two Deliver objectives, so you search yourself. Check the cargo decks first (Deck C needs the 100% passcode disc from the Smuggler Intel bosses). The security room has a gun rack. Warning: MrKraken's 4.10.3 guide says the loot boxes and Vanduul cryopod seen on PTU at the Shattered Blade station seem bugged or removed on LIVE, so the items may not spawn at all."],
+        ["Collect 5 plating and 5 metal", "Pick up or tractor all 10 and stow them in your ship. Wear armour with a backpack. The contract counts what you hold: Deliver 0/5 of each should go up as you pick them up."],
+        ["Fly to Castra Jump Point", "Quantum to Nyx – Castra Jump Point, the station by the jump point. Land there."],
+        ["Freight elevator", "Use your hangar's freight elevator terminal and put the plating and metal in it. The counters go up to 5/5 and the contract completes."],
+        ["Reward", "681,750 aUEC, InterSec reputation, and one random blueprint from: Pulse Laser Pistol, its 60-cap battery, or a piece of Testudo Earthshake armour (arms, core, helmet, legs, backpack)."]
+      ] },
+    living: { name: "Vanduul cryopods: Living Vanduul Sample + Recover Vanduul Corpses (Nyx)", src: "From the contract text (4.10.3, 177,500 aUEC) plus MrKraken's Vanduul Incursion guide and the Timesaver 4.10.3 guide. Guides disagree on pod colours; the contract itself says the living one has blue trim.",
+      bring: ["The contract: Living Vanduul Sample from InterSec Defense Solutions. No deadline. Guides say it can't be shared and needs CrimeStat 2 or lower.",
+        "Armour, rifle, ammo and medpens. Shattered Blade outlaws guard the pods.",
+        "A ship that can carry 5 cryopods. They are big: the Clipper's elevator is a tight fit. Tractor beam (multitool attachment or the ship's) to move them.",
+        "Patience: guides say only one blue pod spawns per location, so plan on several sites."],
+      steps: [
+        ["Know the right pod", "You need Cryopod (Living Vanduul): the pod with BLUE trim on its casing (from the contract text). The plain pod is Cryopod (Vanduul), a dead Vanduul: it counts for Recover Vanduul Corpses (142k, also 5 pods, from the Shattered Blade's old QV Logistics station; check that contract for its drop-off). Run both together and take every pod you see. Found by you (8 Dec): stacks of the plain red-and-black pods (ASD logo on the end, Shattered Blade graffiti) in Cargo Decks A and B of the QV Logistics smuggler station."],
+        ["Find pods", "Shattered Blade hold them. Known spots: InterSec ship-in-distress / retake boarded vessel missions (a pod is on the Caterpillar; repair the power plant with the multitool beside it), and Vanduul Incursion sites around Nyx. Loot in the Shattered Blade station was bugged on LIVE per MrKraken."],
+        ["Carry it out", "Pods are too heavy to lift by hand: use a Greycat MaxLift handheld tractor beam or a ship tractor beam (the multitool TruHold is likely too weak in gravity). Open the pod's side and take it out that way, not through small doors. Tractor it into your ship and strap it to the cargo grid; testers said pods slide around in zero-g."],
+        ["Repeat to 5", "The objective counts Collect 0/5 of Cryopod (Living Vanduul). Stash pods in your ship between runs."],
+        ["Deliver", "Quantum to Nyx – Pyro Jump Point, land, and load the pods into your hangar's freight elevator. The counter reaches 5/5 and the contract completes."],
+        ["Reward", "177,500 aUEC, InterSec reputation, and one random blueprint from the InterSec pool (Pulse Laser Pistol, its battery, or Testudo Earthshake armour pieces)."]
+      ] },
     exec: { name: "Executive Hangar (Pyro, PYAM-EXHANG-0-1)", src: "Put together from the Star Citizen wiki's Executive Hangars guide (edited 17 Nov 2026) and The Impound's contested zones guide. Timers and loot change between patches; trust the lights in the hangar over any timer.",
       bring: ["Armour, a rifle with plenty of matching ammo, and a med gun or medpens.",
         "Fuses (fuse doors stay open about 30 to 60 seconds) and a backpack for keycards and compboards.",
@@ -3585,6 +3973,23 @@ document.getElementById("systems").addEventListener("click", function (e) {
         ["Insert the boards", "Put all 7 boards into the slots along the pipes by the lights. The hangar door only opens when all 7 are in. It is on the far side of the asteroid, on the same plane as the entrance."],
         ["Claim the ship", "One player claims and retrieves the ship at the ASOP terminal. Grab the loot into your cargo ship."],
         ["Get out", "Leave quickly. The door closes on its own (the wiki says 10 minutes after the ship is retrieved) and anything still inside the hangar is destroyed. It cannot be opened from inside."]
+      ] },
+    cz: { name: "Contested Zones (Pyro): walkthrough you fill in", src: "Outline from the Star Citizen wiki (Contested Zones, edited 12 Jun 2026; station pages show 4.10.3) and the Executive Hangar guide. The wiki has no room-by-room detail, so each step has a notes box: write what you see and it stays in this browser.",
+      bring: ["Armour you can lose, a rifle and a sidearm with lots of matching ammo, medpens or a med gun.",
+        "Fuses for fuse doors (they stay open about 30 to 60 seconds) and a backpack for keycards and loot.",
+        "Multitool with the tractor attachment for heavy loot and boards.",
+        "A cheap, fast ship to get there; park it where you can find it again.",
+        "A group if you can. Free-fire PvP: anyone you meet may shoot. Agree on how you tell friends apart."],
+      steps: [
+        ["Pick your goal", "Contested Zones are free-fire PvPvE areas on Pyro stations: Checkmate (Monox L4), Orbituary (above Bloom) and Ruin Station (near Terminus). Two asteroid bases, PYAM-SUPVISR-3-4 and 3-5, print the keycards. Go for loot (weapons, armour, components), or for the 7 compboards that open the Executive Hangar (use that guide for the board run).", "Your goal today, who is with you, which ship you took."],
+        ["Gear up and set your spawn", "Pack the Bring list. Check where you will respawn if you die: a nearby station's medical bay saves a long trip back.", "Where you set your respawn, what you packed, anything you wished you had."],
+        ["Red Supervisor keycard", "Fly to PYAM-SUPVISR-3-4 or 3-5 (Bloom L4 / L5; not in Starmap search, use the marker). Climb the boxes and go through the ceiling passage to the printers. Print red Supervisor cards. Printers have a 30-minute cooldown, so print one for each friend.", "Which base, how you got in, enemies there, how many cards you printed."],
+        ["Arrive at Checkmate", "Checkmate is near Monox (L4). Watch for ships parked outside and players at the entrance before you commit.", "How you got in: hangar, landing pad, or EVA. Was it busy? Any turrets or NPCs?"],
+        ["Checkmate: blue cards", "Blue Security cards print at Checkmate: 4 printers, two fuse doors in. This is the easiest place to get them.", "The route from the entrance to the printers, door by door."],
+        ["Checkmate: red-door rooms", "Use the red Supervisor card on the red doors. Board 1 is behind a fuse door, then a red door; boards 2 and 3 are in the hangar.", "Each locked room: which card or fuse, what loot you found (weapons, armour, components)."],
+        ["Orbituary", "Orbituary is above Bloom. 2 blue printers sit behind a red door. Board 4 is behind a fuse door, a red door and a second fuse door; board 7 is in the hangar behind more keycard doors.", "How you got in, the route, the loot rooms and what was in them."],
+        ["Ruin Station", "Ruin is near Terminus. From the Ghost Arena hub, print the Crypt (gold/green), Wasteland (gold/blue) and Last Resort (gold/yellow) vault cards, each behind its own fuse door. The Vault has the only timer door: open 1 minute, closed 20. Blue lights in the arena mean it opens in 30 seconds; white means open.", "Which vault cards you got, what each door opened, timer door timing you saw."],
+        ["Get out with the loot", "Head back to your ship by a different route than you came if you can, stash the loot, and leave. Don't loiter at the exit: players wait there for loaded runners.", "Did anyone wait for you? What you got out with, and what it sold for."]
       ] }
   };
   function get(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
@@ -3598,12 +4003,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (g) {
       var s = state(gid), n = g.steps.length, i = Math.min(s.step, n - 1), st = g.steps[i];
       html += "<p class='note' style='margin:2px 0 0'>Step " + (i + 1) + " of " + n + " · " + s.done.length + " done</p>" +
-        "<div class='gstep'><p class='ovbig' style='margin:0'><strong>" + esc(st[0]) + "</strong></p><p style='margin:4px 0 0'>" + esc(st[1]) + "</p></div>" +
+        "<div class='gstep'><p class='ovbig' style='margin:0'><strong>" + esc(st[0]) + "</strong></p><p style='margin:4px 0 0'>" + esc(st[1]) + "</p>" +
+        "<label class='label' for='ov-gnote' style='margin-top:6px'>Your notes</label><textarea id='ov-gnote' class='gnote' data-gnote='" + i + "' rows='3' placeholder='" + esc(st[2] || "What you saw at this step") + "'>" + esc((s.notes || {})[i] || "") + "</textarea></div>" +
         "<div class='gbtns'><button type='button' class='btn' data-gstep='-1'" + (i === 0 ? " disabled" : "") + ">Back</button><button type='button' class='btn primary' data-gstep='1'>" + (i === n - 1 ? "Done" : "Done, next") + "</button></div>";
       if (g.codes) html += "<div class='gcodes'>" + g.codes.map(function (c) { return "<label>Refractor " + c + " <input type='text' data-gcode='" + c + "' value='" + esc(s.codes[c] || "") + "' autocomplete='off' spellcheck='false'></label>"; }).join("") + "</div>";
       html += "<details class='safetips'><summary>All steps</summary><ol class='glist'>" + g.steps.map(function (x, k) {
         return "<li" + (k === i ? " class='cur'" : "") + "><label><input type='checkbox' data-gdone='" + k + "'" + (s.done.indexOf(k) > -1 ? " checked" : "") + "> <button type='button' class='linkbtn' data-ggo='" + k + "'>" + esc(x[0]) + "</button></label></li>"; }).join("") + "</ol></details>" +
         "<details class='safetips'><summary>Bring</summary><ul>" + g.bring.map(function (b) { return "<li>" + esc(b) + "</li>"; }).join("") + "</ul></details>" +
+        (s.notes && Object.keys(s.notes).some(function (k) { return s.notes[k]; }) ? "<p style='margin:4px 0'><button type='button' class='linkbtn' data-gcopy>Copy all my notes</button></p>" : "") +
         "<p class='src' style='margin:0'>" + esc(g.src) + " <button type='button' class='linkbtn' data-greset>Start over</button></p>";
     }
     box.innerHTML = html;
@@ -3611,7 +4018,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("click", function (e) {
     var t = e.target.closest && e.target.closest("[data-gstep],[data-ggo],[data-greset]"); if (!t || !$("ov-guide") || !$("ov-guide").contains(t)) return;
     var gid = get("vmb-guide", "breaker"), g = GUIDES[gid]; if (!g) return; var s = state(gid);
-    if (t.hasAttribute("data-greset")) { s = { step: 0, done: [], codes: {} }; }
+    if (t.hasAttribute("data-greset")) { s = { step: 0, done: [], codes: {}, notes: s.notes || {} }; }
     else if (t.dataset.ggo) { s.step = Number(t.dataset.ggo); }
     else { var d = Number(t.dataset.gstep); if (d > 0 && s.done.indexOf(s.step) < 0) s.done.push(s.step); s.step = Math.max(0, Math.min(g.steps.length - 1, s.step + d)); }
     save(gid, s); window.drawGuide(); var b = document.querySelector("[data-gstep='1']"); if (b) b.focus();
@@ -3625,6 +4032,17 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("input", function (e) {
     var t = e.target; if (!t.dataset || !t.dataset.gcode) return;
     var gid = get("vmb-guide", "breaker"), s = state(gid); s.codes[t.dataset.gcode] = t.value; save(gid, s);
+  });
+  // per-step notes, kept on Start over so you don't lose what you wrote
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t.dataset || t.dataset.gnote == null) return;
+    var gid = get("vmb-guide", "breaker"), s = state(gid); s.notes = s.notes || {}; s.notes[t.dataset.gnote] = t.value; save(gid, s);
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-gcopy]"); if (!b) return;
+    var gid = get("vmb-guide", "breaker"), g = GUIDES[gid], s = state(gid); if (!g) return;
+    var txt = g.name + "\n" + g.steps.map(function (x, k) { var n = (s.notes || {})[k]; return n ? (k + 1) + ". " + x[0] + ": " + n : ""; }).filter(Boolean).join("\n");
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { b.textContent = "Copied: paste it to Claude"; setTimeout(function () { b.textContent = "Copy all my notes"; }, 2000); }, function () {});
   });
   window.drawGuide();
 })();
@@ -3776,6 +4194,19 @@ document.getElementById("systems").addEventListener("click", function (e) {
   });
   window.drawShardLog();
 })();
+// ---------- Pin the overlay window on top of the game, through the MyVers helper (no PowerToys needed) ----------
+(function () {
+  var PIN = "http://localhost:47800/pin";
+  function show(j) { var b = document.getElementById("ov-pin"); if (!b) return;
+    if (!j || !j.ok) { b.hidden = true; return; }
+    b.hidden = false; b.setAttribute("aria-pressed", String(!!j.pinned)); b.textContent = j.pinned ? "Pinned" : "Pin on top";
+    b.title = (j.found ? (j.pinned ? "On top of the game. Click to unpin." : "Click to keep this window on top of the game.") : "Open the overlay with start-overlay.cmd or the M icon so the helper can find its window.") + (j.hotkey ? " Shortcut: " + j.hotkey + "." : "") + (j.hidekey ? " " + j.hidekey + " hides or shows the overlay." : ""); }
+  function ask(on) { return fetch(PIN + (on ? "?on=" + on : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(show, function () { show(null); }); }
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#ov-pin")) ask("t"); });
+  // the shortcut can also flip it from the game, so check now and then while the overlay is open
+  function tick() { if (document.getElementById("ov-pin") && /overlay/.test(location.hash)) ask(""); }
+  window.addEventListener("hashchange", tick); setInterval(tick, 5000); setTimeout(tick, 500);
+})();
 // ---------- Shard watch: live shard from tools/shard-watch.ps1 (http://localhost:47800), shown on Tools and in the header ----------
 (function () {
   // the command needs the full path of the MyVers folder, which only the player knows; it is saved in this browser
@@ -3787,7 +4218,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var data = null, live = false, last = null, timer = null;
   try { last = JSON.parse(localStorage.getItem("vmb-shardnow") || "null"); } catch (e) {}
   // in-game shard names (not in Game.log), keyed by region and number, e.g. euw1b_400
-  var NAMES = { "euw1b_400": "awesome_experiment" };
+  var NAMES = { "euw1b_400": "awesome_experiment", "euw1b_500": "admiring_rendezvous" };
   try { var nm = JSON.parse(localStorage.getItem("vmb-shardnames") || "null"); if (nm) Object.keys(nm).forEach(function (k) { if (nm[k]) NAMES[k] = nm[k]; else delete NAMES[k]; }); } catch (e) {}
   function key(j) { return (j.region || "") + "_" + j.num; }
   function nameOf(j) { return j ? NAMES[key(j)] || "" : ""; }
@@ -3847,12 +4278,37 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var o = $("ov-live"); if (!o) return;
     if (!live) { o.innerHTML = "<p class='note' style='margin:0'>Start MyVers from the Start menu (the M icon by the clock) and your shards show up here by themselves.</p>"; return; }
     var td = dayOf(Date.now()), js = HIST.filter(function (j) { return dayOf(j.t) === td; }).reverse().slice(0, 8);
-    o.innerHTML = "<span class='label'>Shards today <span class='note'>(live)</span></span>" + (js.length ? "<ul class='ovlog'>" + js.map(function (j, i) { var on = i === 0 && isOn(j);
+    // every work order the game has announced stays here until you tick it: the game can stop announcing an order you never
+    // collected. vmb-wo-known keeps them past the helper's log window; a tick (vmb-wo-done, the time you ticked) hides an order
+    // until the game announces that station again after the tick
+    var wknown = {}, wdone = {}; try { wknown = JSON.parse(localStorage.getItem("vmb-wo-known") || "{}") || {}; wdone = JSON.parse(localStorage.getItem("vmb-wo-done") || "{}") || {}; } catch (e) {}
+    ((data && data.orders) || []).forEach(function (w) { var k = wknown[w.at]; if (!k || new Date(w.t) > new Date(k.t)) wknown[w.at] = { first: (k && k.first) || w.first || w.t, t: w.t }; });
+    try { localStorage.setItem("vmb-wo-known", JSON.stringify(wknown)); } catch (e) {}
+    var when = function (t) { var d = new Date(t); return (dayOf(d) === dayOf(Date.now()) ? "today" : d.toLocaleDateString([], { day: "numeric", month: "short" })) + " " + hm(t); };
+    var ords = Object.keys(wknown).map(function (at) { var k = wknown[at], dn = wdone[at], open = !dn || new Date(k.t) > new Date(dn);
+        return { at: at, t: k.t, first: k.first, open: open, show: open || Date.now() - new Date(dn) < 864e5 }; }).filter(function (w) { return w.show; })
+      .sort(function (a, b) { return (b.open - a.open) || (new Date(a.first) - new Date(b.first)); });
+    var left = ords.filter(function (w) { return w.open; }).length, gs = data && data.game && data.gameStart ? new Date(data.gameStart) : null;
+    var wo = ords.length ? "<span class='label'>Refinery work orders <span class='note'>(" + left + " to pick up)</span></span><ul class='ovlog wolist'>" + ords.map(function (w) { var on = !w.open;
+        return "<li" + (on ? " class='done'" : "") + "><label><input type='checkbox' data-wodone='" + esc(w.at) + "'" + (on ? " checked" : "") + "> <strong>" + esc(w.at) + "</strong> <span class='note'>· " +
+          (on ? "picked up" : "finished by " + when(w.first) + (gs && new Date(w.t) < gs ? ", not in this login's message" : "")) + "</span></label></li>"; }).join("") +
+        "</ul><p class='src' style='margin:0 0 8px'>From the game's login messages. Each order stays here until you tick it, because the game can stop announcing an order you have not collected. The log does not show which ore or how much.</p>" :
+      "<span class='label'>Refinery work orders</span><p class='note' style='margin:0 0 8px'>None waiting. Finished orders show up here when the game announces them at login, and stay until you tick them.</p>";
+    var wb = $("ov-wo"); if (wb) wb.innerHTML = wo;
+    o.innerHTML = wo + "<span class='label'>Shards today <span class='note'>(live)</span></span>" + (js.length ? "<ul class='ovlog'>" + js.map(function (j, i) { var on = i === 0 && isOn(j);
       return "<li>" + hm(j.t) + " · <strong>" + (nameOf(j) ? esc(nameOf(j)) + "</strong> <span class='note'>" + esc(j.num) + "</span>" : "shard " + esc(j.num) + "</strong>") +
         " <span class='note'>· " + (j.left ? dur(mins(j.t, j.left)) : on ? "now, " + dur(mins(j.t)) : "-") + "</span></li>"; }).join("") + "</ul>" : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
       "<p class='src' style='margin:0'>Name a shard under Tools, Shard watch. " + (data.game ? "" : "Game closed.") + "</p>";
   }
   window.shardOvLive = ovLive;
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t.dataset || t.dataset.wodone == null) return;
+    var d = {}; try { d = JSON.parse(localStorage.getItem("vmb-wo-done") || "{}") || {}; } catch (er) {}
+    if (t.checked) d[t.dataset.wodone] = new Date().toISOString(); else delete d[t.dataset.wodone];
+    try { localStorage.setItem("vmb-wo-done", JSON.stringify(d)); } catch (er) {}
+    var inRef = !!t.closest("#ov-wo"), at = t.dataset.wodone; ovLive();
+    var again = [].filter.call(document.querySelectorAll((inRef ? "#ov-wo" : "#ov-live") + " [data-wodone]"), function (x) { return x.dataset.wodone === at; })[0]; if (again) again.focus();
+  });
   function pill() {
     var ps = [$("shard-pill"), $("ov-shard")].filter(Boolean); if (!ps.length) return;
     var j = live && data && data.joins.length ? data.joins[data.joins.length - 1] : last;
@@ -3883,7 +4339,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     box.innerHTML = "<div class='crcard'>" +
       (cur ? "<div class='res-head'><h3>" + (on ? "On " : "Last: ") + (nameOf(cur) ? esc(nameOf(cur)) + " <span class='note'>shard " + esc(cur.num) + "</span>" : "shard " + esc(cur.num)) + "</h3><span class='pill'>" + esc(region(cur.region)) + "</span>" + (data.game ? (on ? "" : "<span class='pill'>Not on a shard</span>") : "<span class='pill'>Game closed</span>") + "</div>" +
         "<p class='res-note' style='margin:0'><code>" + esc(cur.shard) + "</code> · " + esc(cur.server) + " · joined " + (dayOf(cur.t) === dayOf(Date.now()) ? "" : esc(dayName(dayOf(cur.t)).toLowerCase()) + " ") + hm(cur.t) + (cur.left ? ", left " + hm(cur.left) + " after " + dur(mins(cur.t, cur.left)) : on ? ", " + dur(mins(cur.t)) + " so far" : "") + "</p>" +
-        "<form class='crbar' data-shname='" + esc(key(cur)) + "' style='margin:0'><div class='crsearch' style='flex:0 1 280px'><label class='label' for='sh-name'>In-game name of shard " + esc(cur.num) + "</label><input id='sh-name' type='text' autocomplete='off' spellcheck='false' value='" + esc(nameOf(cur)) + "' placeholder='e.g. awesome_experiment'></div><button type='submit' class='btn'>Save name</button></form>"
+        "<form class='crbar' data-shname='" + esc(key(cur)) + "' style='margin:0'><div class='crsearch' style='flex:0 1 280px'><label class='label' for='sh-name'>In-game name of shard " + esc(cur.num) + "</label><input id='sh-name' type='text' autocomplete='off' spellcheck='false' value='" + esc(nameOf(cur)) + "' placeholder='e.g. awesome_experiment'></div><button type='submit' class='btn'>Save name</button></form>" +
+        "<p class='src' style='margin:0'>The game doesn't write the shard's name to its log, only the number. Type the name you see in game once and MyVers remembers it for that shard.</p>"
         : "<p class='none' style='margin:0'>No shard joined in the last " + (data.days || 14) + " days.</p>") +
       (!cur || HIST.some(function (j) { return dayOf(j.t) === dayOf(Date.now()); }) ? "" : "<p class='none' style='margin:0'>No shard joined yet today.</p>") +
       history() +
@@ -3986,36 +4443,55 @@ document.getElementById("systems").addEventListener("click", function (e) {
   // type-to-find: every place (any system) and every ore row, as "Arial (Hurston, Stanton)" / "Corundum (ore)"
   function findList() { var out = [], sp = spots();
     if (sp) ["stanton", "pyro", "nyx"].forEach(function (k) { placesIn(k).forEach(function (p) { out.push({ label: p + " (" + (PLANET[p] && PLANET[p] !== p ? PLANET[p] + ", " : "") + SYSNAME[k] + ")", sys: k, place: p }); }); });
-    SIGX.forEach(function (x) { var n = rowName(x); if (!out.some(function (o) { return o.ore === n; })) out.push({ label: n + (x[3] ? " (gem)" : " (ore)"), ore: n }); });
+    SIGX.forEach(function (x) { var n = rowName(x); if (!out.some(function (o) { return o.ore === n; })) out.push({ label: n + (x[3] || SGEMS[x[2]] ? "" : " (ore)"), ore: n, kind: kindOf(x[2]), alt: n === "Silicon" ? "Raw Silicon" : n === "Ice" ? "Raw Ice" : "" }); });
+    // each gem by name too: it opens the row of its deposit type
+    ["hand", "vehicle"].forEach(function (g) { SGEMS[g].forEach(function (n) { out.push({ label: n + (g === "hand" ? " (hand gem)" : " (ROC / ATLS gem)"), gem: n, ore: g === "hand" ? "Hand gems" : "ROC / ATLS gems", kind: g }); }); });
     ["stanton", "pyro", "nyx"].forEach(function (k) { out.push({ label: SYSNAME[k] + " (system)", sys: k, place: "" }); });
     return out; }
-  window.sigFind = function (v) { var hit = findList().filter(function (o) { return o.label.toLowerCase() === String(v).trim().toLowerCase(); })[0]; if (!hit) return false;
-    if (hit.ore != null) SIGLOC.ore = hit.ore; else { SIGLOC.sys = hit.sys; SIGLOC.place = hit.place; }
+  window.sigFind = function (v) { var hit = findList().filter(function (o) { return o.label.toLowerCase() === String(v).trim().toLowerCase(); })[0];
+    // "raw silicon", "silicone" or just "hadanite" work without picking from the list
+    if (!hit) { var t = oreQ(String(v)); if (t === "raw ice") t = "ice"; hit = findList().filter(function (o) { return o.ore != null && (o.gem || o.ore).toLowerCase() === t; })[0]; }
+    if (!hit) return false;
+    if (hit.ore != null) { SIGLOC.ore = hit.ore; SIGLOC.gem = hit.gem || ""; if (SIGF !== "all" && SIGF !== hit.kind) { SIGF = hit.kind; try { localStorage.setItem("vmb-sigf", SIGF); } catch (er) {} } } else { SIGLOC.sys = hit.sys; SIGLOC.place = hit.place; }
     try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} return true; };
   function locBar(boxId) {
     var sys = SIGLOC.sys, pl = sys ? placesIn(sys) : [];
     if (!spots() && window.loadCraft) window.loadCraft();
     var dl = "sigdl-" + (boxId || "x");
     return "<div class='crbar' style='margin:0 0 8px'><div class='crsearch' style='flex:1 1 260px'><label class='label' for='sigfind-" + esc(boxId || "x") + "'>Type a place, system or ore</label><input id='sigfind-" + esc(boxId || "x") + "' type='search' data-sigfind list='" + dl + "' placeholder='e.g. Arial, Pyro, Corundum' autocomplete='off'>" +
-      "<datalist id='" + dl + "'>" + findList().map(function (o) { return "<option value='" + esc(o.label) + "'>"; }).join("") + "</datalist></div></div>" +
+      "<datalist id='" + dl + "'>" + findList().map(function (o) { return "<option value='" + esc(o.label) + "'" + (o.alt ? " label='" + o.alt + "'" : "") + ">"; }).join("") + "</datalist></div></div>" +
       "<div class='crbar' style='margin:0 0 8px'><label class='own'>I am in<select class='bigsel' data-sigsys aria-label='System'><option value=''>Any system (show all)</option>" +
       ["stanton", "pyro", "nyx"].map(function (k) { return "<option value='" + k + "'" + (k === sys ? " selected" : "") + ">" + SYSNAME[k] + "</option>"; }).join("") + "</select></label>" +
       (sys ? "<label class='own'>at <select class='bigsel' data-sigplace aria-label='Planet, moon or belt'><option value=''>Anywhere in " + SYSNAME[sys] + "</option>" +
         placeOpts(pl) + "</select></label>" : "") +
       "<label class='own'>Ore <select class='bigsel' data-sigore-pick aria-label='Ore'><option value=''>All ores</option>" +
         placeRows().map(rowName).sort().map(function (n) { return "<option" + (n === SIGLOC.ore ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></label></div>" +
-      (sys && !spots() ? "<p class='src' style='margin:0 0 6px'>Loading spawn data...</p>" : sys ? "<p class='src' style='margin:0 0 6px'>Showing only rocks that spawn " + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[sys]) + ", with the share of rocks there. Spawn data from Strata by seeknd, patch 4.10.3.</p>" : "");
+      (sys && !spots() ? "<p class='src' style='margin:0 0 6px'>Loading spawn data...</p>" : sys ? "<p class='src' style='margin:0 0 6px'>Showing only rocks that spawn " + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[sys]) + ", with the share of rocks there. Spawn data from Strata by seeknd, patch 4.10.3, with gaps filled from the Star Citizen Wiki.</p>" : "") + oreMiss() + priceBox();
   }
+  // a picked ore that isn't at the picked place: say so instead of quietly showing everything
+  function oreMiss() { var o = SIGLOC.ore, x = o && SIGX.filter(function (y) { return rowName(y) === o; })[0], h = x && spotsAt(x); if (!x || !SIGLOC.sys || h === null || h.length) return "";
+    var by = {}; oresOf(x).forEach(function (n) { (spots()[n] || []).forEach(function (s) { if (!by[s[1]] || s[3] > by[s[1]].p) by[s[1]] = { p: s[3] || 0, s: s[0] }; }); });
+    var best = Object.keys(by).sort(function (a, b) { return (by[b].s === SIGLOC.sys) - (by[a].s === SIGLOC.sys) || by[b].p - by[a].p; }).slice(0, 4);
+    return "<p class='none' style='margin:0 0 6px'>" + esc(o) + (/gems$/.test(o) ? " aren't listed " : " isn't listed ") + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[SIGLOC.sys]) + (placeRows().length ? ", so the table shows everything there." : ".") + (best.length ? " Try " + best.map(function (p) { return esc(p) + " (" + by[p].p + "%)"; }).join(", ") + "." : "") + "</p>"; }
+  // what the picked ore sells for, the system you are in first
+  function priceRange(n) { var q = resByName(n); return q && q.range && !/^no /.test(q.range) ? q.range : ""; }
+  function priceBox() { var o = SIGLOC.ore, x = o && SIGX.filter(function (y) { return rowName(y) === o; })[0]; if (!x) return "";
+    var names = SIGLOC.gem ? [SIGLOC.gem] : SGEMS[x[2]] || [x[1]];
+    if (names.length > 1) return "<div class='sigprice'><strong>" + esc(o) + " sell for</strong><ul class='shoplist'>" + names.map(function (n) { var g = priceRange(n); return "<li>" + esc(n) + ": " + (g ? "<strong>" + esc(g) + "</strong> aUEC" : "<span class='note'>no price found</span>") + "</li>"; }).join("") + "</ul></div>";
+    var r = resByName(names[0]), g = priceRange(names[0]); if (!g) return "<p class='src sigprice'>No price found for " + esc(names[0]) + ".</p>";
+    var ship = r.kind === "Ship ore", sys = ["stanton", "pyro", "nyx"].sort(function (a, b) { return (b === SIGLOC.sys) - (a === SIGLOC.sys); });
+    return "<div class='sigprice'><strong>" + esc(r.name) + " sells for " + esc(g) + " aUEC" + (r.kind === "Vehicle gem" ? "" : " per SCU") + "</strong>" + (ship && r.name !== "Raw Ice" ? " <span class='note'>refined</span>" : "") +
+      "<ul class='shoplist'>" + sys.map(function (k) { var l = (r.sys[k] || {}).sell || []; return l.length ? "<li>" + SYSNAME[k] + ": " + l.map(function (y) { return esc(y[0]) + " <strong>" + fmt(y[1]) + "</strong>"; }).join(" · ") + "</li>" : ""; }).join("") + "</ul></div>"; }
   window.sigRefresh = function () { all(); draw(); };
   document.addEventListener("input", function (e) { var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-sigfind")) return;
     if (window.sigFind(t.value)) { var id = t.id; all(); draw(); var nb = document.getElementById(id); if (nb) nb.focus(); } });
   // picking an ore in the rock check shows that ore's signatures too
   document.addEventListener("change", function (e) { if (e.target.id !== "rk-ore") return;
-    if (SIGX.some(function (x) { return rowName(x) === e.target.value; })) { SIGLOC.ore = e.target.value; try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} all(); draw(); } });
+    if (SIGX.some(function (x) { return rowName(x) === e.target.value; })) { SIGLOC.ore = e.target.value; SIGLOC.gem = ""; try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {} all(); draw(); } });
   document.addEventListener("change", function (e) {
     var t = e.target; if (!t.matches || !t.matches("[data-sigsys], [data-sigplace], [data-sigore-pick]")) return;
     var box = t.closest("#ping-all, #tl-sig"), boxId = box ? box.id : "ping-all", which = t.hasAttribute("data-sigsys") ? "data-sigsys" : t.hasAttribute("data-sigplace") ? "data-sigplace" : "data-sigore-pick";
-    if (which === "data-sigsys") { SIGLOC.sys = t.value; SIGLOC.place = ""; } else if (which === "data-sigplace") SIGLOC.place = t.value; else SIGLOC.ore = t.value;
+    if (which === "data-sigsys") { SIGLOC.sys = t.value; SIGLOC.place = ""; } else if (which === "data-sigplace") SIGLOC.place = t.value; else { SIGLOC.ore = t.value; SIGLOC.gem = ""; }
     try { localStorage.setItem("vmb-sigloc", JSON.stringify(SIGLOC)); } catch (er) {}
     all(); draw(); var nb = document.querySelector("#" + boxId + " [" + which + "]"); if (nb) nb.focus();
   });
@@ -4033,7 +4509,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
         var at = spotsAt(x), atTxt = SGEMS[x[2]] ? "Any of: " + SGEMS[x[2]].join(", ") : "";
         if (at && at.length) { var best = {}; at.forEach(function (h) { if (!best[h.ore] || h.pct > best[h.ore]) best[h.ore] = h.pct; });
           atTxt = SGEMS[x[2]] && !x[3] ? Object.keys(best).map(function (g) { return g + (best[g] ? " " + best[g] + "%" : ""); }).join(", ") : (best[oresOf(x)[0]] ? best[oresOf(x)[0]] + "%" + (SIGLOC.place ? "" : " best") : ""); }
-        var row = "<tr><th scope='row' tabindex='0' role='button' data-sigore='" + li + "' title='" + esc("Open " + name + " info") + "'>" + esc(name) + (atTxt ? "<br><span class='note'>" + esc(atTxt) + "</span>" : "") + "</th>";
+        var pr = x[3] || !SGEMS[x[2]] ? priceRange(x[3] ? x[4] : x[1]) : ""; if (pr) pr = "<br><span class='note'>" + esc(pr) + " aUEC</span>";
+        var row = "<tr><th scope='row' tabindex='0' role='button' data-sigore='" + li + "' title='" + esc("Open " + name + " info") + "'>" + esc(name) + (atTxt ? "<br><span class='note'>" + esc(atTxt) + "</span>" : "") + pr + "</th>";
         for (var k = 1; k <= 10; k++) { var v = x[0] * k; row += "<td class='num' tabindex='0' role='button' data-sv='" + v + "' data-sigore='" + li + "' data-sigk='" + k + "' title='" + esc(k + " x " + name + " = " + fmt(v) + (seen[v] > 1 ? ". Another rock type gives the same number." : "") + " Click for ore info.") + "'>" + fmt(v) + (seen[v] > 1 ? "*" : "") + "</td>"; }
         return row + "</tr>"; }).join("") +
       "</tbody></table></div><p class='src' style='margin:4px 0 0'>* Another rock type gives the same number. Fly closer or narrow the scan to tell them apart. Hand gems: Hadanite, Aphorite, Janalite, Dolivine, Carinite, Jaclium, Sadaryx, Saldynium. ROC / ATLS gems: Beradom, Feynmaline, Glacosite, Carinite.</p>"; }
@@ -4118,7 +4595,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   if (!H.v) { H.rows.forEach(function (r) { if (rowRaw(r) && r.scu >= 100) r.scu = r.scu / 100; }); H.v = 2; delete H.unit; save(); }
   if (H.v < 3) { H.rows.forEach(function (r) { if (rowRaw(r) && r.scu >= 10 && r.scu === Math.round(r.scu)) r.scu = r.scu / 100; }); H.v = 3; save(); }
   function scu2(c) { var v = c / 100; return (Math.round(v * 100) / 100).toString(); }
-  var ORESEL = RES.filter(function (r) { return /Ship ore|gem/.test(r.kind); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+  var ORESEL = RES.filter(function (r) { return /Ship ore|gem|Salvage/.test(r.kind); }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   function priceList(r) { // every single sell place with its price, per system
     var out = []; ["stanton", "pyro", "nyx"].forEach(function (k) { (r.sys[k].sell || []).forEach(function (x) {
       x[0].split(/,\s*/).forEach(function (pl) { out.push({ sys: k, place: pl.replace(/^(TDD|CBD|Admin)\s*-?\s*/, "").trim(), full: pl, price: x[1] }); }); }); });
@@ -4140,9 +4617,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
         return "<tr><td><select class='bigsel' data-hlore='" + i + "' aria-label='Ore " + (i + 1) + "'>" + ORESEL.map(function (o) { return "<option" + (o.name === r.ore ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select></td>" +
           "<td class='num'>" + (function () { var cs = rowCs(r); return "<input type='number' min='0' step='" + (cs ? "1" : "0.01") + "' class='qty' data-hlscu='" + i + "' value='" + (cs ? Math.round(r.scu * 100) : Math.round(r.scu * 100) / 100) + "' aria-label='" + unitOf(r) + " of " + esc(r.ore) + "'> <span class='note'>" + unitOf(r) + "</span>"; })() + "</td>" +
           "<td class='num'><input type='number' min='0' max='1000' step='1' class='qty' data-hlq='" + i + "' value='" + (r.q != null ? r.q : "") + "' placeholder='opt.' aria-label='Quality of " + esc(r.ore) + "'></td>" +
-          "<td>" + (/Ship ore/.test((resOf(r.ore) || {}).kind || "") ? "<label class='own'><input type='checkbox' data-hlst='" + i + "'" + (r.st === "ref" ? " checked" : "") + " aria-label='" + esc(r.ore) + " is refined'> " + (r.st === "ref" ? "Refined" : "Raw ore") + "</label>" : "<span class='note'>Gem, sold as is</span>") + "</td>" +
+          "<td>" + (/Ship ore/.test((resOf(r.ore) || {}).kind || "") ? "<label class='own'><input type='checkbox' data-hlst='" + i + "'" + (r.st === "ref" ? " checked" : "") + " aria-label='" + esc(r.ore) + " is refined'> " + (r.st === "ref" ? "Refined" : "Raw ore") + "</label>" : "<span class='note'>" + (/Salvage/.test((resOf(r.ore) || {}).kind || "") ? "Salvage" : "Gem") + ", sold as is</span>") + "</td>" +
           "<td><button type='button' class='btn' data-hldel='" + i + "'" + (H.rows.length < 2 ? " disabled" : "") + ">Remove</button></td></tr>"; }).join("") + "</tbody></table></div>" +
-      "<p style='margin:0'><button type='button' class='btn' data-hladd>Add another ore</button></p>";
+      "<p style='margin:0'><button type='button' class='btn' data-hladd>Add another ore or salvage</button></p>";
   }
   function advice() {
     var rows = H.rows.filter(function (r) { return r.scu > 0 && resOf(r.ore); }); if (!rows.length) return "<p class='none'>Add what you mined to get advice.</p>";
@@ -4383,6 +4860,29 @@ document.getElementById("systems").addEventListener("click", function (e) {
     html += "<p class='src' style='margin:0'>Power needed = mass x 0.2 / (1 - effective resistance), the community formula from mort13's breakability chart. Module and gadget effects come from the wiki. Estimates, not exact; read mass, resistance and instability off your scan.</p>";
     return html;
   }
+  // Overlay search: "quant 38k" or "gold 25000 40%" -> can I crack it with the gear saved in Scan and crack?
+  window.rockCrack = function (oreText, mass, res) {
+    var q = String(oreText || "").toLowerCase().replace(/[^a-z ]/g, "").trim(); if (!q || !mass) return "";
+    var keys = Object.keys(DIFF), ore = keys.filter(function (k) { return k.toLowerCase().indexOf(q) === 0; })[0] || keys.filter(function (k) { return k.toLowerCase().indexOf(q) > 0; })[0];
+    if (!ore) return "";
+    var keep = JSON.parse(JSON.stringify(R));
+    try { var sv = JSON.parse(localStorage.getItem("vmb-ship") || "null"); if (sv && SHIPS2[sv.ship] && sv.ship !== R.ship) { R.ship = sv.ship; R.n = 1; var hs = LASERS.filter(function (l) { return l.size === SHIPS2[R.ship].size; }); if (!hs.some(function (l) { return l.name === R.head; })) R.head = hs[0].name; } } catch (e) {}
+    R.ore = ore; R.mass = mass; R.res = res != null ? Math.min(100, res) : Math.max(0, DIFF[ore][0]); R.inst = DIFF[ore][1];
+    var s = solve(), pick = s.ok[0], b = s.best, mine = s.ok.filter(function (x) { return x.head.name === R.head; })[0], html;
+    var head = "<p class='ovbig' style='margin:0'><strong>" + esc(ore) + ", " + fmt(mass) + " kg</strong> <span class='note'>resistance " + R.res + "%" + (res == null ? " (typical; add your scan's %, like 40%)" : "") + " · " + SHIPS2[R.ship].n + (R.n > 1 ? " ×" + R.n : "") + "</span></p>";
+    if (pick) {
+      var use = mine || pick;
+      html = "<p class='keepnote' style='margin:2px 0'><strong>Yes, you can crack it.</strong> " + describe(use) + ". Power " + fmt(Math.round(use.p)) + " vs " + fmt(Math.round(use.need)) + " needed (" + Math.round((use.p / use.need - 1) * 100) + "% spare).</p>" +
+        (!mine ? "<p class='note' style='margin:0'>Not with your " + esc(R.head) + ": that needs the head above.</p>" : "");
+    } else {
+      html = "<p class='warn' style='margin:2px 0'><strong>No, not with your gear.</strong> Closest: " + describe(b) + ", " + Math.round((1 - b.p / b.need) * 100) + "% short. Max about <strong>" + fmt(Math.round(b.maxMass / 100) * 100) + " kg</strong> at this resistance." +
+        (R.ship !== "mole" ? " A second ship would give " + fmt(Math.round(b.p * (R.n + 1) / R.n)) + " power vs " + fmt(Math.round(b.need)) + "." : "") + "</p>";
+    }
+    var x = pick ? (mine || pick) : b;
+    html += "<p class='note' style='margin:0'>Instability about " + fmt(Math.round(x.inst)) + (x.inst > 600 ? ": jumpy, ease power up" : x.inst < 200 ? ": calm" : "") + ". Uses the head and gear set in Scan and crack.</p>";
+    for (var k in R) delete R[k]; for (var k2 in keep) R[k2] = keep[k2];
+    return "<div>" + head + html + "</div>";
+  };
   function draw() { var f = $("rk-form"), o = $("rk-out"); if (!f) return; f.innerHTML = form(); o.innerHTML = result(); }
   function rerender(id) { save(); $("rk-out").innerHTML = result(); }
   document.addEventListener("input", function (e) { var t = e.target; if (!t.classList || !t.classList.contains("rkin")) return;

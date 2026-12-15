@@ -61,6 +61,17 @@ function Get-JoinLines([string]$path) {
   }
   @($hits.Values)
 }
+# refinery work orders: the game announces every finished, uncollected order at login
+# ("A Refinery Work Order has been Completed at CRU-L1 Ambitious Dream Station"), but it can stop announcing an order you never
+# collected, so every order seen in the last -Days of logs is sent with when it was first and last announced; the page keeps it until ticked
+$rxOrder = '^<(?<t>[^>]+)> \[Notice\] <SHUDEvent_OnNotification> Added notification "A Refinery Work Order has been Completed at (?<at>[^"]+?):? *"'
+$orders = [ordered]@{}
+function Read-Orders([string[]]$lines) { foreach ($l in $lines) { if ($l -match $rxOrder) { $at = $Matches.at.Trim(); $t = Get-LocalTime $Matches.t
+  if ($script:orders.Contains($at)) { if ($t -gt $script:orders[$at].Last) { $script:orders[$at].Last = $t } } else { $script:orders[$at] = [pscustomobject]@{ First = $t; Last = $t } } } } }
+function Get-OrderLines([string]$path) {
+  try { $fs = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite,Delete'); try { $t = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() } } catch { return @() }
+  @([regex]::Matches($t, '(?m)^<[^>]+> \[Notice\] <SHUDEvent_OnNotification> Added notification "A Refinery Work Order[^\r\n]*') | ForEach-Object { $_.Value })
+}
 # a join with no disconnect line ended when the game closed: use the time the log was last written
 function Close-Open($list, [DateTime]$at) { if ($list.Count -and -not $list[$list.Count - 1].Left) { $list[$list.Count - 1].Left = $at } }
 
@@ -69,9 +80,9 @@ $all = New-Object System.Collections.ArrayList
 if ($Live) {
   $since = Get-Since
   $files = @(Get-ChildItem (Join-Path $Live "logbackups\*.log") -ErrorAction SilentlyContinue | Where-Object LastWriteTime -ge $since | Sort-Object LastWriteTime)
-  foreach ($f in $files) { Read-Joins (Get-JoinLines $f.FullName) $all; Close-Open $all $f.LastWriteTime }
+  foreach ($f in $files) { Read-Orders (Get-OrderLines $f.FullName); Read-Joins (Get-JoinLines $f.FullName) $all; Close-Open $all $f.LastWriteTime }
   $gl = Get-Item (Join-Path $Live "Game.log") -ErrorAction SilentlyContinue
-  if ($gl) { Read-Joins (Get-JoinLines $gl.FullName) $all; if (-not (Get-Process StarCitizen -ErrorAction SilentlyContinue)) { Close-Open $all $gl.LastWriteTime } }
+  if ($gl) { Read-Orders (Get-OrderLines $gl.FullName); Read-Joins (Get-JoinLines $gl.FullName) $all; if (-not (Get-Process StarCitizen -ErrorAction SilentlyContinue)) { Close-Open $all $gl.LastWriteTime } }
   $keep = @($all | Where-Object { $_.Time -ge $since } | Sort-Object Time); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) }
   $tj = @($all | Where-Object { $_.Time -ge $today })
   Write-Host "Shards joined today ($($today.ToString('yyyy-MM-dd'))): $($tj.Count) joins ($($all.Count) in the last $Days days)" -ForegroundColor Cyan
@@ -83,8 +94,45 @@ function Get-Json {
   $rows = foreach ($j in $all) { @{ t = $j.Time.ToString('o'); shard = $j.Shard; region = $j.Region; num = $j.Number; server = $j.Server; left = if ($j.Left) { $j.Left.ToString('o') } else { $null } } }
   $gp = Get-Process StarCitizen -ErrorAction SilentlyContinue | Select-Object -First 1
   $gs = $null; if ($gp) { try { $gs = $gp.StartTime.ToString('o') } catch {} }
-  @{ ok = $true; found = [bool]$Live; updated = (Get-Date).ToString('o'); game = [bool]$gp; gameStart = $gs; days = $Days; joins = @($rows) } | ConvertTo-Json -Depth 4 -Compress
+  @{ ok = $true; found = [bool]$Live; updated = (Get-Date).ToString('o'); game = [bool]$gp; gameStart = $gs; days = $Days; joins = @($rows); orders = @($orders.Keys | ForEach-Object { @{ at = $_; first = $orders[$_].First.ToString('o'); t = $orders[$_].Last.ToString('o') } }) } | ConvertTo-Json -Depth 4 -Compress
 }
+# ---- pin the overlay window on top of the game: /pin?on=1, /pin?on=0, /pin?on=t (toggle), /pin (just report)
+Add-Type -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class MvPin {
+  delegate bool EnumProc(IntPtr h, IntPtr p);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr p);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+  public static List<IntPtr> Find() {
+    var hits = new List<IntPtr>();
+    EnumWindows((h, p) => { if (!IsWindowVisible(h)) return true; var sb = new StringBuilder(256); GetWindowText(h, sb, 256); if (sb.ToString().StartsWith("MyVers overlay")) hits.Add(h); return true; }, IntPtr.Zero);
+    return hits;
+  }
+  public static bool IsTop(IntPtr h) { return (GetWindowLong(h, -20) & 0x8) != 0; }
+  // HWND_TOPMOST / HWND_NOTOPMOST, without moving, resizing or focusing the window
+  public static void SetTop(IntPtr h, bool on) { SetWindowPos(h, new IntPtr(on ? -1 : -2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  // tuck the overlay away (minimized) or bring it back, without taking focus from the game
+  public static void SetShown(IntPtr h, bool on) { ShowWindow(h, on ? 4 : 7); }
+}
+"@
+function Set-Pin([string]$on, [string]$show = "") {
+  $wins = [MvPin]::Find(); $top = $wins.Count -gt 0 -and [MvPin]::IsTop($wins[0])   # all overlay windows follow the first one
+  if ($on -eq "1") { $top = $true } elseif ($on -eq "0") { $top = $false } elseif ($on -eq "t") { $top = -not $top }
+  if ($on) { foreach ($w in $wins) { [MvPin]::SetTop($w, $top) } }
+  $shown = $wins.Count -gt 0 -and -not [MvPin]::IsIconic($wins[0])
+  if ($show -eq "1") { $shown = $true } elseif ($show -eq "0") { $shown = $false } elseif ($show -eq "t") { $shown = -not $shown }
+  if ($show) { foreach ($w in $wins) { [MvPin]::SetShown($w, $shown); if ($shown -and $top) { [MvPin]::SetTop($w, $true) } } }
+  @{ ok = $true; found = $wins.Count; pinned = $top; shown = $shown; hotkey = $script:hotkeyText; hidekey = $script:hidekeyText } | ConvertTo-Json -Compress
+}
+$hotkeyText = $null; $hidekeyText = $null
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
 function Send-Reply($ctx) {
@@ -92,7 +140,8 @@ function Send-Reply($ctx) {
   $r.Headers.Add("Access-Control-Allow-Origin", "*"); $r.Headers.Add("Access-Control-Allow-Private-Network", "true"); $r.Headers.Add("Cache-Control", "no-store")
   if ($ctx.Request.HttpMethod -eq "OPTIONS") { $r.Headers.Add("Access-Control-Allow-Methods", "GET"); $r.StatusCode = 204; $r.Close(); return }
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
-  if ($path -eq "/shards.json" -or (-not $Site -and $path -eq "/")) { $b = [Text.Encoding]::UTF8.GetBytes((Get-Json)); $r.ContentType = "application/json" }
+  if ($path -eq "/pin") { $on = $ctx.Request.QueryString["on"]; if ($on -notin @("1", "0", "t")) { $on = "" }; $sh = $ctx.Request.QueryString["show"]; if ($sh -notin @("1", "0", "t")) { $sh = "" }; $b = [Text.Encoding]::UTF8.GetBytes((Set-Pin $on $sh)); $r.ContentType = "application/json" }
+  elseif ($path -eq "/shards.json" -or (-not $Site -and $path -eq "/")) { $b = [Text.Encoding]::UTF8.GetBytes((Get-Json)); $r.ContentType = "application/json" }
   elseif ($Site) {
     $rel = if ($path -eq "/") { "index.html" } else { $path.TrimStart('/') -replace '/', '\' }
     $full = [IO.Path]::GetFullPath((Join-Path $Site $rel))
@@ -112,7 +161,6 @@ try { $http.Start() } catch {
 $pending = $http.GetContextAsync()
 Write-Host "MyVers helper running on $base. Leave this window open while you play; close it to stop." -ForegroundColor Green
 if ($Open) { Start-Process "$base$Open" }
-
 # ---- tray icon: no window, just an icon by the clock with Open, Overlay and Quit
 $ni = $null; $quit = $false
 if ($Tray) {
@@ -132,6 +180,22 @@ if ($Tray) {
   [void]$menu.Items.Add("Open MyVers", $null, { Start-Process "$base/" })
   $ovcmd = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"   # small window pinned on top of the game
   [void]$menu.Items.Add("Open overlay", $null, { if (Test-Path $ovcmd) { Start-Process cmd.exe -ArgumentList "/c", "`"$ovcmd`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } })
+  # Win+Alt+P pins or unpins and Win+Alt+O hides or shows the overlay window from anywhere, even in the game (no Ctrl, so you don't crouch)
+  Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @"
+public class MvHot : System.Windows.Forms.NativeWindow {
+  [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool RegisterHotKey(System.IntPtr h, int id, uint mods, uint key);
+  public static int Hits, HideHits;
+  public bool Ok, HideOk;
+  public MvHot() { CreateHandle(new System.Windows.Forms.CreateParams());
+    Ok = RegisterHotKey(Handle, 1, 0x0001 | 0x0008 | 0x4000, 0x50);       // Win + Alt + P: pin or unpin
+    HideOk = RegisterHotKey(Handle, 2, 0x0001 | 0x0008 | 0x4000, 0x4F); } // Win + Alt + O: hide or show the overlay
+  protected override void WndProc(ref System.Windows.Forms.Message m) { if (m.Msg == 0x0312) { if (m.WParam.ToInt32() == 2) HideHits++; else Hits++; } base.WndProc(ref m); }
+}
+"@
+  $hot = New-Object MvHot
+  if ($hot.Ok) { $hotkeyText = "Win+Alt+P" }; if ($hot.HideOk) { $hidekeyText = "Win+Alt+O" }
+  [void]$menu.Items.Add("Hide or show overlay" + $(if ($hidekeyText) { " ($hidekeyText)" } else { "" }), $null, { [void](Set-Pin "" "t") })
+  [void]$menu.Items.Add("Pin or unpin overlay" + $(if ($hotkeyText) { " ($hotkeyText)" } else { "" }), $null, { [void](Set-Pin "t") })
   [void]$menu.Items.Add("Shard watch", $null, { Start-Process "$base/#tools" })
   [void]$menu.Items.Add("-")
   [void]$menu.Items.Add("Quit MyVers", $null, { $script:quit = $true })
@@ -162,7 +226,7 @@ $next = (Get-Date).AddSeconds($Every)
 try {
   while (-not $quit) {
     while ($pending.Wait(150)) { $ctx = $pending.Result; $pending = $http.GetContextAsync(); try { Send-Reply $ctx } catch {} }
-    if ($ni) { [Windows.Forms.Application]::DoEvents() }
+    if ($ni) { [Windows.Forms.Application]::DoEvents(); if ([MvHot]::Hits) { [MvHot]::Hits = 0; [void](Set-Pin "t") }; if ([MvHot]::HideHits) { [MvHot]::HideHits = 0; [void](Set-Pin "" "t") } }
     if ((Get-Date) -lt $next) { continue }
     $next = (Get-Date).AddSeconds($Every)
     if ((Get-Date).Date -ne $today) { $today = (Get-Date).Date; $since = Get-Since; $keep = @($all | Where-Object { $_.Time -ge $since }); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) } }   # drop days older than -Days
@@ -176,7 +240,9 @@ try {
     try { [void]$fs.Seek($pos, 'Begin'); $sr = New-Object IO.StreamReader($fs); $chunk = $rest + $sr.ReadToEnd(); $pos = $fs.Position } finally { $fs.Dispose() }
     $lines = $chunk -split "`r?`n"; $rest = $lines[-1]; $lines = if ($lines.Count -gt 1) { $lines[0..($lines.Count - 2)] } else { @() }   # keep a half-written last line for next time
     $before = $all.Count; $wasLeft = if ($all.Count) { $all[$all.Count - 1].Left } else { 1 }
-    Read-Joins $lines $all
+    Read-Joins $lines $all; $was = @{}; foreach ($k in $orders.Keys) { $was[$k] = $orders[$k].Last }; Read-Orders $lines
+    $new = @($orders.Keys | Where-Object { -not $was.ContainsKey($_) -or $orders[$_].Last -gt $was[$_] })
+    if ($ni -and $new.Count) { $ni.ShowBalloonTip(6000, "Refinery work order ready", ($new -join ", "), 'Info') }
     for ($i = $before; $i -lt $all.Count; $i++) { $j = $all[$i]
       Write-Host ("{0}  JOINED  {1}   (region {2}, shard {3}, {4})" -f $j.Time.ToString('HH:mm:ss'), $j.Shard, $j.Region, $j.Number, $j.Server) -ForegroundColor Green
       Set-TrayText "MyVers - on shard $($j.Number) since $($j.Time.ToString('HH:mm'))"
