@@ -401,6 +401,12 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
 .ovlive .k { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
 .ovlive strong { font-family: var(--font-mono); }
 .ovlive .bad { color: var(--bad); }
+.ovlive .it { display: inline-flex; align-items: center; gap: 5px; }
+.ovlive .ic { flex: none; color: var(--accent); opacity: .9; }
+.ovlive .it.bad .ic, .ovlive .it.bad strong { color: var(--bad); }
+.ovlive .it.good .ic { color: var(--good); }
+.ovlive .it.qt .ic { color: var(--copper); }
+.ovlive .it.end { margin-left: auto; }
 .telgrid { display: grid; gap: 8px; max-width: 640px; }
 .telgrid .rowf { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .telgrid code.big { font-size: 1.2rem; letter-spacing: .12em; }
@@ -830,7 +836,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
     <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
-    <div id="ov-live" class="ovlive" hidden></div>
+    <div id="ov-tel" class="ovlive" hidden></div>
     <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part, blueprint or commodity</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield, Iron"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
@@ -4243,10 +4249,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     "no-game": "The game is not running, or Game Telemetry is off", "no-passphrase": "Paste the passphrase below",
     "bad-passphrase": "The game refused the passphrase", stale: "The game stopped sending", error: "Error"
   };
-  function eta(s) { if (s == null) return ""; s = Math.max(0, s); return s >= 60 ? Math.floor(s / 60) + " min " + ("0" + (s % 60)).slice(-2) + " s" : s + " s"; }
+  function eta(s) { if (s == null) return ""; s = Math.max(0, s); if (s >= 3600) return Math.floor(s / 3600) + " h " + Math.floor((s % 3600) / 60) + " min"; return s >= 60 ? Math.floor(s / 60) + " min " + ("0" + (s % 60)).slice(-2) + " s" : s + " s"; }
   function num(n) { return n == null ? "" : Number(n).toLocaleString("en-US"); }
-  function bar(label, v) { return v == null ? "" : "<span><span class='k'>" + label + "</span> <strong" + (v < 25 ? " class='bad'" : "") + ">" + v + "%</strong></span>"; }
-
   // ---- follow the game's location in the rest of MyVers (Plan, Rock check, Crafting, the Start page)
   function follow(loc) {
     if (!loc || get("vmb-tel-follow", "1") !== "1" || typeof LOCS === "undefined") return;
@@ -4255,21 +4259,43 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (hit && hit[1] !== get("vmb-loc", "") && window.setHere) window.setHere(hit[1]);
   }
 
+  // small line icons (24x24, drawn with the text colour), one per item in the live strip
+  var ICO = {
+    here: "<path d='M12 21s-6.5-6.1-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.9-6.5 11-6.5 11z'/><circle cx='12' cy='10' r='2.4'/>",
+    law: "<path d='M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z'/><path d='M9 12l2 2 4-4'/>",
+    crime: "<path d='M12 3l9.5 16.5h-19z'/><path d='M12 10v4'/><circle cx='12' cy='17' r='.6'/>",
+    uec: "<circle cx='12' cy='12' r='8.5'/><path d='M14.8 9.2c-.6-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.9-2.8 2.1 0 2.9 5.8 1.5 5.8 4.3 0 1.2-1.2 2.1-2.9 2.1-1.3 0-2.4-.6-3-1.5M12 6v1.8M12 16.2V18'/>",
+    ship: "<path d='M12 2.5l2.2 6.8 7.3 4.2-7.3 1.6L12 21.5l-2.2-6.4-7.3-1.6 7.3-4.2z'/>",
+    hull: "<path d='M14.5 6.5a4 4 0 0 0-5.3 5.2L3.5 17.4l3.1 3.1 5.7-5.7a4 4 0 0 0 5.2-5.3l-2.4 2.4-2.6-.5-.5-2.6z'/>",
+    shield: "<path d='M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z'/><path d='M8.5 11.5c1.2-2 5.8-2 7 0'/>",
+    fuel: "<path d='M12 3.5s-5.5 6.2-5.5 10a5.5 5.5 0 0 0 11 0c0-3.8-5.5-10-5.5-10z'/><path d='M9.5 14a2.5 2.5 0 0 0 2.5 2.5'/>",
+    qfuel: "<circle cx='12' cy='12' r='2.2'/><ellipse cx='12' cy='12' rx='9' ry='3.6'/><ellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(60 12 12)'/><ellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(120 12 12)'/>",
+    land: "<path d='M4 20h16'/><path d='M12 4v11'/><path d='M7.5 10.5L12 15l4.5-4.5'/>",
+    qt: "<path d='M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z'/>",
+    mission: "<circle cx='12' cy='12' r='8.5'/><circle cx='12' cy='12' r='4.5'/><circle cx='12' cy='12' r='.8'/>",
+    clock: "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>",
+    obj: "<path d='M5 21V4'/><path d='M5 4.5h11l-2 3.5 2 3.5H5'/>"
+  };
+  function ic(n, cls) { return "<svg class='ic" + (cls ? " " + cls : "") + "' viewBox='0 0 24 24' width='15' height='15' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + ICO[n] + "</svg>"; }
+  function item(n, html, cls) { return "<span class='it" + (cls ? " " + cls : "") + "'>" + ic(n) + html + "</span>"; }
+  function bar(n, label, v) { return v == null ? "" : item(n, "<span class='k'>" + label + "</span> <strong>" + v + "%</strong>", v < 25 ? "bad" : ""); }
   function drawStrip() {
-    var box = $("ov-live"); if (!box) return;
-    if (!snap || snap.status !== "live") { box.hidden = true; return; }
+    var box = $("ov-tel"); if (!box) return;
+    if (!snap || snap.status !== "live") { if (!box.hidden) box.hidden = true; return; }
     var s = snap, h = "", l = s.loc;
-    h += "<div class='row'><span class='k'>Here</span> <strong>" + esc(l ? l.place : "Unknown") + "</strong>" +
-      (l && l.body && l.body !== l.place ? "<span>" + esc(l.body) + "</span>" : "") +
-      (l && l.jurisdiction ? "<span>" + esc(l.jurisdiction) + (l.armistice ? ", armistice" : "") + "</span>" : "") +
-      (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") +
-      (s.uec != null ? "<span style='margin-left:auto'><strong>" + num(s.uec) + "</strong> aUEC</span>" : "") + "</div>";
-    if (s.ship) h += "<div class='row'><span class='k'>Ship</span> <strong>" + esc(s.ship.name) + "</strong>" + bar("Hull", s.ship.hull) + bar("Shields", s.ship.shields) + bar("H2", s.ship.fuel) + bar("QT", s.ship.qfuel) + (s.ship.landed ? "<span>landed</span>" : "") + "</div>";
-    if (s.qt) h += "<div class='row'><span class='k'>Quantum</span> <strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong><span>" +
-      esc(s.qt.state === "traveling" ? eta(s.qt.eta) + (s.qt.km != null ? ", " + num(s.qt.km) + " km" : "") : s.qt.state === "aligning" ? "spooling " + (s.qt.spool || 0) + "%" : s.qt.state) + "</span></div>";
-    if (s.contract) { var c = s.contract; h += "<div class='row'><span class='k'>Mission</span> <strong>" + esc(c.title) + "</strong>" + (c.total ? "<span>" + c.done + " of " + c.total + "</span>" : "") +
-      (c.endsAt ? "<span>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" + (c.objective ? "<div class='row'><span>" + esc(c.objective) + "</span></div>" : ""); }
-    box.innerHTML = h; box.hidden = false;
+    h += "<div class='row'>" + item("here", "<strong>" + esc(l ? l.place : "Unknown") + "</strong>" + (l && l.body && l.body !== l.place ? " <span>" + esc(l.body) + "</span>" : "")) +
+      (l && l.jurisdiction ? item("law", esc(l.jurisdiction) + (l.armistice ? ", armistice" : ""), l.armistice ? "good" : "") : "") +
+      (s.crime ? item("crime", "CrimeStat " + s.crime, "bad") : "") +
+      (s.uec != null ? item("uec", "<strong>" + num(s.uec) + "</strong> aUEC", "end") : "") + "</div>";
+    if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + bar("shield", "Shields", s.ship.shields) +
+      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + "</div>";
+    if (s.qt) h += "<div class='row'>" + item("qt", "<strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong>", "qt") +
+      (s.qt.state === "traveling" ? item("clock", esc(eta(s.qt.eta) + (s.qt.km != null ? ", " + num(s.qt.km) + " km" : ""))) : "<span>" + esc(s.qt.state === "aligning" ? "spooling " + (s.qt.spool || 0) + "%" : s.qt.state) + "</span>") + "</div>";
+    if (s.contract) { var c = s.contract; h += "<div class='row'>" + item("mission", "<strong>" + esc(c.title) + "</strong>") + (c.total ? "<span>" + c.done + " of " + c.total + "</span>" : "") +
+      (c.endsAt ? item("clock", eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left") : "") + "</div>" + (c.objective ? "<div class='row'>" + item("obj", esc(c.objective)) + "</div>" : ""); }
+    // only touch the page when something shown has changed, so the overlay does not flicker
+    if (box._h !== h) { box._h = h; box.innerHTML = h; }
+    if (box.hidden) box.hidden = false;
   }
 
   function drawTools() {
@@ -4299,7 +4325,10 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<li>Optional: set <strong>Game Telemetry Debug Info</strong> to Yes to get your shard name straight from the game.</li>" +
       "<li>Copy the <strong>Game Telemetry Passphrase</strong> and paste it above. It is saved on this PC only, in tools/telemetry/settings.json.</li></ol>" +
       "<p class='src' style='margin:0'>Telemetry is CIG's official API for companion apps. MyVers is an independent fan project, not endorsed by RSI or Cloud Imperium Games.</p></details>";
-    box.innerHTML = h + "</div>";
+    h += "</div>";
+    // leave the card alone while it is unchanged, or while you are typing in it
+    if (box._h === h || (document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.activeElement.type !== "checkbox")) return;
+    box._h = h; box.innerHTML = h;
   }
   function draw() { drawStrip(); drawTools(); }
 

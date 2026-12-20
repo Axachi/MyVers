@@ -45,9 +45,11 @@ let snap = { ok: true, status: settings.passphrase ? "connecting" : "no-passphra
 let lastFrameAt = 0, lastSeq = -1, shardFromLog = null, version = 0;
 const listeners = new Set();
 function publish(next) {
-  const was = JSON.stringify({ ...snap, updated: 0 });
+  // The frame counter and the clock change every frame; only a change in what MyVers shows counts as new.
+  const shown = (o) => JSON.stringify({ ...o, updated: 0, seq: 0 });
+  const was = shown(snap);
   snap = { ...next, ok: true, updated: new Date().toISOString() };
-  if (JSON.stringify({ ...snap, updated: 0 }) !== was) version++;
+  if (shown(snap) !== was) version++;
 }
 // Without a live stream the old game data is dropped, so MyVers never shows a stale position or ship.
 function setStatus(status, detail) { publish({ status, detail: detail || undefined, shard: shardFromLog, shardFrom: shardFromLog ? "log" : null }); }
