@@ -31,6 +31,31 @@ Current version: **v1.2.0** (game data from patch 4.10.3; live game data needs A
 
 If Windows says it protected your PC, click *More info*, then *Run anyway*.
 
+### Live game data (optional, Star Citizen Alpha 5.0 and later)
+
+Shows your location, ship, quantum trip, mission and aUEC in MyVers while you play. You do not need the Star Citizen SDK; MyVers already has what it needs from it.
+
+1. Install **[Node.js](https://nodejs.org)**: pick the **LTS** version and click through the installer with the normal choices. You only do this once.
+2. Quit MyVers (right-click the M icon by the clock, *Quit MyVers*) and start it again. The first start takes a little longer while it sets itself up.
+3. In Star Citizen, open **Options**, then **Comms, FOIP, VR & Head Tracking**, and set **Game Telemetry** to **Yes**. Leave *Game Telemetry Actions* off; MyVers only reads.
+4. Copy the **Game Telemetry Passphrase** shown there.
+5. In MyVers, open **Tools**, scroll to **Live game data**, paste the passphrase and click **Save**. It should say **Live** within a few seconds.
+
+Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your shard name straight from the game.
+
+### On your phone (Android)
+
+1. On the phone, open the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and tap **MyVers.apk** to download it.
+2. Open the downloaded file. Android asks to allow installs from your browser: tap *Settings*, turn on *Allow from this source*, go back and tap **Install**. If Play Protect warns about an unknown app, tap *More details*, then *Install anyway*.
+3. For live game data on the phone: on the PC, open **Tools > Live game data** and tick **Let my phone read it over home Wi-Fi**. If Windows asks about Node.js and the firewall, allow **Private networks** only.
+4. The PC now shows a **PC address** and a 6-digit **pairing code**. In the app, open **Tools > Live game data**, type both in and tap **Connect**. The phone and the PC must be on the same Wi-Fi.
+
+### On a second monitor or touch screen
+
+1. Double-click **`start-second-screen.cmd`**, or right-click the M icon by the clock and pick *Open second screen*.
+2. MyVers opens full size on your other monitor, with big live cards and the overlay beside them. Tap **Full screen** to hide the window frame.
+3. With more than two monitors, `start-second-screen.cmd 2` picks monitor 2.
+
 Also in the folder:
 
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
