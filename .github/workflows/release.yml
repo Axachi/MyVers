@@ -1,0 +1,31 @@
+# Publishes a GitHub release when a version tag (v1.2.0, ...) is pushed.
+# The notes come from .github/release-notes/<tag>.md; the latest Android APK is attached.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          NOTES=".github/release-notes/$TAG.md"
+          [ -f "$NOTES" ] || { echo "MyVers $TAG" > "$NOTES"; }
+          gh release download android -p MyVers.apk -D apk || true
+          FILES=""; [ -f apk/MyVers.apk ] && FILES="apk/MyVers.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "MyVers $TAG" --notes-file "$NOTES"
+            [ -n "$FILES" ] && gh release upload "$TAG" $FILES --clobber
+          else
+            gh release create "$TAG" $FILES --title "MyVers $TAG" --notes-file "$NOTES" --verify-tag --latest
+          fi
