@@ -377,6 +377,41 @@ h2 { letter-spacing: -0.005em; }
 .crcard { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .crctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .crset { display: grid; gap: 6px; }
+/* second screen: a full-window touch dashboard on another monitor, live cards left and the overlay right */
+html.dashmode .topbar, html.dashmode .appfoot, html.dashmode #themeline, html.dashmode #subtabs { display: none; }
+html.dashmode .wrap { max-width: none; padding: 10px 12px; }
+html.dashmode body { background: var(--bg); color: var(--fg); }
+.dash { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr); gap: 12px; height: calc(100vh - 20px); }
+.dash[hidden] { display: none; }
+@media (max-aspect-ratio: 1/1) { .dash { grid-template-columns: 1fr; grid-template-rows: auto minmax(420px, 1fr); height: auto; min-height: calc(100vh - 20px); } }
+.dashmain { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: auto; }
+.dashtop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dashtop h2 { margin: 0; font-size: 1.3rem; }
+.dashtop .dashclock { margin-left: auto; font: 600 1.4rem var(--font-mono); }
+.dashtop .btn { min-height: 48px; padding: 0 18px; font-size: 1rem; }
+.dashside { width: 100%; height: 100%; min-height: 420px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+#dash-live { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-content: start; }
+.dcard { display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; align-content: start; }
+.dcard.wide { grid-column: 1 / -1; }
+.dcard .dk { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 600 .85rem var(--font-body, inherit); text-transform: uppercase; letter-spacing: .06em; }
+.dcard .dk .ic { color: var(--accent); }
+.dcard .big { font: 700 clamp(1.5rem, 2.6vw, 2.4rem)/1.1 var(--font-display, inherit); }
+.dcard .huge { font: 700 clamp(2.4rem, 5vw, 4.4rem)/1 var(--font-mono); color: var(--copper); }
+.dcard .sub { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 1.05rem; }
+.dcard .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .95rem; }
+.dcard .chip.good { color: var(--good); border-color: var(--good); }
+.dcard .chip.bad { color: var(--bad); border-color: var(--bad); }
+.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ring { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: .9rem; color: var(--muted); }
+.ring svg { width: min(100%, 120px); height: auto; }
+.ring .val { font: 700 1.1rem var(--font-mono); fill: var(--fg); }
+.dbar { height: 12px; border-radius: 999px; background: var(--bar-track); overflow: hidden; }
+.dbar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .4s; }
+.dwait { font-size: 1.1rem; }
+/* touch screens: bigger buttons everywhere */
+@media (pointer: coarse) { .btn, .ovmenu button, .subtab { min-height: 44px; } .ovmenu button { padding: 10px 12px; font-size: .95rem; } }
+/* the overlay inside the second screen: no window buttons and no live strip (the cards show it) */
+html.inframe #ov-pin, html.inframe .ovhead [data-go="tools"], html.inframe #ov-tel { display: none !important; }
 /* in-game overlay: a narrow page with no header or footer, pinned on top of the game */
 html.ovmode .topbar, html.ovmode .appfoot, html.ovmode #themeline { display: none; }
 html.ovmode .wrap { max-width: none; padding-top: 6px; }
@@ -854,10 +889,20 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
   </section>
 
+  <section data-tab="dash" class="dash" aria-labelledby="dash-h" hidden>
+    <div class="dashmain">
+      <div class="dashtop"><h2 id="dash-h">MyVers</h2><span id="dash-clock" class="dashclock"></span>
+        <button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn" data-go="tools">Exit</button></div>
+      <div id="dash-live" aria-live="off"></div>
+    </div>
+    <iframe class="dashside" id="dash-side" title="MyVers overlay: search, guide, refinery and mining run"></iframe>
+  </section>
+
   <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
     <h2 id="tl-h">Tools</h2>
     <p class="res-note">Quick references to keep open while you play, shortcuts to the tools in MyVers, and other community sites worth knowing.</p>
     <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="overlay">Open the in-game overlay</button> A small page to pin on top of Star Citizen: signature decoder, nearest refinery and your ore request. Open it in its own window at <code>#overlay</code>.</p>
+    <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="dash">Open the second screen</button> For a second monitor or touch screen: big live cards for your ship, quantum trip and mission, with the overlay beside them. <strong>start-second-screen.cmd</strong> opens it full size on your other monitor.</p>
 
     <h3 class="sub-h" id="tl-shard-h">Shard watch</h3>
     <p class="res-note" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
@@ -2653,7 +2698,7 @@ var GROUPS = {
   sell: [["haul", "My haul"], ["resources", "Ore prices"], ["here", "At my location"]],
   craft: [["craft", "Blueprints"], ["missions", "Missions"]],
   fly: [["ships", "Mining ships"], ["shipyard", "Shipyard"]],
-  tools: [["tools", "Tools"], ["overlay", "Overlay"]]
+  tools: [["tools", "Tools"], ["overlay", "Overlay"], ["dash", "Second screen"]]
 };
 var TABS = [], GROUP_OF = {}, LASTIN = {};
 Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (p) { TABS.push(p[0]); GROUP_OF[p[0]] = g; }); });
@@ -2662,7 +2707,9 @@ function showTab(t) {
   if (TABS.indexOf(t) < 0) t = "welcome";
   document.querySelectorAll("section[data-tab]").forEach(function (s) { s.hidden = s.dataset.tab !== t; });
   document.documentElement.classList.toggle("ovmode", t === "overlay");
-  document.title = t === "overlay" ? "MyVers overlay" : "MyVers"; // tools/overlay-opacity.ps1 finds the window by this title
+  document.documentElement.classList.toggle("dashmode", t === "dash");
+  document.title = t === "overlay" ? "MyVers overlay" : t === "dash" ? "MyVers second screen" : "MyVers"; // tools/second-screen.ps1 finds that window by title
+  if (t === "dash" && window.showDash) window.showDash(); // tools/overlay-opacity.ps1 finds the window by this title
   if (t === "overlay" && window.drawOverlay) window.drawOverlay();
   if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
   if (t === "missions" && window.drawMissions) window.drawMissions();
@@ -4236,6 +4283,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var put = function (k, v) { try { if (v == null || v === "") localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var DEF = "http://localhost:47801";
+  if (window !== window.top) document.documentElement.classList.add("inframe"); // the overlay inside the second screen
   var APP = /MyVersApp\//.test(navigator.userAgent); // the MyVers Android app: no helper on the phone itself, and http to the PC is allowed
   function isLocal(b) { return !APP && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(b); }
   var base = get("vmb-tel-url", DEF).replace(/\/+$/, ""), key = get("vmb-tel-key", "");
@@ -4330,7 +4378,58 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (box._h === h || (document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.activeElement.type !== "checkbox")) return;
     box._h = h; box.innerHTML = h;
   }
-  function draw() { drawStrip(); drawTools(); }
+  // ---- the second screen (#dash): big touch cards with the same live data
+  function ring(label, v, n) {
+    var C = 2 * Math.PI * 34, f = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100, col = v == null ? "var(--line)" : v < 25 ? "var(--bad)" : v < 50 ? "var(--copper)" : "var(--accent)";
+    return "<div class='ring'><svg viewBox='0 0 80 80' aria-hidden='true'><circle cx='40' cy='40' r='34' fill='none' stroke='var(--bar-track)' stroke-width='8'/>" +
+      "<circle cx='40' cy='40' r='34' fill='none' stroke='" + col + "' stroke-width='8' stroke-linecap='round' stroke-dasharray='" + (C * f).toFixed(1) + " " + C.toFixed(1) + "' transform='rotate(-90 40 40)'/>" +
+      "<text x='40' y='45' text-anchor='middle' class='val'>" + (v == null ? "-" : v + "%") + "</text></svg>" +
+      "<span>" + ic(n) + " " + label + "</span></div>";
+  }
+  function card(icon, title, body, cls) { return "<section class='dcard" + (cls ? " " + cls : "") + "'><div class='dk'>" + ic(icon) + esc(title) + "</div>" + body + "</section>"; }
+  function drawDash() {
+    var box = $("dash-live"); if (!box || box.closest("section").hidden) return;
+    var s = snap, h = "";
+    if (!s || s.status !== "live") {
+      h = card("here", "Waiting for the game", "<p class='big' style='margin:0'>" + esc(blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status) + "</p>" +
+        "<p class='dwait' style='margin:0'>" + (reach ? "Start Star Citizen with Game Telemetry on. The cards fill in as soon as you are in the game." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.") + "</p>" +
+        "<p style='margin:0'><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p>", "wide");
+    } else {
+      var l = s.loc || {};
+      h += card("here", "Location", "<div class='big'>" + esc(l.place || "Unknown") + "</div><div class='sub'>" + (l.body && l.body !== l.place ? "<span>" + esc(l.body) + "</span>" : "") + (l.system && l.system !== l.place ? "<span>" + esc(l.system) + "</span>" : "") + "</div>" +
+        "<div class='sub'>" + (l.jurisdiction ? "<span class='chip" + (l.armistice ? " good" : "") + "'>" + ic("law") + esc(l.jurisdiction) + (l.armistice ? ", armistice" : "") + "</span>" : "") +
+        (s.crime ? "<span class='chip bad'>" + ic("crime") + "CrimeStat " + s.crime + "</span>" : "") + (s.shard ? "<span class='chip'>Shard " + esc(String(s.shard).replace(/^pub_/, "")) + "</span>" : "") + "</div>");
+      h += card("uec", "Wallet", "<div class='big'>" + num(s.uec) + " <span style='font-size:.55em'>aUEC</span></div>");
+      if (s.ship) h += card("ship", s.ship.name || "Ship", "<div class='rings'>" + ring("Hull", s.ship.hull, "hull") + ring("Shields", s.ship.shields, "shield") + ring("H2", s.ship.fuel, "fuel") + ring("QT fuel", s.ship.qfuel, "qfuel") + "</div>" +
+        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") + "</div>", "wide");
+      if (s.qt) h += card("qt", s.qt.to ? "Quantum to " + s.qt.to : s.qt.state === "traveling" ? "In quantum travel" : "Quantum drive",
+        s.qt.state === "traveling" ? "<div class='huge'>" + esc(eta(s.qt.eta) || "-") + "</div><div class='sub'><span>" + (s.qt.km != null ? num(s.qt.km) + " km to go" : "") + "</span></div>"
+          : "<div class='big'>" + esc(s.qt.state === "aligning" ? "Spooling" : s.qt.state === "cooldown" ? "Cooling down" : s.qt.state) + "</div><div class='dbar'><span style='width:" + (s.qt.spool || 0) + "%'></span></div>", "wide");
+      if (s.contract) { var c = s.contract, pc = c.total ? Math.round(100 * c.done / c.total) : 0;
+        h += card("mission", "Mission", "<div class='big'>" + esc(c.title) + "</div>" + (c.objective ? "<div class='sub'>" + ic("obj") + "<span>" + esc(c.objective) + "</span></div>" : "") +
+          (c.total ? "<div class='dbar'><span style='width:" + pc + "%'></span></div><div class='sub'><span>" + c.done + " of " + c.total + " objectives</span>" + (c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" : ""), "wide"); }
+    }
+    if (box._h !== h) { box._h = h; box.innerHTML = h; }
+  }
+  var wake = null;
+  function keepAwake() { if (navigator.wakeLock && !wake && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {}); }
+  window.showDash = function () {
+    var f = $("dash-side"); if (f && !f.src) f.src = "index.html?frame=1#overlay";
+    keepAwake(); drawDash(); tickDash();
+  };
+  function tickDash() {
+    var c = $("dash-clock"); if (!c || c.closest("section").hidden) return;
+    c.textContent = new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    [].forEach.call(document.querySelectorAll("[data-dashleft]"), function (x) { x.textContent = eta(Math.round((Number(x.dataset.dashleft) - Date.now()) / 1000)) + " left"; });
+  }
+  setInterval(tickDash, 1000);
+  document.addEventListener("visibilitychange", function () { if (/dash/.test(location.hash)) keepAwake(); });
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-dashfull]")) return;
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
+  });
+
+  function draw() { drawStrip(); drawTools(); drawDash(); }
 
   function onSnap(d) {
     lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d;

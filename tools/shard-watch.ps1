@@ -198,6 +198,8 @@ if ($Tray) {
   [void]$menu.Items.Add("Open MyVers", $null, { Start-Process "$base/" })
   $ovcmd = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"   # small window pinned on top of the game
   [void]$menu.Items.Add("Open overlay", $null, { if (Test-Path $ovcmd) { Start-Process cmd.exe -ArgumentList "/c", "`"$ovcmd`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } })
+  $sscmd = Join-Path $PSScriptRoot "second-screen.ps1"   # big live cards, full size on the other monitor
+  [void]$menu.Items.Add("Open second screen", $null, { Start-Process powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$sscmd`"", "-Port", $Port -WindowStyle Hidden })
   # Win+Alt+P pins or unpins and Win+Alt+O hides or shows the overlay window from anywhere, even in the game (no Ctrl, so you don't crouch)
   Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @"
 public class MvHot : System.Windows.Forms.NativeWindow {

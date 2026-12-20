@@ -35,6 +35,7 @@ Also in the folder:
 
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
 - **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
+- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: big live cards for your ship, quantum trip and mission, with the overlay beside them. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
 
 ## How it works
 
@@ -55,6 +56,7 @@ index.html             forwards to myvers/
 start-myvers.cmd       starts MyVers and Shard watch (double-click)
 start-shard-watch.cmd  starts only the shard helper
 start-overlay.cmd      opens the in-game overlay in a small window
+start-second-screen.cmd  opens the second screen on your other monitor (tools/second-screen.ps1)
 myvers/index.html      the app: HTML, CSS and JavaScript in one file
 myvers/crafting.json   blueprints, materials and missions
 myvers/ships.json      ships, their components, and buy/rent prices
