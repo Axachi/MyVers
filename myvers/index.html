@@ -698,6 +698,12 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
         <option value="pyro">Pyro</option>
         <option value="nyx">Nyx</option>
       </select>
+      <label for="sc-clock">Clock</label>
+      <select id="sc-clock" data-clockpick>
+        <option value="">Automatic</option>
+        <option value="24">24-hour</option>
+        <option value="12">12-hour</option>
+      </select>
     </div>
   </div>
   <nav class="subtabs" id="subtabs" aria-label="Pages in this section"><div class="subin" id="subin"></div></nav>
@@ -1434,6 +1440,17 @@ var RES = [
 
 var SYSNAME = { stanton: "Stanton", pyro: "Pyro", nyx: "Nyx" };
 function fmt(n) { return n.toLocaleString("en-US"); }
+// Clock: "24" (14:05), "12" (2:05 PM) or "" (the computer's own setting). Saved in vmb-clock; set in the header or the overlay settings.
+function clockPref() { try { return localStorage.getItem("vmb-clock") || ""; } catch (e) { return ""; } }
+function clockOpts() { var c = clockPref(), o = { hour: "2-digit", minute: "2-digit" }; if (c === "24") o.hourCycle = "h23"; else if (c === "12") { o.hour12 = true; o.hour = "numeric"; } return o; }
+function hhmm(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, clockOpts()); }
+function setClock(v) {
+  try { if (v) localStorage.setItem("vmb-clock", v); else localStorage.removeItem("vmb-clock"); } catch (e) {}
+  [].forEach.call(document.querySelectorAll("[data-clockpick]"), function (x) { x.value = v; });
+  if (window.drawOverlay) window.drawOverlay(); if (window.shardPoll) window.shardPoll(); if (window.showDash && /dash/.test(location.hash)) window.showDash();
+}
+document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("[data-clockpick]")) setClock(e.target.value); });
+document.addEventListener("DOMContentLoaded", function () { [].forEach.call(document.querySelectorAll("[data-clockpick]"), function (x) { x.value = clockPref(); }); });
 
 // Spawn spots with their share, from a "Mine at" text. A share at the end of a group, e.g. "Fairo, Pyro IV (28.5%)", counts for every place in it.
 // Place strings match the Plan's spot chips, so a pick here is the same pick there.
@@ -4163,6 +4180,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<p class='note' id='ov-setmsg' aria-live='polite' style='margin:0'>" + (on === "custom" ? "Using your own colours \u2713 Saved." : on ? "Using " + PRE[on].name + " \u2713 Saved." : "Using the site's colours.") + "</p>" +
       "<div class='ovset'>" + KEYS.map(function (k) { return "<label>" + k[1] + "<input type='color' data-ovcol='" + k[0] + "' value='" + esc(/^#[0-9a-f]{6}$/i.test(cur(k[0])) ? cur(k[0]) : "#000000") + "'></label>"; }).join("") +
       "<label>Text size <input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label></div>" +
+      "<label style='display:flex;gap:8px;align-items:center;font-size:.9rem'>Clock <select data-clockpick style='width:auto'>" + [["", "Automatic"], ["24", "24-hour"], ["12", "12-hour"]].map(function (o) { return "<option value='" + o[0] + "'" + (clockPref() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
       "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-ovfit style='width:auto'" + (get("vmb-ovfit", "1") === "1" ? " checked" : "") + "> Shrink to fit when the window is narrow</label>" +
       "<p style='margin:0'><button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
   }
@@ -4204,7 +4222,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     "19003": "Login or lobby problem on CIG's side. Try again later.", "19004": "Login or lobby problem on CIG's side. Try again later." };
   function list() { try { return JSON.parse(localStorage.getItem("vmb-shardlog") || "[]"); } catch (e) { return []; } }
   function save(l) { try { localStorage.setItem("vmb-shardlog", JSON.stringify(l.slice(0, 30))); } catch (e) {} }
-  function when(t) { var d = new Date(t); return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  function when(t) { var d = new Date(t); return d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " " + hhmm(d); }
   window.drawShardLog = function () {
     var box = $("ov-log"); if (!box) return;
     var l = list();
@@ -4223,7 +4241,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var CAUSE = { "30016": "the server closed the connection", "30000": "connection to the server lost", "30018": "timed out" };
   var PARSED = [];
   function region(sh) { var m = /^pub_([a-z]+?)(\d+)/.exec(sh || ""); if (!m) return ""; return REG[m[1]] || m[1].toUpperCase(); }
-  function hm(t) { var d = new Date(t); return isNaN(d) ? t : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  function hm(t) { var d = new Date(t); return isNaN(d) ? t : hhmm(d); }
   function parseLog(txt) {
     var ev = [], cur = null, re = /^<([^>]+)> \[Notice\] <(Join PU|Error Popup Opened|Channel Disconnected)> (.*)$/gm, m;
     while ((m = re.exec(txt))) {
@@ -4419,7 +4437,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   };
   function tickDash() {
     var c = $("dash-clock"); if (!c || c.closest("section").hidden) return;
-    c.textContent = new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    c.textContent = hhmm(Date.now());
     [].forEach.call(document.querySelectorAll("[data-dashleft]"), function (x) { x.textContent = eta(Math.round((Number(x.dataset.dashleft) - Date.now()) / 1000)) + " left"; });
   }
   setInterval(tickDash, 1000);
@@ -4497,7 +4515,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function nameOf(j) { return j ? NAMES[key(j)] || "" : ""; }
   function setName(k, v) { NAMES[k] = v; var all = {}; try { all = JSON.parse(localStorage.getItem("vmb-shardnames") || "{}") || {}; } catch (e) {} all[k] = v; try { localStorage.setItem("vmb-shardnames", JSON.stringify(all)); } catch (e) {} }
   function region(r) { var m = /^([a-z]+?)\d/.exec(r || ""); return m ? REG[m[1]] || m[1].toUpperCase() : r || ""; }
-  function hm(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  function hm(t) { return hhmm(t); }
   function mins(a, b) { return Math.max(0, Math.round((new Date(b || Date.now()) - new Date(a)) / 60000)); }
   function dur(m) { return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min"; }
   // shard history: kept in this browser for 60 days, merged with what the helper reads from the log backups;
