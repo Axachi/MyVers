@@ -396,6 +396,14 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
   .topbar { -webkit-app-region: drag; app-region: drag; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
   .topbar button, .topbar a, .topbar select, .topbar input, .topbar label { -webkit-app-region: no-drag; app-region: no-drag; }
 }
+.ovlive { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--good); border-radius: 10px; font-size: .9rem; }
+.ovlive .row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.ovlive .k { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+.ovlive strong { font-family: var(--font-mono); }
+.ovlive .bad { color: var(--bad); }
+.telgrid { display: grid; gap: 8px; max-width: 640px; }
+.telgrid .rowf { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.telgrid code.big { font-size: 1.2rem; letter-spacing: .12em; }
 .ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .ovpanel input { font-size: 1.4rem; width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
 .ovpanel input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -822,6 +830,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
     <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
+    <div id="ov-live" class="ovlive" hidden></div>
     <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part, blueprint or commodity</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield, Iron"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
@@ -847,6 +856,10 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <h3 class="sub-h" id="tl-shard-h">Shard watch</h3>
     <p class="res-note" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
     <div id="tl-shard" aria-live="polite"></div>
+
+    <h3 class="sub-h" id="tl-tel-h">Live game data</h3>
+    <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC in the overlay, and follows where you are. It only reads; it never presses anything in the game.</p>
+    <div id="tl-tel" aria-live="polite"></div>
 
     <h3 class="sub-h" id="tl-sig-h">Signature matrix</h3>
     <p class="res-note" style="margin:0">Type the number from your ping to see what the cluster is, or read it off the table. Click a cell for ore info.</p>
@@ -2700,6 +2713,7 @@ document.addEventListener("click", function (e) {
     var hs = document.getElementById("here-loc"); if (hs) { hs.value = name; hs.dispatchEvent(new Event("change")); }
     else if (window.refreshPlan) window.refreshPlan();
   }
+  window.setHere = function (name) { setHere(name); window.drawHome(); };
   window.drawHome = function () {
     var box = document.getElementById("homebar"); if (!box) return;
     var home = homeLoc(), here = getLS("vmb-loc", home);
@@ -4207,6 +4221,137 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function tick() { if (document.getElementById("ov-pin") && /overlay/.test(location.hash)) ask(""); }
   window.addEventListener("hashchange", tick); setInterval(tick, 5000); setTimeout(tick, 500);
 })();
+// ---------- Live game data: Star Citizen Game Telemetry via tools/telemetry/bridge.mjs (http://localhost:47801) ----------
+// On the PC the bridge runs next to Shard watch. On a phone (the MyVers Android app), the PC address and the
+// pairing code are saved in this browser. Read only: MyVers never sends game actions.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+  var put = function (k, v) { try { if (v == null || v === "") localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var DEF = "http://localhost:47801";
+  var APP = /MyVersApp\//.test(navigator.userAgent); // the MyVers Android app: no helper on the phone itself, and http to the PC is allowed
+  function isLocal(b) { return !APP && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(b); }
+  var base = get("vmb-tel-url", DEF).replace(/\/+$/, ""), key = get("vmb-tel-key", "");
+  var local = isLocal(base);
+  var snap = null, reach = false, cfg = null, es = null, pollT = null, lastMsg = 0;
+  function url(p) { return base + p + (key && !local ? (p.indexOf("?") > -1 ? "&" : "?") + "key=" + encodeURIComponent(key) : ""); }
+  var blocked = !APP && location.protocol === "https:" && /^http:/.test(base) && !local;
+
+  var STATUS = {
+    live: "Live", menu: "In the main menu", loading: "Loading", connecting: "Connecting to the game",
+    "no-game": "The game is not running, or Game Telemetry is off", "no-passphrase": "Paste the passphrase below",
+    "bad-passphrase": "The game refused the passphrase", stale: "The game stopped sending", error: "Error"
+  };
+  function eta(s) { if (s == null) return ""; s = Math.max(0, s); return s >= 60 ? Math.floor(s / 60) + " min " + ("0" + (s % 60)).slice(-2) + " s" : s + " s"; }
+  function num(n) { return n == null ? "" : Number(n).toLocaleString("en-US"); }
+  function bar(label, v) { return v == null ? "" : "<span><span class='k'>" + label + "</span> <strong" + (v < 25 ? " class='bad'" : "") + ">" + v + "%</strong></span>"; }
+
+  // ---- follow the game's location in the rest of MyVers (Plan, Rock check, Crafting, the Start page)
+  function follow(loc) {
+    if (!loc || get("vmb-tel-follow", "1") !== "1" || typeof LOCS === "undefined") return;
+    var hit = null;
+    for (var i = loc.path.length - 1; i >= 0 && !hit; i--) hit = LOCS.filter(function (l) { return locHas(loc.path[i], l); })[0] || null;
+    if (hit && hit[1] !== get("vmb-loc", "") && window.setHere) window.setHere(hit[1]);
+  }
+
+  function drawStrip() {
+    var box = $("ov-live"); if (!box) return;
+    if (!snap || snap.status !== "live") { box.hidden = true; return; }
+    var s = snap, h = "", l = s.loc;
+    h += "<div class='row'><span class='k'>Here</span> <strong>" + esc(l ? l.place : "Unknown") + "</strong>" +
+      (l && l.body && l.body !== l.place ? "<span>" + esc(l.body) + "</span>" : "") +
+      (l && l.jurisdiction ? "<span>" + esc(l.jurisdiction) + (l.armistice ? ", armistice" : "") + "</span>" : "") +
+      (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") +
+      (s.uec != null ? "<span style='margin-left:auto'><strong>" + num(s.uec) + "</strong> aUEC</span>" : "") + "</div>";
+    if (s.ship) h += "<div class='row'><span class='k'>Ship</span> <strong>" + esc(s.ship.name) + "</strong>" + bar("Hull", s.ship.hull) + bar("Shields", s.ship.shields) + bar("H2", s.ship.fuel) + bar("QT", s.ship.qfuel) + (s.ship.landed ? "<span>landed</span>" : "") + "</div>";
+    if (s.qt) h += "<div class='row'><span class='k'>Quantum</span> <strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong><span>" +
+      esc(s.qt.state === "traveling" ? eta(s.qt.eta) + (s.qt.km != null ? ", " + num(s.qt.km) + " km" : "") : s.qt.state === "aligning" ? "spooling " + (s.qt.spool || 0) + "%" : s.qt.state) + "</span></div>";
+    if (s.contract) { var c = s.contract; h += "<div class='row'><span class='k'>Mission</span> <strong>" + esc(c.title) + "</strong>" + (c.total ? "<span>" + c.done + " of " + c.total + "</span>" : "") +
+      (c.endsAt ? "<span>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" + (c.objective ? "<div class='row'><span>" + esc(c.objective) + "</span></div>" : ""); }
+    box.innerHTML = h; box.hidden = false;
+  }
+
+  function drawTools() {
+    var box = $("tl-tel"); if (!box) return;
+    var st = snap ? snap.status : null, h = "<div class='telgrid'>";
+    h += "<p class='res-note' style='margin:0'><strong>" + (blocked ? "Blocked by the browser" : !reach ? "No connection to the MyVers telemetry helper" : esc(STATUS[st] || st)) + "</strong>" +
+      (reach && snap && snap.detail ? " " + esc(snap.detail) : "") + (reach && st === "live" && snap.shard ? " Shard " + esc(snap.shard) + "." : "") + "</p>";
+    if (blocked) h += "<p class='note' style='margin:0'>This page is on https, and browsers do not let it read the PC over plain http. Use the MyVers Android app or open MyVers from the PC.</p>";
+    if (!reach && local) h += "<p class='note' style='margin:0'>Start MyVers with <strong>start-myvers.cmd</strong>. It starts the helper when Node.js is installed (nodejs.org, the LTS version). Or run <code>node tools/telemetry/bridge.mjs</code> in the MyVers folder.</p>";
+    if (local && reach && cfg) {
+      h += "<div class='rowf'><div><label class='label' for='tel-pass'>Game Telemetry passphrase</label><input id='tel-pass' type='password' autocomplete='off' spellcheck='false' placeholder='" + (cfg.hasPassphrase ? "Saved. Paste a new one to change it" : "From the game's options") + "' style='min-width:280px'></div><button type='button' class='btn primary' data-telpass>Save</button></div>";
+      h += "<label class='own'><input type='checkbox' id='tel-follow'" + (get("vmb-tel-follow", "1") === "1" ? " checked" : "") + "> Set <em>I am at</em> from the game</label>";
+      h += "<label class='own'><input type='checkbox' id='tel-lan'" + (cfg.lan ? " checked" : "") + "> Let my phone read it over home Wi-Fi</label>";
+      if (cfg.lan) h += "<p class='res-note' style='margin:0'>In the MyVers app on the phone, open Tools and enter<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
+        ((cfg.urls || []).length > 1 ? " <span class='note'>(or " + esc(cfg.urls.slice(1).join(", ")) + ")</span>" : "") + "<br>Pairing code <code class='big'>" + esc(cfg.pair) + "</code> <button type='button' class='btn' data-telnewpair>New code</button></p>" +
+        "<p class='note' style='margin:0'>Windows may ask once to let Node.js through the firewall: allow it on private networks only. Only devices with the code can read your data.</p>";
+    }
+    if (!local || !reach) {
+      h += "<details class='safetips'" + (!local ? " open" : "") + "><summary>Read it from another device (phone)</summary><div class='rowf' style='margin-top:6px'>" +
+        "<div><label class='label' for='tel-url'>PC address</label><input id='tel-url' type='url' inputmode='url' placeholder='http://192.168.1.20:47801' value='" + esc(local ? "" : base) + "'></div>" +
+        "<div><label class='label' for='tel-key'>Pairing code</label><input id='tel-key' inputmode='numeric' maxlength='6' value='" + esc(key) + "' style='width:8em'></div>" +
+        "<button type='button' class='btn primary' data-telsave>Connect</button>" + (!local ? "<button type='button' class='btn' data-telreset>Use this PC</button>" : "") + "</div>" +
+        "<p class='note' style='margin:6px 0 0'>On the PC, tick <em>Let my phone read it over home Wi-Fi</em> here on Tools to see the address and code.</p></details>";
+    }
+    h += "<details class='safetips'><summary>Turn on Game Telemetry in Star Citizen</summary><ol>" +
+      "<li>In the game, open Options, then <strong>Comms, FOIP, VR &amp; Head Tracking</strong>.</li><li>Set <strong>Game Telemetry</strong> to Yes. Leave <em>Game Telemetry Actions</em> off: MyVers does not need it.</li>" +
+      "<li>Optional: set <strong>Game Telemetry Debug Info</strong> to Yes to get your shard name straight from the game.</li>" +
+      "<li>Copy the <strong>Game Telemetry Passphrase</strong> and paste it above. It is saved on this PC only, in tools/telemetry/settings.json.</li></ol>" +
+      "<p class='src' style='margin:0'>Telemetry is CIG's official API for companion apps. MyVers is an independent fan project, not endorsed by RSI or Cloud Imperium Games.</p></details>";
+    box.innerHTML = h + "</div>";
+  }
+  function draw() { drawStrip(); drawTools(); }
+
+  function onSnap(d) {
+    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d;
+    if (d.status === "live") follow(d.loc);
+    if (d.status !== was && local) readCfg(); else draw();
+  }
+  function readCfg() {
+    if (!local) { draw(); return; }
+    fetch(url("/telemetry/config"), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (c) { cfg = c; draw(); }, function () { cfg = null; draw(); });
+  }
+  function start() {
+    if (es) { es.close(); es = null; } clearInterval(pollT);
+    if (blocked || (APP && base === DEF)) { reach = false; draw(); return; }
+    if (window.EventSource) {
+      es = new EventSource(url("/telemetry/stream"));
+      es.onmessage = function (e) { try { onSnap(JSON.parse(e.data)); } catch (er) {} };
+      es.onerror = function () { if (Date.now() - lastMsg > 4000 && reach) { reach = false; snap = null; draw(); } };
+    }
+    // a slow poll as well: it notices the helper starting, and keeps working where streams are cut
+    pollT = setInterval(function () {
+      if (Date.now() - lastMsg < 4000) return;
+      fetch(url("/telemetry.json"), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(onSnap, function () { if (reach) { reach = false; snap = null; draw(); } });
+    }, 5000);
+    readCfg();
+  }
+  function post(body) {
+    return fetch(url("/telemetry/config"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (c) { if (c.ok) cfg = c; draw(); });
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest("[data-telpass]")) { var p = $("tel-pass"); if (p && p.value.trim()) post({ passphrase: p.value.trim() }); }
+    else if (t.closest("[data-telnewpair]")) post({ newPair: true });
+    else if (t.closest("[data-telsave]")) {
+      var u = ($("tel-url").value || "").trim().replace(/\/+$/, ""), k = ($("tel-key").value || "").trim();
+      if (u && !/^https?:\/\//.test(u)) u = "http://" + u;
+      if (u && !/:\d+$/.test(u)) u += ":47801";
+      base = u || DEF; key = k; local = isLocal(base); blocked = !APP && location.protocol === "https:" && /^http:/.test(base) && !local;
+      put("vmb-tel-url", u); put("vmb-tel-key", k); reach = false; snap = null; start();
+    }
+    else if (t.closest("[data-telreset]")) { put("vmb-tel-url", ""); put("vmb-tel-key", ""); base = DEF; key = ""; local = isLocal(DEF); blocked = false; reach = false; snap = null; start(); }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "tel-follow") { put("vmb-tel-follow", e.target.checked ? "1" : "0"); if (e.target.checked && snap) follow(snap.loc); }
+    if (e.target.id === "tel-lan") post({ lan: e.target.checked });
+  });
+  window.telemetryNow = function () { return snap; };
+  start();
+})();
+
 // ---------- Shard watch: live shard from tools/shard-watch.ps1 (http://localhost:47800), shown on Tools and in the header ----------
 (function () {
   // the command needs the full path of the MyVers folder, which only the player knows; it is saved in this browser

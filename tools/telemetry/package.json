@@ -1,0 +1,10 @@
+{
+  "name": "myvers-telemetry-bridge",
+  "private": true,
+  "description": "Reads Star Citizen Game Telemetry and serves a small live summary to MyVers.",
+  "type": "module",
+  "main": "bridge.mjs",
+  "scripts": { "start": "node bridge.mjs", "mock": "node mock-game.mjs" },
+  "dependencies": { "@grpc/grpc-js": "^1.12.0", "@grpc/proto-loader": "^0.7.13" },
+  "license": "MIT"
+}

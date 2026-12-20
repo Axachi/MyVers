@@ -8,3 +8,7 @@ desktop.ini
 .DS_Store
 
 tools/myvers.ico
+
+# Telemetry bridge packages (installed on first start)
+tools/telemetry/node_modules/
+tools/telemetry/settings.json

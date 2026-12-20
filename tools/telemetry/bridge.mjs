@@ -1,0 +1,211 @@
+// MyVers telemetry bridge.
+// Reads Star Citizen's Game Telemetry stream (gRPC on 127.0.0.1:2942, Alpha 5.0 and later) and serves a
+// small live summary to MyVers on http://localhost:47801. Read only: it never triggers game actions.
+//
+//   node bridge.mjs            start (settings are kept in settings.json next to this file)
+//   node bridge.mjs --port N   serve on another port
+//
+// Endpoints (CORS open, so the MyVers page on :47800 can read them):
+//   GET  /telemetry.json        the latest summary
+//   GET  /telemetry/stream      the same summary as Server-Sent Events, at most twice a second
+//   GET  /telemetry/config      settings status (the pairing code only to this PC)
+//   POST /telemetry/config      this PC only: { passphrase, lan, newPair }
+// With phone access on, the server also listens on the home network, and every request from another
+// device must carry the pairing code (?key=CODE or the X-MyVers-Key header).
+
+import http from "node:http";
+import os from "node:os";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+import grpc from "@grpc/grpc-js";
+import protoLoader from "@grpc/proto-loader";
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : dflt; };
+const PORT = Number(arg("--port", process.env.MYVERS_TELEMETRY_PORT || 47801));
+const GAME = arg("--game", process.env.MYVERS_TELEMETRY_GAME || "127.0.0.1:2942");
+const SHARDS = arg("--shards", "http://127.0.0.1:47800/shards.json");
+const SETTINGS = arg("--settings", path.join(DIR, "settings.json"));
+
+// ---------- settings
+function newPair() { return String(crypto.randomInt(100000, 1000000)); }
+function loadSettings() {
+  let s = {};
+  try { s = JSON.parse(fs.readFileSync(SETTINGS, "utf8")); } catch {}
+  return { passphrase: typeof s.passphrase === "string" ? s.passphrase : "", lan: !!s.lan, pair: /^\d{6}$/.test(s.pair || "") ? s.pair : newPair() };
+}
+let settings = loadSettings();
+function saveSettings() { fs.writeFileSync(SETTINGS, JSON.stringify(settings, null, 2)); }
+saveSettings();
+
+// ---------- the summary MyVers reads
+let snap = { ok: true, status: settings.passphrase ? "connecting" : "no-passphrase", updated: null };
+let lastFrameAt = 0, lastSeq = -1, shardFromLog = null, version = 0;
+const listeners = new Set();
+function publish(next) {
+  const was = JSON.stringify({ ...snap, updated: 0 });
+  snap = { ...next, ok: true, updated: new Date().toISOString() };
+  if (JSON.stringify({ ...snap, updated: 0 }) !== was) version++;
+}
+// Without a live stream the old game data is dropped, so MyVers never shows a stale position or ship.
+function setStatus(status, detail) { publish({ status, detail: detail || undefined, shard: shardFromLog, shardFrom: shardFromLog ? "log" : null }); }
+
+const pct = (v) => (typeof v === "number" && isFinite(v) ? Math.round(Math.max(0, Math.min(1, v)) * 100) : null);
+const name = (l) => (l && (l.display_name || l.id)) || null;
+const enumName = (v, prefix) => (typeof v === "string" ? v.replace(prefix, "").toLowerCase() : null);
+
+function summarize(f) {
+  const out = { status: "live", seq: Number(f.header?.sequence || 0) };
+  const g = f.game || {};
+  out.game = enumName(g.state, "GAME_STATE_");
+  if (out.game && out.game !== "in_game") out.status = out.game === "loading" ? "loading" : "menu";
+  const dbg = g.debug;
+  out.shard = (dbg && (dbg.shard_name || dbg.shard_id)) || shardFromLog || null;
+  out.shardFrom = dbg && (dbg.shard_name || dbg.shard_id) ? "telemetry" : shardFromLog ? "log" : null;
+
+  const st = f.actor?.state;
+  if (st) {
+    const h = (st.location?.hierarchy || []).map(name).filter(Boolean);
+    out.loc = h.length ? { path: h, system: h[0] || null, place: h[h.length - 1], body: h.length > 2 ? h[h.length - 2] : null,
+      jurisdiction: name(st.location?.jurisdiction), armistice: !!st.location?.armistice_zone } : null;
+    out.uec = st.uec_balance != null ? Number(st.uec_balance) : null;
+    out.crime = st.crime_stat != null ? Number(st.crime_stat) : 0;
+    out.onFoot = enumName(st.locomotion, "ACTOR_LOCOMOTION_STATE_");
+    const c = st.tracked_contract?.details;
+    out.contract = c && c.title ? { title: c.title, giver: c.giver_name || null, objective: c.current_objective?.text || null,
+      done: c.objectives_completed ?? null, total: c.objectives_total ?? null, endsAt: c.ends_at_unix_ms ? Number(c.ends_at_unix_ms) : null } : null;
+  }
+  const v = f.vehicle?.state;
+  if (v && (v.name || v.class_name)) {
+    const ins = v.flight?.instruments || {}, qt = v.quantum_travel || {};
+    out.ship = { name: v.name || v.class_name, maker: v.manufacturer || null, hull: pct(v.health), shields: v.shields ? pct(v.shields.level) : null,
+      fuel: pct(ins.hydrogen_fuel), qfuel: pct(ins.quantum_fuel), speed: ins.speed != null ? Math.round(ins.speed) : null,
+      landed: !!v.flight?.state?.is_landed, mode: enumName(v.master_mode?.mode, "VEHICLE_MASTER_MODE_") };
+    const qs = enumName(qt.state, "QUANTUM_TRAVEL_STATE_");
+    out.qt = qs && qs !== "off" && qs !== "idle" ? { state: qs, to: name(qt.destination), eta: qt.eta_seconds != null ? Math.round(qt.eta_seconds) : null,
+      km: qt.remaining_distance_m != null ? Math.round(Number(qt.remaining_distance_m) / 1000) : null, spool: pct(qt.spool_ratio) } : null;
+  } else { out.ship = null; out.qt = null; }
+  return out;
+}
+
+// ---------- the game connection
+const def = protoLoader.loadSync("sc/game/telemetry/v1/api.proto", {
+  includeDirs: [path.join(DIR, "proto")], keepCase: true, longs: String, enums: String, defaults: false, oneofs: true,
+});
+const Service = grpc.loadPackageDefinition(def).sc.game.telemetry.v1.GameTelemetryService;
+let client = null, call = null, retry = 2000, timer = null;
+
+function connect() {
+  clearTimeout(timer); timer = null;
+  if (call) { try { call.cancel(); } catch {} call = null; }
+  if (!settings.passphrase) { setStatus("no-passphrase"); return; }
+  if (!client) client = new Service(GAME, grpc.credentials.createInsecure());
+  const md = new grpc.Metadata(); md.set("authorization", "Bearer " + settings.passphrase);
+  if (snap.status !== "live") setStatus("connecting");
+  const c = client.TelemetryStream({}, md); call = c;
+  c.on("data", (f) => {
+    if (c !== call) return;
+    retry = 2000; lastFrameAt = Date.now();
+    const seq = Number(f.header?.sequence || 0);
+    if (seq === lastSeq) return; lastSeq = seq;
+    publish(summarize(f));
+  });
+  c.on("error", (e) => {
+    if (c !== call) return; call = null;
+    if (e.code === grpc.status.CANCELLED) return;
+    if (e.code === grpc.status.UNAUTHENTICATED) { setStatus("bad-passphrase", "The game refused the passphrase. Copy it again from Options, Comms, FOIP, VR & Head Tracking."); return; }
+    if (e.code === grpc.status.RESOURCE_EXHAUSTED) { setStatus("connecting"); later(1500); return; }
+    setStatus(e.code === grpc.status.UNAVAILABLE ? "no-game" : "error", e.code === grpc.status.UNAVAILABLE ? undefined : e.details || e.message);
+    later(retry); retry = Math.min(retry * 2, 15000);
+  });
+  c.on("end", () => { if (c !== call) return; call = null; setStatus("no-game"); later(2000); });
+}
+function later(ms) { clearTimeout(timer); timer = setTimeout(connect, ms); }
+
+// A stream that stops sending is frozen (the game hung or closed without a clean end).
+setInterval(() => {
+  if (snap.status === "live" && Date.now() - lastFrameAt > 5000) { setStatus("stale"); connect(); }
+}, 2000);
+
+// The shard from Game.log, via the Shard watch helper, for when Debug Info is off.
+async function readShard() {
+  try {
+    const r = await fetch(SHARDS, { signal: AbortSignal.timeout(3000) }); const d = await r.json();
+    const j = (d.joins || []).filter((x) => !x.left).pop() || (d.joins || []).pop();
+    shardFromLog = j ? j.shard || null : null;
+  } catch { shardFromLog = null; }
+}
+readShard(); setInterval(readShard, 10000);
+
+// ---------- the HTTP side
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) for (const a of list || [])
+    if (a.family === "IPv4" && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address)) out.push(a.address);
+  return out;
+}
+const isLocal = (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
+function send(res, code, body, type = "application/json") {
+  res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Private-Network": "true", "Access-Control-Allow-Headers": "Content-Type, X-MyVers-Key", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
+  res.end(typeof body === "string" ? body : JSON.stringify(body));
+}
+function configView(local) {
+  const urls = lanAddresses().map((a) => `http://${a}:${PORT}`);
+  return { ok: true, hasPassphrase: !!settings.passphrase, lan: settings.lan, port: PORT, urls: local ? urls : undefined, pair: local ? settings.pair : undefined, status: snap.status };
+}
+function readBody(req) {
+  return new Promise((ok, bad) => { let b = ""; req.on("data", (d) => { b += d; if (b.length > 4096) { bad(new Error("too big")); req.destroy(); } }); req.on("end", () => ok(b)); });
+}
+
+async function handle(req, res) {
+  if (req.method === "OPTIONS") return send(res, 204, "");
+  const url = new URL(req.url, "http://x"); const local = isLocal(req);
+  if (!local) {
+    const key = url.searchParams.get("key") || req.headers["x-myvers-key"];
+    const a = Buffer.from(String(key || "")), b = Buffer.from(settings.pair);
+    if (!settings.lan || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(res, 403, { ok: false, error: "pair" });
+  }
+  if (url.pathname === "/telemetry.json") return send(res, 200, snap);
+  if (url.pathname === "/telemetry/stream") {
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true", Connection: "keep-alive" });
+    let seen = -1;
+    const tick = () => { if (seen !== version) { seen = version; res.write("data: " + JSON.stringify(snap) + "\n\n"); } };
+    tick(); const t = setInterval(tick, 500), ping = setInterval(() => res.write(": ping\n\n"), 15000);
+    listeners.add(res); req.on("close", () => { clearInterval(t); clearInterval(ping); listeners.delete(res); });
+    return;
+  }
+  if (url.pathname === "/telemetry/config" && req.method === "GET") return send(res, 200, configView(local));
+  if (url.pathname === "/telemetry/config" && req.method === "POST") {
+    if (!local) return send(res, 403, { ok: false, error: "only on this PC" });
+    let b; try { b = JSON.parse((await readBody(req)) || "{}"); } catch { return send(res, 400, { ok: false, error: "bad json" }); }
+    let reconnect = false, rebind = false;
+    if (typeof b.passphrase === "string") { const p = b.passphrase.trim(); if (p.length > 128 || /[^\x20-\x7e]/.test(p)) return send(res, 400, { ok: false, error: "The passphrase is up to 128 plain characters." }); settings.passphrase = p; reconnect = true; }
+    if (typeof b.lan === "boolean" && b.lan !== settings.lan) { settings.lan = b.lan; rebind = true; }
+    if (b.newPair) { settings.pair = newPair(); for (const r of listeners) r.end(); }
+    saveSettings();
+    if (reconnect) { retry = 2000; connect(); }
+    send(res, 200, configView(true));
+    if (rebind) setTimeout(listen, 100);
+    return;
+  }
+  send(res, 404, { ok: false });
+}
+
+let server = null;
+function listen() {
+  const host = settings.lan ? "0.0.0.0" : "127.0.0.1";
+  const start = () => {
+    server = http.createServer((q, s) => handle(q, s).catch((e) => send(s, 500, { ok: false, error: String(e.message || e) })));
+    server.on("error", (e) => {
+      if (e.code === "EADDRINUSE") { console.log(`MyVers telemetry is already running on port ${PORT}.`); process.exit(0); }
+      console.error(e.message);
+    });
+    server.listen(PORT, host, () => console.log(`MyVers telemetry on http://${host === "0.0.0.0" ? "localhost" : host}:${PORT}` + (settings.lan ? `, phone access on (${lanAddresses().join(", ") || "no home network found"})` : "")));
+  };
+  if (server) { for (const r of listeners) r.end(); server.close(start); server.closeAllConnections?.(); } else start();
+}
+listen();
+connect();

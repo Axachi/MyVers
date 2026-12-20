@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The MyVers helper on your PC speaks plain http on the home network (port 47801), so cleartext is allowed.
+     The app sends nothing anywhere else over http. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -15,6 +15,10 @@ A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It
 
 Any ore name opens an ore card with where it spawns, sells and refines.
 
+**Live game data (Alpha 5.0 and later).** With Star Citizen's Game Telemetry on, the overlay shows where you are, your ship's hull, shields and fuel, your quantum trip with its ETA, your tracked mission and your aUEC, and MyVers sets *I am at* for you. It only reads; it never sends actions to the game. See Tools > Live game data.
+
+**Android app.** MyVers also runs as an Android app, with everything built in so it works offline. On home Wi-Fi it can show the live game data from your PC. Download `MyVers.apk` on your phone from the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and open it to install.
+
 Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices and spawns change every patch, so check in game before you trust a number.
 
 ## Download
@@ -36,6 +40,8 @@ Also in the folder:
 
 `start-myvers.cmd` runs `tools\shard-watch.ps1` in the background (tray icon, no window), a small PowerShell helper that serves the app on <http://localhost:47800/>, finds Star Citizen's `Game.log` by itself, and lists the shards you join (Tools > Shard watch, and the badge in the header). It only reads the log; nothing is sent anywhere. Any other static web server works for the app too (`python -m http.server 8765 --directory myvers`), just without Shard watch.
 
+When [Node.js](https://nodejs.org) is installed, the helper also starts `tools\telemetry\bridge.mjs`, which reads the game's Telemetry service (127.0.0.1:2942) and serves a small summary on <http://localhost:47801/>. On the first start it installs its two packages with npm. To turn it on in the game: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes, then paste the Game Telemetry Passphrase into Tools > Live game data. The passphrase stays on your PC in `tools\telemetry\settings.json`. Phone access is off until you tick it on Tools; then the phone needs the pairing code shown there. `node tools/telemetry/mock-game.mjs` plays a fake game for testing.
+
 ## Put it on GitHub Pages
 
 1. Push this repository to GitHub.
@@ -55,6 +61,8 @@ myvers/ships.json      ships, their components, and buy/rent prices
 tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
 tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
+tools/telemetry/       live game data helper (Node.js) and the Telemetry protocol files from CIG's SDK
+android/               the Android app: MyVers in a WebView, built by .github/workflows/android.yml
 ```
 
 Saved data lives in `localStorage` under keys that start with `vmb-` (plan, haul, rock check, home and current location, owned ships and blueprints). Clearing the site's data resets the app.

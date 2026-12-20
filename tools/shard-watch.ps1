@@ -7,6 +7,7 @@
 #   -NoWatch         only list today's shards
 #   -Days <n>        how many days of shard history to read from the game's log backups (default 14)
 #   -Tray            run without a window: an icon by the clock with Open, Overlay and Quit
+#   -NoTelemetry     do not start the live game data helper (tools\telemetry\bridge.mjs, needs Node.js)
 param(
   [string]$Live = "",
   [string]$Site = "",
@@ -15,7 +16,8 @@ param(
   [int]$Port = 47800,
   [int]$Days = 14,
   [switch]$NoWatch,
-  [switch]$Tray
+  [switch]$Tray,
+  [switch]$NoTelemetry
 )
 $base = "http://localhost:$Port"
 
@@ -159,6 +161,22 @@ try { $http.Start() } catch {
   return
 }
 $pending = $http.GetContextAsync()
+# ---- live game data: start the telemetry helper next to us when Node.js is installed, and stop it when we stop
+$bridge = $null
+if (-not $NoTelemetry) {
+  $node = Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1
+  $tdir = Join-Path $PSScriptRoot "telemetry"
+  if (-not $node) { Write-Host "Node.js not found, so live game data is off. Install the LTS version from nodejs.org to turn it on." -ForegroundColor DarkGray }
+  elseif (Test-Path (Join-Path $tdir "bridge.mjs")) {
+    if (-not (Test-Path (Join-Path $tdir "node_modules\@grpc\grpc-js"))) {   # first start: fetch its two packages
+      Write-Host "Setting up live game data (first start only)..." -ForegroundColor Cyan
+      $npm = Join-Path (Split-Path $node.Source) "npm.cmd"
+      if (Test-Path $npm) { Start-Process $npm -ArgumentList "install", "--omit=dev", "--no-audit", "--no-fund" -WorkingDirectory $tdir -WindowStyle Hidden -Wait }
+    }
+    $bridge = Start-Process $node.Source -ArgumentList "bridge.mjs" -WorkingDirectory $tdir -WindowStyle Hidden -PassThru
+    Write-Host "Live game data helper started on http://localhost:47801." -ForegroundColor Green
+  }
+}
 Write-Host "MyVers helper running on $base. Leave this window open while you play; close it to stop." -ForegroundColor Green
 if ($Open) { Start-Process "$base$Open" }
 # ---- tray icon: no window, just an icon by the clock with Open, Overlay and Quit
@@ -251,4 +269,4 @@ try {
       Write-Host ("{0}  LEFT    {1}" -f $j.Left.ToString('HH:mm:ss'), $j.Shard) -ForegroundColor DarkYellow
       Set-TrayText "MyVers - left shard $($j.Number) at $($j.Left.ToString('HH:mm'))" }
   }
-} finally { $http.Stop(); if ($ni) { $ni.Visible = $false; $ni.Dispose() } }
+} finally { $http.Stop(); if ($bridge -and -not $bridge.HasExited) { try { $bridge.Kill() } catch {} }; if ($ni) { $ni.Visible = $false; $ni.Dispose() } }

@@ -13,6 +13,7 @@ MyVers is built on the work of the Star Citizen community. Thank you to everyone
 | Rock breakability formula | mort13's breakability chart | Community formula |
 | Golem tips | [Golem mining masterclass](https://www.youtube.com/watch?v=lBxo0q4v0Us) by Captain Deadwake | Summarised in our own words, with a link |
 | Ship buy and rent prices and showrooms | [UEX Corp](https://uexcorp.space) public API, via `tools/ship-prices.py` | See UEX Corp's terms |
+| Live game data | [Star Citizen SDK](https://github.com/cig-oss/starcitizen-sdk) Telemetry API by Cloud Imperium Games; the protocol files in `tools/telemetry/proto` are unchanged | Star Citizen Developer Terms (included); MyVers is independent and not endorsed by RSI or CIG |
 | Prices | Community guides; check [UEX Corp](https://uexcorp.space/commodities) for live prices | Prices change every patch |
 
 ## Images
