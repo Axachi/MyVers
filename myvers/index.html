@@ -379,7 +379,9 @@ h2 { letter-spacing: -0.005em; }
 .crset { display: grid; gap: 6px; }
 /* second screen: a full-window touch dashboard on another monitor, live cards left and the overlay right */
 html.dashmode .topbar, html.dashmode .appfoot, html.dashmode #themeline, html.dashmode #subtabs { display: none; }
-html.dashmode .wrap { max-width: none; padding: 10px 12px; }
+html.dashmode body { margin: 0; padding: 0; }
+html.dashmode .wrap { max-width: none; margin: 0; padding: 10px 12px; box-sizing: border-box; }
+@media (min-aspect-ratio: 1/1) { html.dashmode, html.dashmode body { height: 100%; overflow: hidden; } } /* one screen, no page scroll bar (the overlay scrolls inside its own frame) */
 html.dashmode body { background: var(--bg); color: var(--fg); }
 .dash { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr); gap: 12px; height: calc(100vh - 20px); }
 .dash[hidden] { display: none; }
