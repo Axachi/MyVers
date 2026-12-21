@@ -880,7 +880,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
     <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
     <div id="ov-tel" class="ovlive" hidden></div>
-    <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div></div>
+    <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div><div id="ov-spots"></div></div>
     <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part, blueprint or commodity</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield, Iron"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
     <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
     <div class="ovpanel" data-ovp="near"><div id="ov-wo"></div><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
@@ -903,7 +903,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
         <button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn" data-go="tools">Exit</button></div>
       <div id="dash-live" aria-live="off"></div>
     </div>
-    <iframe class="dashside" id="dash-side" title="MyVers overlay: search, guide, refinery and mining run"></iframe>
+    <iframe class="dashside" id="dash-side" allow="clipboard-read; clipboard-write" title="MyVers overlay: search, guide, refinery and mining run"></iframe>
   </section>
 
   <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
@@ -953,7 +953,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <h2 id="sy-h">Shipyard</h2>
     <p class="res-note">Pick a ship, then swap any component from the drop-downs, like a loadout builder. The totals at the top show DPS, shields, power, quantum and signature against stock. Tick the ships you own; they stay at the top, and Crafting shows which of them a component fits.</p>
     <div class="crbar">
-      <div class="crsearch"><label class="label" for="sy-q">Search ships</label><input id="sy-q" type="search" placeholder="e.g. Cutlass, Golem, fighter" autocomplete="off"></div>
+      <div class="crsearch"><label class="label" for="sy-q">Search ships</label><input id="sy-q" type="search" placeholder="e.g. Cutlass, Golem, fighter, hoverbike" autocomplete="off"></div>
       <label class="own"><input type="checkbox" id="sy-mine"> Only my ships</label>
       <label class="own"><input type="checkbox" id="sy-veh"> Include ground vehicles</label>
     </div>
@@ -3014,7 +3014,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
   window.loadCraft = function () {
     if (CR || loading) return; loading = true; $("cr-count").textContent = "Loading blueprints...";
-    fetch("crafting.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+    fetch("crafting.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       CR = d; CR.bp.forEach(function (b, i) { b.h = hay(b); b.i = i; });
       window.craftNames = {}; CR.bp.forEach(function (b) { if (/^Ship /.test(b[1]) && b[8]) window.craftNames[b[0]] = 1; });
       if (window.syRefresh) window.syRefresh();
@@ -3254,7 +3254,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function saveOwn() { try { localStorage.setItem("vmb-own", JSON.stringify(own)); localStorage.setItem("vmb-fit", JSON.stringify(fit)); } catch (e) {} }
   window.loadShips = function (cb) {
     if (SD) { if (cb) cb(SD); return; } if (cb) waiters.push(cb); if (loading) return; loading = true;
-    fetch("ships.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+    fetch("ships.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       SD = d; SD.byName = {}; SD.ships.forEach(function (s, i) { s.i = i; SD.byName[s.n] = s; });
       waiters.forEach(function (f) { try { f(SD); } catch (e) {} }); waiters = [];
     }).catch(function () { loading = false; var c = $("sy-count"); if (c) c.textContent = "Could not load the ship data. Reload the page to try again."; });
@@ -3290,12 +3290,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function list() {
     if (!SD) return;
     var q = ($("sy-q").value || "").toLowerCase().split(/\s+/).filter(Boolean), mine = $("sy-mine").checked, veh = $("sy-veh").checked;
-    var hits = SD.ships.filter(function (s) { var h = (s.n + " " + s.m + " " + s.r + " " + s.car).toLowerCase(); return (!mine || own[s.n]) && (veh || !s.veh) && q.every(function (t) { return h.indexOf(t) > -1; }); });
+    function match(s) { var h = (s.n + " " + s.m + " " + s.r + " " + s.car + (s.hov ? " hoverbike hover bike gravlev" : s.veh ? " ground vehicle" : "")).toLowerCase(); return (!mine || own[s.n]) && q.every(function (t) { return h.indexOf(t) > -1; }); }
+    var hits = SD.ships.filter(function (s) { return (veh || !s.veh) && match(s); });
+    if (q.length && !veh) hits = hits.concat(SD.ships.filter(function (s) { return s.veh && match(s); })); // a search finds vehicles too
     hits.sort(function (a, b) { return (own[b.n] ? 1 : 0) - (own[a.n] ? 1 : 0) || a.n.localeCompare(b.n); });
     $("sy-count").textContent = hits.length + " ship" + (hits.length === 1 ? "" : "s") + (hits.length > 80 ? ", showing the first 80." : ".");
     $("sy-list").innerHTML = hits.slice(0, 80).map(function (s) {
       return "<li class='crrow" + (own[s.n] ? " own" : "") + "'><input type='checkbox' data-syown='" + s.i + "'" + (own[s.n] ? " checked" : "") + " aria-label='I own the " + esc(s.n) + "' title='I own this ship'>" +
-        "<button type='button' data-sy='" + s.i + "'" + (cur === s ? " aria-current='true'" : "") + "><strong>" + esc(s.n) + "</strong><span>" + esc((s.r || s.car || "") + (s.veh ? ", vehicle" : "") + (s.buy ? ", " + fmt(s.buy[0][0]) + " aUEC" : "")) + "</span></button></li>"; }).join("") || "<li class='none'>No ship matches.</li>";
+        "<button type='button' data-sy='" + s.i + "'" + (cur === s ? " aria-current='true'" : "") + "><strong>" + esc(s.n) + "</strong><span>" + esc((s.r || s.car || "") + (s.hov ? ", hoverbike" : s.veh ? ", vehicle" : "") + (s.buy ? ", " + fmt(s.buy[0][0]) + " aUEC" : "")) + "</span></button></li>"; }).join("") || "<li class='none'>No ship matches.</li>";
     if (!cur || hits.indexOf(cur) < 0) { if (hits.length) show(hits[0]); }
   }
   // one entry per hardpoint, Erkul style: weapons, then systems, then racks and mining
@@ -3929,7 +3931,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!$("ov-find")) return;
     if (window.loadCraft) window.loadCraft();
     if (!SD && window.loadShips) window.loadShips(function (d) { SD = d; var b = $("ov-fship-box"); if (b) b.innerHTML = shipSel(); find(); });
-    if (!GD && !gdLoading) { gdLoading = true; fetch("goods.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { GD = d; find(); }).catch(function () { gdLoading = false; }); }
+    if (!GD && !gdLoading) { gdLoading = true; fetch("goods.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { GD = d; find(); }).catch(function () { gdLoading = false; }); }
   }
   window.ovFindRefresh = find;
   var od = window.drawOverlay; window.drawOverlay = function () { if (od) od(); ensure(); };
@@ -4498,6 +4500,95 @@ document.getElementById("systems").addEventListener("click", function (e) {
   });
   window.telemetryNow = function () { return snap; };
   start();
+})();
+
+// ---------- Saved spots: /showlocation copies your position to the clipboard; save it (e.g. where you parked
+// your ship) and read it again later for the distance and compass direction back. Saved in this browser only.
+(function () {
+  var box = document.getElementById("ov-spots"); if (!box) return;
+  var VG = { Hurston: "STANTON/I", Arial: "STANTON/1A", Aberdeen: "STANTON/1B", Magda: "STANTON/1C", Ita: "STANTON/1D", Crusader: "STANTON/II", Cellin: "STANTON/2A", Daymar: "STANTON/2B", Yela: "STANTON/2C",
+    ArcCorp: "STANTON/III", Lyria: "STANTON/3A", Wala: "STANTON/3B", microTech: "STANTON/IV", Calliope: "STANTON/4A", Clio: "STANTON/4B", Euterpe: "STANTON/4C",
+    "Pyro I": "PYRO/I", Monox: "PYRO/II", Bloom: "PYRO/III", "Pyro IV": "PYRO/IV", "Pyro V": "PYRO/V", Ignis: "PYRO/5A", Vatra: "PYRO/5B", Adir: "PYRO/5C", Fairo: "PYRO/5D", Fuego: "PYRO/5E", Vuur: "PYRO/5F", Terminus: "PYRO/VI",
+    "Nyx I": "NYX/I", "Nyx II": "NYX/II", "Nyx III": "NYX/III", Delamar: "NYX/DELAMAR", Stanton: "STANTON", Pyro: "PYRO", Nyx: "NYX" };
+  function vg(body, system) { var k = Object.keys(VG).filter(function (n) { return n.toLowerCase() === String(body || "").toLowerCase(); })[0] || Object.keys(VG).filter(function (n) { return n.toLowerCase() === String(system || "").toLowerCase(); })[0]; return k ? "https://verseguide.com/location/" + VG[k] : ""; }
+  function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var spots = load("vmb-spots", []), here = load("vmb-spot-here", null), msg = "", pasteBox = false;
+  // "Coordinates: x:-18930539540.39 y:-2610158765.98 z:0.00" (metres); tolerant of commas and missing labels
+  function parse(t) {
+    var m = /x\s*[:=]\s*(-?\d+(?:\.\d+)?)[\s,;]*y\s*[:=]\s*(-?\d+(?:\.\d+)?)[\s,;]*z\s*[:=]\s*(-?\d+(?:\.\d+)?)/i.exec(t || "");
+    return m ? { x: +m[1], y: +m[2], z: +m[3] } : null;
+  }
+  function where() { var s = window.telemetryNow && window.telemetryNow(), l = s && s.status === "live" && s.loc || {}; return { body: l.body || "", system: l.system || "", place: l.place || "" }; }
+  function took(t) {
+    var p = parse(t); if (!p) { msg = "That is not /showlocation text. In the game chat type /showlocation and press Enter, then try again."; pasteBox = true; draw(); return false; }
+    var w = where(); here = { x: p.x, y: p.y, z: p.z, body: w.body, system: w.system, place: w.place, t: Date.now() }; save("vmb-spot-here", here); msg = ""; pasteBox = false; draw(); return true;
+  }
+  function len(p) { return Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z); }
+  function far(m) { return m >= 1000 ? (m / 1000).toLocaleString("en-US", { maximumFractionDigits: m < 10000 ? 1 : 0 }) + " km" : Math.round(m) + " m"; }
+  // from `a` to `b`: distance, compass direction on the planet (north = the planet's +z pole) and height change
+  function route(a, b) {
+    var dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, line = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    var same = a.body && b.body ? a.body === b.body : true, ra = len(a), rb = len(b);
+    if (!same) return { other: true };
+    if (ra > 5e7 || rb > 5e7 || ra < 1) return { line: line }; // in space: straight line only
+    var f1 = Math.asin(a.z / ra), f2 = Math.asin(b.z / rb), l1 = Math.atan2(a.y, a.x), l2 = Math.atan2(b.y, b.x), dl = l2 - l1;
+    var brg = (Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) * 180 / Math.PI + 360) % 360;
+    var h = Math.sin((f2 - f1) / 2), g = Math.sin(dl / 2), arc = 2 * Math.asin(Math.min(1, Math.sqrt(h * h + Math.cos(f1) * Math.cos(f2) * g * g))) * (ra + rb) / 2;
+    return { line: line, ground: arc, brg: Math.round(brg), up: rb - ra };
+  }
+  function dir(b) { return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(b / 45) % 8]; }
+  function draw() {
+    var h = "<h3 class='label' style='margin:14px 0 4px'>Saved spots</h3>" +
+      "<p class='note' style='margin:0 0 6px'>In the game chat type <code>/showlocation</code> and press Enter; it copies where you are. Then press <strong>Read my position</strong>. Save where you park your ship, and read again later to find the way back.</p>" +
+      "<details class='safetips' style='margin:0 0 6px'><summary>Tip: a marker on your ship without typing</summary><p style='margin:4px 0'>Take a delivery mission, pick up the box and leave it in your ship's cargo. Don't deliver it. The mission's pickup marker follows the box, so your HUD shows where your ship is until you drop or abandon the mission.</p></details>" +
+      "<p style='margin:0 0 6px;display:flex;gap:6px;flex-wrap:wrap'><button type='button' class='btn primary' data-spotread>Read my position</button>" + (pasteBox ? "" : "<button type='button' class='linkbtn' data-spotpastebox>Paste it instead</button>") + "</p>";
+    if (pasteBox) h += "<input type='text' data-spotpaste placeholder='Paste the /showlocation text here (Ctrl+V)' autocomplete='off' style='margin-bottom:6px'>";
+    if (msg) h += "<p class='note bad' role='alert' style='margin:0 0 6px'>" + esc(msg) + "</p>";
+    if (here) {
+      h += "<div class='res-note' style='margin:0 0 8px'><strong>You are here</strong>" + (here.place || here.body ? " at " + esc(here.place || here.body) : "") + ", read " + esc(hhmm(here.t)) + ".<br>" +
+        "<input type='text' data-spotname placeholder='Name, e.g. Reclaimer, cave entrance' value='' style='margin:6px 0'>" +
+        "<span style='display:flex;gap:6px;flex-wrap:wrap'><button type='button' class='btn primary' data-spotsave='ship'>My ship is here</button><button type='button' class='btn' data-spotsave='spot'>Save this spot</button></span></div>";
+    }
+    if (spots.length) {
+      h += "<ul class='spots' style='list-style:none;margin:0;padding:0;display:grid;gap:6px'>" + spots.map(function (s, i) {
+        var r = here && route(here, s), link = vg(s.body, s.system), way = "";
+        if (r && r.other) way = "On " + esc(s.body) + "; you are on " + esc(here.body) + ".";
+        else if (r && r.ground != null) way = "<strong>" + far(r.ground) + "</strong> to the <strong>" + dir(r.brg) + "</strong> (" + r.brg + "&deg;)" + (Math.abs(r.up) >= 20 ? ", " + far(Math.abs(r.up)) + (r.up > 0 ? " higher" : " lower") : "");
+        else if (r) way = "<strong>" + far(r.line) + "</strong> away in a straight line";
+        return "<li class='dcard' style='padding:8px 10px;gap:4px'><div style='display:flex;gap:6px;align-items:baseline;flex-wrap:wrap'><strong>" + (s.ship ? "&#128640; " : "&#128205; ") + esc(s.name) + "</strong>" +
+          "<span class='note' style='margin:0'>" + esc([s.place, s.body].filter(Boolean).filter(function (v, j, a) { return a.indexOf(v) === j; }).join(", ")) + (s.place || s.body ? ", " : "") + esc(when(s.t)) + "</span></div>" +
+          (way ? "<div>" + way + "</div>" : "<div class='note' style='margin:0'>Read your position to see the way here.</div>") +
+          "<div style='display:flex;gap:10px;flex-wrap:wrap;font-size:.9rem'>" + (link ? "<a href='" + link + "' target='_blank' rel='noopener'>Open " + esc(s.body || s.system) + " in VerseGuide</a>" : "") +
+          "<button type='button' class='linkbtn' data-spotcopy='" + i + "'>Copy position</button><button type='button' class='linkbtn' data-spotdel='" + i + "'>Delete</button></div></li>";
+      }).join("") + "</ul>";
+      h += "<p class='src' style='margin:6px 0 0'>Direction is on the planet's compass, north at its north pole. Your position is only as fresh as your last read.</p>";
+    }
+    box.innerHTML = h;
+  }
+  function when(t) { var d = new Date(t); return (d.toDateString() === new Date().toDateString() ? "today " : d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) + " ") + hhmm(t); }
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-spotread")) {
+      if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(took, function () { msg = "The browser would not let MyVers read the clipboard. Paste it below instead."; pasteBox = true; draw(); var p = box.querySelector("[data-spotpaste]"); if (p) p.focus(); });
+      else { pasteBox = true; draw(); }
+    }
+    if (b.hasAttribute("data-spotpastebox")) { pasteBox = true; draw(); box.querySelector("[data-spotpaste]").focus(); }
+    if (b.dataset.spotsave && here) {
+      var n = (box.querySelector("[data-spotname]") || {}).value || "", ship = b.dataset.spotsave === "ship";
+      if (ship) spots = spots.filter(function (s) { return !s.ship; }); // one "my ship" at a time
+      spots.unshift({ name: n.trim() || (ship ? "My ship" : "Spot " + (spots.length + 1)), ship: ship, x: here.x, y: here.y, z: here.z, body: here.body, system: here.system, place: here.place, t: Date.now() });
+      save("vmb-spots", spots.slice(0, 50)); draw();
+    }
+    if (b.dataset.spotdel != null) { spots.splice(+b.dataset.spotdel, 1); save("vmb-spots", spots); draw(); }
+    if (b.dataset.spotcopy != null) { var s = spots[+b.dataset.spotcopy]; if (s && navigator.clipboard) navigator.clipboard.writeText("Coordinates: x:" + s.x + " y:" + s.y + " z:" + s.z).then(function () { b.textContent = "Copied"; }); }
+  });
+  box.addEventListener("input", function (e) { if (e.target.matches("[data-spotpaste]") && parse(e.target.value)) took(e.target.value); });
+  // pasting /showlocation text into the overlay search box works too
+  var q = document.getElementById("ov-q");
+  if (q) q.addEventListener("paste", function (e) { var t = (e.clipboardData || window.clipboardData).getData("text"); if (parse(t)) { e.preventDefault(); took(t); box.scrollIntoView({ block: "nearest" }); } });
+  window.addEventListener("storage", function (e) { if (e.key === "vmb-spots" || e.key === "vmb-spot-here") { spots = load("vmb-spots", []); here = load("vmb-spot-here", null); draw(); } });
+  draw();
 })();
 
 // ---------- Shard watch: live shard from tools/shard-watch.ps1 (http://localhost:47800), shown on Tools and in the header ----------

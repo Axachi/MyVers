@@ -27,6 +27,7 @@ ALIAS = {
     "Origin M50": "Origin M50 Interceptor",
     "Origin 600i Explorer": "Origin 600i",
     "Tumbril Nova Tank": "Tumbril Nova",
+    "Drake Dragonfly Black": "Drake Dragonfly",
 }
 
 
