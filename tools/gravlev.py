@@ -33,6 +33,7 @@ for v in sorted(src, key=lambda v: v["Name"]):
     s = {"id": v["ClassName"], "n": v["Name"], "m": (v.get("Manufacturer") or {}).get("Name", ""), "r": v.get("Role", ""), "car": v.get("Career", ""),
          "sz": v.get("Size", 1), "crew": v.get("Crew", 1), "cargo": v.get("Cargo", 0), "shp": v.get("ShieldHp", 0), "veh": 1, "hov": 1,
          "ins": round((v.get("Insurance") or {}).get("StandardClaimTime", 0), 2), "slots": slots(v.get("Loadout") or [], [])}
+    if v.get("Stowage"): s["sto"] = round(v["Stowage"], 2)
     s["slots"] = [x for x in s["slots"] if x[0] == "WeaponGun" or x[2] in data["comps"]]
     new.append(s)
 data["ships"] += new

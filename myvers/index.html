@@ -3519,7 +3519,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       return "<h4 class='sub-h'>" + sec[0] + "</h4><div class='logrid'>" + mine.map(function (sl) { return slotCard(s, sl, f, seen); }).join("") + "</div>";
     }).join("");
     $("sy-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(s.n) + "</h3>" + (own[s.n] ? "<span class='pill'>Yours</span>" : "") + (s.buy ? "<span class='pill'>" + fmt(s.buy[0][0]) + " aUEC</span>" : "") + "</div>" +
-      "<p class='res-note' style='margin:0'>" + esc([s.m, s.car, s.r].filter(Boolean).join(" · ")) + " · crew " + (s.crew || "-") + " · " + (s.cargo ? fmt(s.cargo) + " SCU cargo" : "no cargo") + (s.ins ? " · claim " + Math.round(s.ins) + " min" : "") + "</p>" +
+      "<p class='res-note' style='margin:0'>" + esc([s.m, s.car, s.r].filter(Boolean).join(" · ")) + " · crew " + (s.crew || "-") + " · " + (s.cargo ? fmt(s.cargo) + " SCU cargo" : "no cargo") + (s.sto ? " · " + s.sto + " SCU storage" : "") + (s.ins ? " · claim " + (s.ins < 1 ? "under 1" : Math.round(s.ins)) + " min" : "") + "</p>" +
       bar +
       "<div class='crctl'><span class='label' style='margin:0'>Fill every slot with the best for</span><div class='seg' role='group' aria-label='Fill loadout'>" +
         [["stock", "Stock"], ["combat", "Combat"], ["balanced", "Balanced"], ["stealth", "Stealth"], ["travel", "Long trips"]].map(function (g2) { return "<button type='button' data-sygoal='" + g2[0] + "'>" + g2[1] + "</button>"; }).join("") + "</div></div>" +
