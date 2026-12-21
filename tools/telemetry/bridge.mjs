@@ -67,6 +67,13 @@ function summarize(f) {
   const dbg = g.debug;
   out.shard = (dbg && (dbg.shard_name || dbg.shard_id)) || shardFromLog || null;
   out.shardFrom = dbg && (dbg.shard_name || dbg.shard_id) ? "telemetry" : shardFromLog ? "log" : null;
+  // performance numbers, only while Game Telemetry Debug Info is on in the game
+  const r1 = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v * 10) / 10 : null);
+  out.perf = dbg ? { fps: r1(dbg.fps), ms: r1(dbg.frame_time_ms), cpu: r1(dbg.main_thread_ms), render: r1(dbg.render_thread_ms), gpu: r1(dbg.gpu_ms),
+    vram: dbg.vram ? [Number(dbg.vram.used_mb || 0), Number(dbg.vram.budget_mb || 0)] : null,
+    ping: dbg.network ? Math.round(dbg.network.ping_ms || 0) : null, loss: dbg.network ? r1(dbg.network.packet_loss_percent || 0) : null,
+    kin: dbg.network ? Math.round(Number(dbg.network.bits_per_second_in || 0) / 1000) : null, kout: dbg.network ? Math.round(Number(dbg.network.bits_per_second_out || 0) / 1000) : null,
+    sfps: dbg.server ? r1(dbg.server.fps) : null, hitch: dbg.server ? Number(dbg.server.hitch_count || 0) : null } : null;
 
   const st = f.actor?.state;
   if (st) {

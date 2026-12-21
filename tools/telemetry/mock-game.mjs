@@ -19,7 +19,9 @@ function frame(t, first) {
   const phase = Math.floor(t / 10) % 3; // 10 s on foot, 10 s aligning, 10 s traveling
   const f = {
     header: { sequence: String(++seq), game_time_unix_ms: String(Date.now()) },
-    game: { state: "GAME_STATE_IN_GAME", menu_open: false, game_mode: "PU" },
+    game: { state: "GAME_STATE_IN_GAME", menu_open: false, game_mode: "PU", debug: { fps: 58 + 6 * Math.sin(t), frame_time_ms: 16.8, main_thread_ms: 14.2, render_thread_ms: 9.6, gpu_ms: 12.1,
+      vram: { used_mb: 9120, budget_mb: 11800 }, network: { ping_ms: 42 + (t % 5), packet_loss_percent: 0.2, bits_per_second_in: 412000, bits_per_second_out: 96000 },
+      server: { fps: 28.5, min_frame_time_ms: 20, max_frame_time_ms: 80, hitch_count: 3 }, universe_time_unix_ms: String(Date.now()), shard_id: "pub_euw1b_mock_042", shard_name: "pub_euw1b_mock_042" } },
     actor: { state: {
       locomotion: phase ? "ACTOR_LOCOMOTION_STATE_SEATED" : "ACTOR_LOCOMOTION_STATE_ON_FOOT",
       uec_balance: "1234567", crime_stat: 0,

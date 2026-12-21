@@ -403,6 +403,22 @@ html.dashmode body { background: var(--bg); color: var(--fg); }
 .dcard .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .95rem; }
 .dcard .chip.good { color: var(--good); border-color: var(--good); }
 .dcard .chip.bad { color: var(--bad); border-color: var(--bad); }
+/* landing gear icon: legs fold up into the hull, and swing while the gear moves */
+.gearic .gleg { transform-box: view-box; transition: transform .6s ease-in-out; }
+.gearic .gl1 { transform-origin: 6px 8px; } .gearic .gl2 { transform-origin: 14px 8px; }
+.gearic.g-retracted .gleg { transform: rotate(-90deg); }
+.gearic.g-deploying .gleg { animation: gearswing 1.4s ease-in-out infinite; }
+.gearic.g-retracting .gleg { animation: gearswing 1.4s ease-in-out infinite reverse; }
+.gearic.g-deploying .gl2, .gearic.g-retracting .gl2 { animation-delay: .12s; }
+.gearic .gground { opacity: 0; transition: opacity .4s; } .gearic.g-landed .gground { opacity: 1; }
+@keyframes gearswing { 0%, 10% { transform: rotate(-90deg); } 75%, 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .gearic .gleg { animation: none !important; transition: none; } }
+.dcard .chip .gearic { width: 24px; height: 24px; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px 16px; }
+.pgrid div { display: grid; gap: 2px; }
+.pgrid b { font: 700 1.5rem/1.1 var(--font-mono); }
+.pgrid span { color: var(--muted); font-size: .85rem; }
+.pgrid .bad b { color: var(--bad); }
 .rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ring { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: .9rem; color: var(--muted); }
 .ring svg { width: min(100%, 120px); height: auto; }
@@ -1451,7 +1467,16 @@ function setClock(v) {
   [].forEach.call(document.querySelectorAll("[data-clockpick]"), function (x) { x.value = v; });
   if (window.drawOverlay) window.drawOverlay(); if (window.shardPoll) window.shardPoll(); if (window.showDash && /dash/.test(location.hash)) window.showDash();
 }
-document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("[data-clockpick]")) setClock(e.target.value); });
+// Performance numbers (FPS, CPU, GPU, ping, server): shown or hidden. Saved in vmb-perf, on by default.
+function perfPref() { try { return localStorage.getItem("vmb-perf") !== "0"; } catch (e) { return true; } }
+function setPerf(on) {
+  try { localStorage.setItem("vmb-perf", on ? "1" : "0"); } catch (e) {}
+  [].forEach.call(document.querySelectorAll("[data-perfpick]"), function (x) { x.checked = on; });
+  if (window.telDraw) window.telDraw();
+}
+// the second screen's side panel is its own page: follow a change made in either one
+window.addEventListener("storage", function (e) { if (e.key === "vmb-perf") setPerf(perfPref()); });
+document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("[data-clockpick]")) setClock(e.target.value); if (e.target.matches && e.target.matches("[data-perfpick]")) setPerf(e.target.checked); });
 document.addEventListener("DOMContentLoaded", function () { [].forEach.call(document.querySelectorAll("[data-clockpick]"), function (x) { x.value = clockPref(); }); });
 
 // Spawn spots with their share, from a "Mine at" text. A share at the end of a group, e.g. "Fairo, Pyro IV (28.5%)", counts for every place in it.
@@ -4187,6 +4212,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<label>Text size <input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label></div>" +
       "<label style='display:flex;gap:8px;align-items:center;font-size:.9rem'>Clock <select data-clockpick style='width:auto'>" + [["", "Automatic"], ["24", "24-hour"], ["12", "12-hour"]].map(function (o) { return "<option value='" + o[0] + "'" + (clockPref() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
       "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-ovfit style='width:auto'" + (get("vmb-ovfit", "1") === "1" ? " checked" : "") + "> Shrink to fit when the window is narrow</label>" +
+      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-perfpick style='width:auto'" + (perfPref() ? " checked" : "") + "> Show performance: FPS, CPU, GPU, ping and server</label>" +
       "<p style='margin:0'><button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
   }
   function setTab(k) {
@@ -4346,13 +4372,28 @@ document.getElementById("systems").addEventListener("click", function (e) {
     mission: "<circle cx='12' cy='12' r='8.5'/><circle cx='12' cy='12' r='4.5'/><circle cx='12' cy='12' r='.8'/>",
     clock: "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>",
     obj: "<path d='M5 21V4'/><path d='M5 4.5h11l-2 3.5 2 3.5H5'/>",
-    gear: "<path d='M12 4v8'/><path d='M12 12l-4 4'/><circle cx='7' cy='17.5' r='2.5'/><path d='M12 12l4 4'/><circle cx='17' cy='17.5' r='2.5'/><path d='M8 4h8'/>"
+    perf: "<path d='M4 16a8 8 0 0 1 16 0'/><path d='M12 16l4-5'/><path d='M3 20h18'/>",
+    gear: "<path d='M3 8Q12 3 21 8z'/><path class='gground' d='M2 17.5h20'/><g class='gleg gl1'><path d='M6 8v4'/><circle cx='6' cy='14.2' r='2.2'/></g><g class='gleg gl2'><path d='M14 8v4'/><circle cx='14' cy='14.2' r='2.2'/></g>"
   };
   function ic(n, cls) { return "<svg class='ic" + (cls ? " " + cls : "") + "' viewBox='0 0 24 24' width='15' height='15' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + ICO[n] + "</svg>"; }
   // landing gear, only on ships that have it
+  function gearIc(sh) { return ic("gear", "gearic g-" + sh.gear + (sh.landed ? " g-landed" : "")); }
   function gear(sh) { return { deployed: "Gear down", retracted: "Gear up", deploying: "Gear lowering", retracting: "Gear raising" }[sh && sh.gear] || ""; }
   function item(n, html, cls) { return "<span class='it" + (cls ? " " + cls : "") + "'>" + ic(n) + html + "</span>"; }
   function bar(n, label, v) { return v == null ? "" : item(n, "<span class='k'>" + label + "</span> <strong>" + v + "%</strong>", v < 25 ? "bad" : ""); }
+  // performance: [label, value text, bad?]
+  function perfList(p) {
+    if (!p) return [];
+    var a = [];
+    function add(l, v, unit, bad) { if (v != null) a.push([l, num(v) + unit, !!bad]); }
+    add("FPS", p.fps != null ? Math.round(p.fps) : null, "", p.fps < 30);
+    add("CPU", p.cpu, " ms", p.cpu > 33); add("GPU", p.gpu, " ms", p.gpu > 33); add("Render", p.render, " ms", p.render > 33);
+    if (p.vram && p.vram[1]) a.push(["VRAM", (p.vram[0] / 1024).toFixed(1) + " / " + (p.vram[1] / 1024).toFixed(1) + " GB", p.vram[0] > p.vram[1] * .95]);
+    add("Ping", p.ping, " ms", p.ping > 150); add("Packet loss", p.loss, "%", p.loss > 2);
+    if (p.kin != null) a.push(["Data in / out", num(p.kin) + " / " + num(p.kout) + " kbit/s", false]);
+    add("Server FPS", p.sfps != null ? Math.round(p.sfps) : null, "", p.sfps < 10); add("Server hitches", p.hitch, "", false);
+    return a;
+  }
   function drawStrip() {
     var box = $("ov-tel"); if (!box) return;
     if (!snap || snap.status !== "live") { if (!box.hidden) box.hidden = true; return; }
@@ -4362,9 +4403,10 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (s.crime ? item("crime", "CrimeStat " + s.crime, "bad") : "") +
       (s.uec != null ? item("uec", "<strong>" + num(s.uec) + "</strong> aUEC", "end") : "") + "</div>";
     if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + bar("shield", "Shields", s.ship.shields) +
-      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + (gear(s.ship) ? item("gear", gear(s.ship), s.ship.gear === "deployed" ? "good" : "") : "") + "</div>";
+      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + (gear(s.ship) ? "<span class='it" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + "</div>";
     if (s.qt) h += "<div class='row'>" + item("qt", "<strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong>", "qt") +
       (s.qt.state === "traveling" ? item("clock", esc(eta(s.qt.eta) + (s.qt.km != null ? ", " + num(s.qt.km) + " km" : ""))) : "<span>" + esc(s.qt.state === "aligning" ? "spooling " + (s.qt.spool || 0) + "%" : s.qt.state) + "</span>") + "</div>";
+    if (perfPref() && s.perf) h += "<div class='row'>" + perfList(s.perf).filter(function (x) { return /^(FPS|CPU|GPU|Ping|Server FPS)$/.test(x[0]); }).map(function (x) { return item("perf", "<span class='k'>" + x[0] + "</span> <strong>" + esc(x[1]) + "</strong>", x[2] ? "bad" : ""); }).join("") + "</div>";
     if (s.contract) { var c = s.contract; h += "<div class='row'>" + item("mission", "<strong>" + esc(c.title) + "</strong>") + (c.total ? "<span>" + c.done + " of " + c.total + "</span>" : "") +
       (c.endsAt ? item("clock", eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left") : "") + "</div>" + (c.objective ? "<div class='row'>" + item("obj", esc(c.objective)) + "</div>" : ""); }
     // only touch the page when something shown has changed, so the overlay does not flicker
@@ -4382,6 +4424,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (local && reach && cfg) {
       h += "<div class='rowf'><div><label class='label' for='tel-pass'>Game Telemetry passphrase</label><input id='tel-pass' type='password' autocomplete='off' spellcheck='false' placeholder='" + (cfg.hasPassphrase ? "Saved. Paste a new one to change it" : "From the game's options") + "' style='min-width:280px'></div><button type='button' class='btn primary' data-telpass>Save</button></div>";
       h += "<label class='own'><input type='checkbox' id='tel-follow'" + (get("vmb-tel-follow", "1") === "1" ? " checked" : "") + "> Set <em>I am at</em> from the game</label>";
+      h += "<label class='own'><input type='checkbox' data-perfpick" + (perfPref() ? " checked" : "") + "> Show performance: FPS, CPU, GPU, ping and server (needs Game Telemetry Debug Info)</label>";
       h += "<label class='own'><input type='checkbox' id='tel-lan'" + (cfg.lan ? " checked" : "") + "> Let my phone read it over home Wi-Fi</label>";
       if (cfg.lan) h += "<p class='res-note' style='margin:0'>In the MyVers app on the phone, open Tools and enter<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
         ((cfg.urls || []).length > 1 ? " <span class='note'>(or " + esc(cfg.urls.slice(1).join(", ")) + ")</span>" : "") + "<br>Pairing code <code class='big'>" + esc(cfg.pair) + "</code> <button type='button' class='btn' data-telnewpair>New code</button></p>" +
@@ -4427,13 +4470,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
         (s.crime ? "<span class='chip bad'>" + ic("crime") + "CrimeStat " + s.crime + "</span>" : "") + (s.shard ? "<span class='chip'>Shard " + esc(String(s.shard).replace(/^pub_/, "")) + "</span>" : "") + "</div>");
       h += card("uec", "Wallet", "<div class='big'>" + num(s.uec) + " <span style='font-size:.55em'>aUEC</span></div>");
       if (s.ship) h += card("ship", s.ship.name || "Ship", "<div class='rings'>" + ring("Hull", s.ship.hull, "hull") + ring("Shields", s.ship.shields, "shield") + ring("H2", s.ship.fuel, "fuel") + ring("QT fuel", s.ship.qfuel, "qfuel") + "</div>" +
-        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (gear(s.ship) ? "<span class='chip" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + ic("gear") + gear(s.ship) + "</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") + "</div>", "wide");
+        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (gear(s.ship) ? "<span class='chip" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") + "</div>", "wide");
       if (s.qt) h += card("qt", s.qt.to ? "Quantum to " + s.qt.to : s.qt.state === "traveling" ? "In quantum travel" : "Quantum drive",
         s.qt.state === "traveling" ? "<div class='huge'>" + esc(eta(s.qt.eta) || "-") + "</div><div class='sub'><span>" + (s.qt.km != null ? num(s.qt.km) + " km to go" : "") + "</span></div>"
           : "<div class='big'>" + esc(s.qt.state === "aligning" ? "Spooling" : s.qt.state === "cooldown" ? "Cooling down" : s.qt.state) + "</div><div class='dbar'><span style='width:" + (s.qt.spool || 0) + "%'></span></div>", "wide");
       if (s.contract) { var c = s.contract, pc = c.total ? Math.round(100 * c.done / c.total) : 0;
         h += card("mission", "Mission", "<div class='big'>" + esc(c.title) + "</div>" + (c.objective ? "<div class='sub'>" + ic("obj") + "<span>" + esc(c.objective) + "</span></div>" : "") +
           (c.total ? "<div class='dbar'><span style='width:" + pc + "%'></span></div><div class='sub'><span>" + c.done + " of " + c.total + " objectives</span>" + (c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" : ""), "wide"); }
+      if (perfPref() && s.perf) h += card("perf", "Performance", "<div class='pgrid'>" + perfList(s.perf).map(function (x) { return "<div" + (x[2] ? " class='bad'" : "") + "><b>" + esc(x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</div>", "wide");
     }
     if (box._h !== h) { box._h = h; box.innerHTML = h; }
   }
@@ -4503,6 +4547,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (e.target.id === "tel-lan") post({ lan: e.target.checked });
   });
   window.telemetryNow = function () { return snap; };
+  window.telDraw = function () { draw(); };
   start();
 })();
 
