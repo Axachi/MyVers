@@ -10,6 +10,12 @@ import importlib.util, json, os, sys
 SRC = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "myvers", "ships.json")
 KEEP = ("Shield", "PowerPlant", "Cooler", "QuantumDrive", "WeaponGun", "WeaponMining")
+# how to get the ones not sold in game (shown in the Shipyard); check starcitizen.tools/Wikelo after a patch
+GET = {
+    "XIAN_Nox_Collector_Mod": "Wikelo reward: the \"Noxy Mod\" contract at a Wikelo Emporium (Dasi Station near Hurston, Selo Station near Crusader, Kinga Station near microTech). "
+                              "Guides list it at 4 Wikelo Favors; Wikelo trades one Favor for 50 MG Scrip, 50 Council Scrip, 50 Carinite or 12 Irradiated Valakkar Pearls (Grade AA). "
+                              "Do his first contract, \"Arrive to System\", before the others open. Hand items in at the Emporium's freight elevator; the Nox waits in that station's inventory.",
+}
 
 spec = importlib.util.spec_from_file_location("prices", os.path.join(os.path.dirname(__file__), "ship-prices.py"))
 prices = importlib.util.module_from_spec(spec); spec.loader.exec_module(prices)
@@ -34,6 +40,7 @@ for v in sorted(src, key=lambda v: v["Name"]):
          "sz": v.get("Size", 1), "crew": v.get("Crew", 1), "cargo": v.get("Cargo", 0), "shp": v.get("ShieldHp", 0), "veh": 1, "hov": 1,
          "ins": round((v.get("Insurance") or {}).get("StandardClaimTime", 0), 2), "slots": slots(v.get("Loadout") or [], [])}
     if v.get("Stowage"): s["sto"] = round(v["Stowage"], 2)
+    if v["ClassName"] in GET: s["get"] = GET[v["ClassName"]]
     s["slots"] = [x for x in s["slots"] if x[0] == "WeaponGun" or x[2] in data["comps"]]
     new.append(s)
 data["ships"] += new

@@ -1,5 +1,6 @@
 # Publishes a GitHub release when a version tag (v1.2.0, ...) is pushed.
-# The notes come from .github/release-notes/<tag>.md; the latest Android APK is attached.
+# The notes come from .github/release-notes/<tag>.md; the latest Android APK is attached, and the Android
+# build of the tagged commit replaces it with its own APK when it finishes (android.yml).
 name: Release
 
 on:

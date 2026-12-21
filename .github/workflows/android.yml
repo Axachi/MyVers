@@ -67,3 +67,17 @@ jobs:
           else
             gh release create android MyVers.apk --title "MyVers for Android" --notes "$NOTES" --latest
           fi
+
+      # A version tag (v1.3.0, ...) on this commit: put this APK on that release too, replacing the older one
+      # the Release workflow attached while this build was still running.
+      - name: Attach to version release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for TAG in $(git ls-remote --tags origin "refs/tags/v*" | awk -v sha="$GITHUB_SHA" '$1 == sha { sub("refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2 }' | sort -u); do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" MyVers.apk --clobber && echo "Attached to $TAG"
+            else
+              echo "::warning::$TAG has no release yet; the Release workflow attaches the APK when it runs."
+            fi
+          done
