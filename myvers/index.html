@@ -421,7 +421,8 @@ html.dashmode body { background: var(--bg); color: var(--fg); }
 .pgrid .bad b { color: var(--bad); }
 .rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ring { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: .9rem; color: var(--muted); }
-.ring svg { width: min(100%, 120px); height: auto; }
+.ring > svg { width: min(100%, 120px); height: auto; }
+.ring span .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
 .ring .val { font: 700 1.1rem var(--font-mono); fill: var(--fg); }
 .dbar { height: 12px; border-radius: 999px; background: var(--bar-track); overflow: hidden; }
 .dbar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .4s; }
@@ -4479,8 +4480,21 @@ document.getElementById("systems").addEventListener("click", function (e) {
           (c.total ? "<div class='dbar'><span style='width:" + pc + "%'></span></div><div class='sub'><span>" + c.done + " of " + c.total + " objectives</span>" + (c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" : ""), "wide"); }
       if (perfPref() && s.perf) h += card("perf", "Performance", "<div class='pgrid'>" + perfList(s.perf).map(function (x) { return "<div" + (x[2] ? " class='bad'" : "") + "><b>" + esc(x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</div>", "wide");
     }
-    if (box._h !== h) { box._h = h; box.innerHTML = h; }
+    if (box._h !== h) { box._h = h; box.innerHTML = h; fitDash(); }
   }
+  // Text size from the overlay settings scales the whole card area (icons, rings, cards), and it shrinks to fit the screen
+  function fitDash() {
+    var box = $("dash-live"), main = box && box.closest(".dashmain"); if (!main || box.closest("section").hidden) return;
+    var size = 1; try { size = ((JSON.parse(localStorage.getItem("vmb-ovtheme") || "null") || {}).size || 100) / 100; } catch (e) {}
+    var top = main.querySelector(".dashtop"), avail = main.clientHeight - (top ? top.offsetHeight + 12 : 0), f = size;
+    box.style.zoom = String(f);
+    for (var i = 0; i < 4; i++) {
+      var h = box.getBoundingClientRect().height; if (h <= avail + 1) break;
+      f = Math.max(0.5, f * avail / h); box.style.zoom = String(Math.round(f * 1000) / 1000); if (f === 0.5) break;
+    }
+  }
+  window.addEventListener("resize", function () { fitDash(); });
+  window.addEventListener("storage", function (e) { if (e.key === "vmb-ovtheme") fitDash(); });
   var wake = null;
   function keepAwake() { if (navigator.wakeLock && !wake && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {}); }
   window.showDash = function () {
