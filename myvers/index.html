@@ -4345,9 +4345,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
     qt: "<path d='M13.5 2.5L5 13.5h6l-1 8 8.5-11h-6z'/>",
     mission: "<circle cx='12' cy='12' r='8.5'/><circle cx='12' cy='12' r='4.5'/><circle cx='12' cy='12' r='.8'/>",
     clock: "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>",
-    obj: "<path d='M5 21V4'/><path d='M5 4.5h11l-2 3.5 2 3.5H5'/>"
+    obj: "<path d='M5 21V4'/><path d='M5 4.5h11l-2 3.5 2 3.5H5'/>",
+    gear: "<path d='M12 4v8'/><path d='M12 12l-4 4'/><circle cx='7' cy='17.5' r='2.5'/><path d='M12 12l4 4'/><circle cx='17' cy='17.5' r='2.5'/><path d='M8 4h8'/>"
   };
   function ic(n, cls) { return "<svg class='ic" + (cls ? " " + cls : "") + "' viewBox='0 0 24 24' width='15' height='15' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" + ICO[n] + "</svg>"; }
+  // landing gear, only on ships that have it
+  function gear(sh) { return { deployed: "Gear down", retracted: "Gear up", deploying: "Gear lowering", retracting: "Gear raising" }[sh && sh.gear] || ""; }
   function item(n, html, cls) { return "<span class='it" + (cls ? " " + cls : "") + "'>" + ic(n) + html + "</span>"; }
   function bar(n, label, v) { return v == null ? "" : item(n, "<span class='k'>" + label + "</span> <strong>" + v + "%</strong>", v < 25 ? "bad" : ""); }
   function drawStrip() {
@@ -4359,7 +4362,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (s.crime ? item("crime", "CrimeStat " + s.crime, "bad") : "") +
       (s.uec != null ? item("uec", "<strong>" + num(s.uec) + "</strong> aUEC", "end") : "") + "</div>";
     if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + bar("shield", "Shields", s.ship.shields) +
-      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + "</div>";
+      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + (gear(s.ship) ? item("gear", gear(s.ship), s.ship.gear === "deployed" ? "good" : "") : "") + "</div>";
     if (s.qt) h += "<div class='row'>" + item("qt", "<strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong>", "qt") +
       (s.qt.state === "traveling" ? item("clock", esc(eta(s.qt.eta) + (s.qt.km != null ? ", " + num(s.qt.km) + " km" : ""))) : "<span>" + esc(s.qt.state === "aligning" ? "spooling " + (s.qt.spool || 0) + "%" : s.qt.state) + "</span>") + "</div>";
     if (s.contract) { var c = s.contract; h += "<div class='row'>" + item("mission", "<strong>" + esc(c.title) + "</strong>") + (c.total ? "<span>" + c.done + " of " + c.total + "</span>" : "") +
@@ -4424,7 +4427,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
         (s.crime ? "<span class='chip bad'>" + ic("crime") + "CrimeStat " + s.crime + "</span>" : "") + (s.shard ? "<span class='chip'>Shard " + esc(String(s.shard).replace(/^pub_/, "")) + "</span>" : "") + "</div>");
       h += card("uec", "Wallet", "<div class='big'>" + num(s.uec) + " <span style='font-size:.55em'>aUEC</span></div>");
       if (s.ship) h += card("ship", s.ship.name || "Ship", "<div class='rings'>" + ring("Hull", s.ship.hull, "hull") + ring("Shields", s.ship.shields, "shield") + ring("H2", s.ship.fuel, "fuel") + ring("QT fuel", s.ship.qfuel, "qfuel") + "</div>" +
-        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") + "</div>", "wide");
+        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (gear(s.ship) ? "<span class='chip" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + ic("gear") + gear(s.ship) + "</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") + "</div>", "wide");
       if (s.qt) h += card("qt", s.qt.to ? "Quantum to " + s.qt.to : s.qt.state === "traveling" ? "In quantum travel" : "Quantum drive",
         s.qt.state === "traveling" ? "<div class='huge'>" + esc(eta(s.qt.eta) || "-") + "</div><div class='sub'><span>" + (s.qt.km != null ? num(s.qt.km) + " km to go" : "") + "</span></div>"
           : "<div class='big'>" + esc(s.qt.state === "aligning" ? "Spooling" : s.qt.state === "cooldown" ? "Cooling down" : s.qt.state) + "</div><div class='dbar'><span style='width:" + (s.qt.spool || 0) + "%'></span></div>", "wide");

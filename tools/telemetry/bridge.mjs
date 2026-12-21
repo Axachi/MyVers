@@ -58,6 +58,7 @@ const pct = (v) => (typeof v === "number" && isFinite(v) ? Math.round(Math.max(0
 const name = (l) => (l && (l.display_name || l.id)) || null;
 const enumName = (v, prefix) => (typeof v === "string" ? v.replace(prefix, "").toLowerCase() : null);
 
+let lastContract = null;
 function summarize(f) {
   const out = { status: "live", seq: Number(f.header?.sequence || 0) };
   const g = f.game || {};
@@ -75,8 +76,12 @@ function summarize(f) {
     out.uec = st.uec_balance != null ? Number(st.uec_balance) : null;
     out.crime = st.crime_stat != null ? Number(st.crime_stat) : 0;
     out.onFoot = enumName(st.locomotion, "ACTOR_LOCOMOTION_STATE_");
-    const c = st.tracked_contract?.details;
-    out.contract = c && c.title ? { title: c.title, giver: c.giver_name || null, objective: c.current_objective?.text || null,
+    // the game sends the details once per revision and leaves them out after that: keep the last ones
+    const tc = st.tracked_contract;
+    if (!tc) lastContract = null;
+    else if (tc.details) lastContract = tc.details;
+    const c = lastContract;
+    out.contract = c && c.title ?{ title: c.title, giver: c.giver_name || null, objective: c.current_objective?.text || null,
       done: c.objectives_completed ?? null, total: c.objectives_total ?? null, endsAt: c.ends_at_unix_ms ? Number(c.ends_at_unix_ms) : null } : null;
   }
   const v = f.vehicle?.state;
@@ -84,7 +89,7 @@ function summarize(f) {
     const ins = v.flight?.instruments || {}, qt = v.quantum_travel || {};
     out.ship = { name: v.name || v.class_name, maker: v.manufacturer || null, hull: pct(v.health), shields: v.shields ? pct(v.shields.level) : null,
       fuel: pct(ins.hydrogen_fuel), qfuel: pct(ins.quantum_fuel), speed: ins.speed != null ? Math.round(ins.speed) : null,
-      landed: !!v.flight?.state?.is_landed, mode: enumName(v.master_mode?.mode, "VEHICLE_MASTER_MODE_") };
+      landed: !!v.flight?.state?.is_landed, gear: enumName(v.flight?.state?.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), mode: enumName(v.master_mode?.mode, "VEHICLE_MASTER_MODE_") };
     const qs = enumName(qt.state, "QUANTUM_TRAVEL_STATE_");
     out.qt = qs && qs !== "off" && qs !== "idle" ? { state: qs, to: name(qt.destination), eta: qt.eta_seconds != null ? Math.round(qt.eta_seconds) : null,
       km: qt.remaining_distance_m != null ? Math.round(Number(qt.remaining_distance_m) / 1000) : null, spool: pct(qt.spool_ratio) } : null;
@@ -103,6 +108,7 @@ function connect() {
   clearTimeout(timer); timer = null;
   if (call) { try { call.cancel(); } catch {} call = null; }
   if (!settings.passphrase) { setStatus("no-passphrase"); return; }
+  lastContract = null;
   if (!client) client = new Service(GAME, grpc.credentials.createInsecure());
   const md = new grpc.Metadata(); md.set("authorization", "Bearer " + settings.passphrase);
   if (snap.status !== "live") setStatus("connecting");

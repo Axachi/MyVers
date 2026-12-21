@@ -15,7 +15,7 @@ const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
 
 const L = (id, display_name) => ({ id, display_name });
 let seq = 0;
-function frame(t) {
+function frame(t, first) {
   const phase = Math.floor(t / 10) % 3; // 10 s on foot, 10 s aligning, 10 s traveling
   const f = {
     header: { sequence: String(++seq), game_time_unix_ms: String(Date.now()) },
@@ -24,7 +24,8 @@ function frame(t) {
       locomotion: phase ? "ACTOR_LOCOMOTION_STATE_SEATED" : "ACTOR_LOCOMOTION_STATE_ON_FOOT",
       uec_balance: "1234567", crime_stat: 0,
       location: { hierarchy: [L("Stanton", "Stanton"), L("microTech", "microTech"), L("PortTressler", "Port Tressler")], jurisdiction: L("microTech", "microTech"), armistice_zone: phase === 0 },
-      tracked_contract: { revision: 1, details: { contract_id: "c1", title: "Bounty: Vaughn", giver_name: "Bounty Hunters Guild", current_objective: { text: "Eliminate the target" }, objectives_completed: 1, objectives_total: 3, ends_at_unix_ms: String(Date.now() + 3600000) } },
+      // like the game: the details only come in the first frame of a stream (or of a new revision)
+      tracked_contract: { revision: 1, ...(first && { details: { contract_id: "c1", title: "Bounty: Vaughn", giver_name: "Bounty Hunters Guild", current_objective: { text: "Eliminate the target" }, objectives_completed: 1, objectives_total: 3, ends_at_unix_ms: String(Date.now() + 3600000) } }) },
     } },
   };
   if (phase) {
@@ -32,7 +33,7 @@ function frame(t) {
       ? { state: "QUANTUM_TRAVEL_STATE_ALIGNING", spool_ratio: (t % 10) / 10, calibration_ratio: 0.5, destination: L("NewBabbage", "New Babbage") }
       : { state: "QUANTUM_TRAVEL_STATE_TRAVELING", spool_ratio: 1, destination: L("NewBabbage", "New Babbage"), eta_seconds: 10 - (t % 10), remaining_distance_m: (10 - (t % 10)) * 25000000 };
     f.vehicle = { state: { name: "Origin M80", class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: 0.92, shields: { level: 0.75, faces: [0.8, 0.7] },
-      flight: { state: { is_landed: false }, instruments: { speed: 210, hydrogen_fuel: 0.64, quantum_fuel: 0.88 } },
+      flight: { state: { is_landed: false, gear: ["VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"][Math.floor(t / 2.5) % 4] }, instruments: { speed: 210, hydrogen_fuel: 0.64, quantum_fuel: 0.88 } },
       master_mode: { mode: "VEHICLE_MASTER_MODE_NAVIGATION", spooled: true }, quantum_travel: qt } };
   }
   return f;
@@ -44,7 +45,8 @@ server.addService(pkg.GameTelemetryService.service, {
     const auth = call.metadata.get("authorization")[0];
     if (auth !== "Bearer " + PASS) { call.emit("error", { code: grpc.status.UNAUTHENTICATED, details: "bad passphrase" }); return; }
     const t0 = Date.now();
-    const iv = setInterval(() => call.write(frame((Date.now() - t0) / 1000)), 50);
+    let first = true;
+    const iv = setInterval(() => { call.write(frame((Date.now() - t0) / 1000, first)); first = false; }, 50);
     call.on("cancelled", () => clearInterval(iv)); call.on("close", () => clearInterval(iv));
   },
   TriggerGameAction(call, cb) { cb(null, { status: "TRIGGER_GAME_ACTION_STATUS_FILTERED", message: "mock" }); },
