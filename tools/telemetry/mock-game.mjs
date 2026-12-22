@@ -28,13 +28,17 @@ function frame(t, first) {
       location: { hierarchy: [L("Stanton", "Stanton"), L("microTech", "microTech"), L("PortTressler", "Port Tressler")], jurisdiction: L("microTech", "microTech"), armistice_zone: phase === 0 },
       // like the game: the details only come in the first frame of a stream (or of a new revision)
       tracked_contract: { revision: 1, ...(first && { details: { contract_id: "c1", title: "Bounty: Vaughn", giver_name: "Bounty Hunters Guild", current_objective: { text: "Eliminate the target" }, objectives_completed: 1, objectives_total: 3, ends_at_unix_ms: String(Date.now() + 3600000) } }) },
-    } },
+    },
+      vitals: { health: { current: 82, max: 100 }, oxygen: { current: phase === 2 ? 40 : 98, max: 100 }, hunger: { current: 22, max: 100 }, thirst: { current: 64, max: 100 },
+        body_temperature: { current: 36.9, max: 40 }, heart_rate: 78, gravity: phase === 2 ? 0 : 1, pressure: phase === 2 ? 0.2 : 1, intoxication_level: 0 },
+      environment: { external_temperature: phase === 2 ? -140 : 21, ambient_radiation_rate: 0, breathable_atmosphere: phase !== 2 } },
   };
   if (phase) {
     const qt = phase === 1
       ? { state: "QUANTUM_TRAVEL_STATE_ALIGNING", spool_ratio: (t % 10) / 10, calibration_ratio: 0.5, destination: L("NewBabbage", "New Babbage") }
       : { state: "QUANTUM_TRAVEL_STATE_TRAVELING", spool_ratio: 1, destination: L("NewBabbage", "New Babbage"), eta_seconds: 10 - (t % 10), remaining_distance_m: (10 - (t % 10)) * 25000000 };
-    f.vehicle = { state: { name: "Origin M80", class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: 0.92, shields: { level: 0.75, faces: [0.8, 0.7] },
+    f.vehicle = { state: { name: "Origin M80", class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: 0.92, shields: { level: 0.75, faces: [0.9, 0.2 + 0.2 * Math.sin(t), 0.6, 0.45] },
+      power: { powerplants: true, engines: true, weapons: true, coolers: true, life_support: phase !== 2, gravity_generators: phase !== 2, sensors: true, shield_generators: true, shield_emitters: true },
       flight: { state: { is_landed: false, gear: ["VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"][Math.floor(t / 2.5) % 4] }, instruments: { speed: 210, hydrogen_fuel: 0.64, quantum_fuel: 0.88 } },
       master_mode: { mode: "VEHICLE_MASTER_MODE_NAVIGATION", spooled: true }, quantum_travel: qt } };
   }

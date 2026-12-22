@@ -91,10 +91,21 @@ function summarize(f) {
     out.contract = c && c.title ?{ title: c.title, giver: c.giver_name || null, objective: c.current_objective?.text || null,
       done: c.objectives_completed ?? null, total: c.objectives_total ?? null, endsAt: c.ends_at_unix_ms ? Number(c.ends_at_unix_ms) : null } : null;
   }
+  // your character: vitals and the air around you (helmet needed or not)
+  const vt = f.actor?.vitals, en = f.actor?.environment;
+  const gauge = (x) => (x && x.max ? pct(x.current / x.max) : null);
+  out.me = vt || en ? { health: gauge(vt?.health), o2: gauge(vt?.oxygen), food: gauge(vt?.hunger), water: gauge(vt?.thirst),
+    temp: vt?.body_temperature?.current != null ? r1(vt.body_temperature.current) : null, bpm: vt?.heart_rate ? Math.round(vt.heart_rate) : null,
+    drunk: vt?.intoxication_level || 0, air: en ? !!en.breathable_atmosphere : null,
+    outside: en?.external_temperature != null ? Math.round(en.external_temperature) : null, rad: en?.ambient_radiation_rate ? r1(en.ambient_radiation_rate) : 0,
+    g: typeof vt?.gravity === "number" ? Math.round(vt.gravity * 100) / 100 : null, atm: typeof vt?.pressure === "number" ? Math.round(vt.pressure * 100) / 100 : null } : null;
   const v = f.vehicle?.state;
   if (v && (v.name || v.class_name)) {
     const ins = v.flight?.instruments || {}, qt = v.quantum_travel || {};
     out.ship = { name: v.name || v.class_name, maker: v.manufacturer || null, hull: pct(v.health), shields: v.shields ? pct(v.shields.level) : null,
+      // ship systems switched off: powerplants, engines, weapons, coolers, life_support, gravity_generators, sensors, shield_generators, shield_emitters
+      off: v.power ? Object.keys(v.power).filter((k) => v.power[k] === false) : null,
+      faces: v.shields && Array.isArray(v.shields.faces) && v.shields.faces.length ? v.shields.faces.map(pct) : null, // front, back, left, right
       fuel: pct(ins.hydrogen_fuel), qfuel: pct(ins.quantum_fuel), speed: ins.speed != null ? Math.round(ins.speed) : null,
       landed: !!v.flight?.state?.is_landed, gear: enumName(v.flight?.state?.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), mode: enumName(v.master_mode?.mode, "VEHICLE_MASTER_MODE_") };
     const qs = enumName(qt.state, "QUANTUM_TRAVEL_STATE_");

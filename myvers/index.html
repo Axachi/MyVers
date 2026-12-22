@@ -402,6 +402,7 @@ html.dashmode body { background: var(--bg); color: var(--fg); }
 .dcard .sub { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 1.05rem; }
 .dcard .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .95rem; }
 .dcard .chip.good { color: var(--good); border-color: var(--good); }
+.dcard .chip.warn { color: var(--copper); border-color: var(--copper); }
 .dcard .chip.bad { color: var(--bad); border-color: var(--bad); }
 /* landing gear icon: legs fold up into the hull, and swing while the gear moves */
 .gearic .gleg { transform-box: view-box; transition: transform .6s ease-in-out; }
@@ -422,6 +423,13 @@ html.dashmode body { background: var(--bg); color: var(--fg); }
 .rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .ring { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: .9rem; color: var(--muted); }
 .ring > svg { width: min(100%, 120px); height: auto; }
+.shring > svg.shv { width: min(100%, 120px); height: auto; overflow: visible; }
+.shv .shn { font: 700 9px var(--font-mono); fill: var(--fg); }
+@keyframes airblink { 50% { opacity: .35; } }
+.blink { animation: airblink 1s steps(2, start) infinite; }
+@media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
+.shv .shf { transition: stroke .4s, opacity .4s; }
+.ovlive .it svg.shv.ic { width: 18px; height: 18px; }
 .ring span .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
 .ring .val { font: 700 1.1rem var(--font-mono); fill: var(--fg); }
 .dbar { height: 12px; border-radius: 999px; background: var(--bar-track); overflow: hidden; }
@@ -459,6 +467,7 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
 .ovlive .ic { flex: none; color: var(--accent); opacity: .9; }
 .ovlive .it.bad .ic, .ovlive .it.bad strong { color: var(--bad); }
 .ovlive .it.good .ic { color: var(--good); }
+.ovlive .it.warn, .ovlive .it.warn .ic { color: var(--copper); }
 .ovlive .it.qt .ic { color: var(--copper); }
 .ovlive .it.end { margin-left: auto; }
 .telgrid { display: grid; gap: 8px; max-width: 640px; }
@@ -1475,9 +1484,19 @@ function setPerf(on) {
   [].forEach.call(document.querySelectorAll("[data-perfpick]"), function (x) { x.checked = on; });
   if (window.telDraw) window.telDraw();
 }
+// Vitals (health, oxygen, food, water, helmet and air): shown or hidden. Saved in vmb-vitals, on by default.
+function vitPref() { try { return localStorage.getItem("vmb-vitals") !== "0"; } catch (e) { return true; } }
+function setVit(on) {
+  try { localStorage.setItem("vmb-vitals", on ? "1" : "0"); } catch (e) {}
+  [].forEach.call(document.querySelectorAll("[data-vitpick]"), function (x) { x.checked = on; });
+  if (window.telDraw) window.telDraw();
+}
 // the second screen's side panel is its own page: follow a change made in either one
-window.addEventListener("storage", function (e) { if (e.key === "vmb-perf") setPerf(perfPref()); });
-document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("[data-clockpick]")) setClock(e.target.value); if (e.target.matches && e.target.matches("[data-perfpick]")) setPerf(e.target.checked); });
+window.addEventListener("storage", function (e) { if (e.key === "vmb-perf") setPerf(perfPref()); if (e.key === "vmb-vitals") setVit(vitPref()); });
+document.addEventListener("change", function (e) { if (e.target.matches && e.target.matches("[data-clockpick]")) setClock(e.target.value); if (e.target.matches && e.target.matches("[data-perfpick]")) setPerf(e.target.checked); if (e.target.matches && e.target.matches("[data-vitpick]")) setVit(e.target.checked);
+  if (e.target.matches && e.target.matches("[data-saypick]")) { try { localStorage.setItem("vmb-say", e.target.checked ? "1" : "0"); } catch (x) {} [].forEach.call(document.querySelectorAll("[data-saypick]"), function (x) { x.checked = e.target.checked; });
+    // ticking it is a click, so the browser lets the page speak: confirm with a short test
+    if (e.target.checked && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance("Helmet warning on.")); } });
 document.addEventListener("DOMContentLoaded", function () { [].forEach.call(document.querySelectorAll("[data-clockpick]"), function (x) { x.value = clockPref(); }); });
 
 // Spawn spots with their share, from a "Mine at" text. A share at the end of a group, e.g. "Fairo, Pyro IV (28.5%)", counts for every place in it.
@@ -4214,6 +4233,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<label style='display:flex;gap:8px;align-items:center;font-size:.9rem'>Clock <select data-clockpick style='width:auto'>" + [["", "Automatic"], ["24", "24-hour"], ["12", "12-hour"]].map(function (o) { return "<option value='" + o[0] + "'" + (clockPref() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
       "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-ovfit style='width:auto'" + (get("vmb-ovfit", "1") === "1" ? " checked" : "") + "> Shrink to fit when the window is narrow</label>" +
       "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-perfpick style='width:auto'" + (perfPref() ? " checked" : "") + "> Show performance: FPS, CPU, GPU, ping and server</label>" +
+      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-vitpick style='width:auto'" + (vitPref() ? " checked" : "") + "> Show vitals: health, oxygen, food, water and helmet</label>" +
+      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-saypick style='width:auto'" + (localStorage.getItem("vmb-say") !== "0" ? " checked" : "") + "> Say \u201cput on your helmet\u201d out loud</label>" +
       "<p style='margin:0'><button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
   }
   function setTab(k) {
@@ -4373,6 +4394,13 @@ document.getElementById("systems").addEventListener("click", function (e) {
     mission: "<circle cx='12' cy='12' r='8.5'/><circle cx='12' cy='12' r='4.5'/><circle cx='12' cy='12' r='.8'/>",
     clock: "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>",
     obj: "<path d='M5 21V4'/><path d='M5 4.5h11l-2 3.5 2 3.5H5'/>",
+    power: "<path d='M12 3v8'/><path d='M7.5 6.5a7 7 0 1 0 9 0'/>",
+    grav: "<circle cx='12' cy='7' r='3'/><path d='M12 12v8'/><path d='M8.5 16.5L12 20l3.5-3.5'/>",
+    helmet: "<path d='M4 15a8 8 0 0 1 16 0v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z'/><path d='M8 13.5h8v3H8z'/>",
+    heart: "<path d='M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z'/>",
+    o2: "<circle cx='9' cy='14' r='4.5'/><circle cx='17' cy='8' r='2.5'/><circle cx='17.5' cy='16.5' r='1.5'/>",
+    food: "<path d='M7 3v8a2 2 0 0 0 4 0V3'/><path d='M9 13v8'/><path d='M16 21V3c2 1 3 4 3 7h-3'/>",
+    water: "<path d='M6 4h12l-1.5 16h-9z'/><path d='M7 9h10'/>",
     perf: "<path d='M4 16a8 8 0 0 1 16 0'/><path d='M12 16l4-5'/><path d='M3 20h18'/>",
     gear: "<path d='M3 8Q12 3 21 8z'/><path class='gground' d='M2 17.5h20'/><g class='gleg gl1'><path d='M6 8v4'/><circle cx='6' cy='14.2' r='2.2'/></g><g class='gleg gl2'><path d='M14 8v4'/><circle cx='14' cy='14.2' r='2.2'/></g>"
   };
@@ -4382,6 +4410,24 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function gear(sh) { return { deployed: "Gear down", retracted: "Gear up", deploying: "Gear lowering", retracting: "Gear raising" }[sh && sh.gear] || ""; }
   function item(n, html, cls) { return "<span class='it" + (cls ? " " + cls : "") + "'>" + ic(n) + html + "</span>"; }
   function bar(n, label, v) { return v == null ? "" : item(n, "<span class='k'>" + label + "</span> <strong>" + v + "%</strong>", v < 25 ? "bad" : ""); }
+  // helmet and air: from the air around you, and your blood oxygen
+  // ship systems the pilot switched off, as warnings
+  var OFFN = { powerplants: "Power plant", engines: "Engines", weapons: "Weapons", coolers: "Coolers", life_support: "Life support", gravity_generators: "Gravity", sensors: "Radar", shield_generators: "Shields", shield_emitters: "Shield emitters" };
+  function offList(sh) { var o = (sh && sh.off) || []; if (o.indexOf("shield_generators") > -1) o = o.filter(function (k) { return k !== "shield_emitters"; }); return o.map(function (k) { return (OFFN[k] || k.replace(/_/g, " ")) + " OFF"; }); }
+  function gTxt(m) { return m.g == null ? "" : (m.g < 0.05 ? "0" : m.g.toFixed(2)) + " G"; }
+  // The game does not say if your helmet is on. In bad air your blood oxygen stays full with a helmet and drops without one.
+  function noHelmet(m) { return m.air === false && m.o2 != null && m.o2 < 95; }
+  function airTxt(m) { return m.air == null ? "" : m.air ? (m.o2 != null && m.o2 < 60 ? "Low oxygen" : "Air OK, no helmet needed") : noHelmet(m) ? "Put on your helmet: Alt+H" : "Bad air, keep your helmet on"; }
+  function airBad(m) { return noHelmet(m) || (m.o2 != null && m.o2 < 60); }
+  function airCls(m) { return airBad(m) ? "bad blink" : m.air === false ? "warn" : "good"; }
+  // say it out loud, at most every 15 s over all open MyVers windows (the second screen's side panel stays quiet)
+  function sayHelmet() {
+    var s = snap, m = s && s.status === "live" && s.me; if (!m || !vitPref() || !noHelmet(m) || window !== window.top || !window.speechSynthesis) return;
+    if (localStorage.getItem("vmb-say") === "0") return;
+    var last = Number(localStorage.getItem("vmb-saidat") || 0); if (Date.now() - last < 15000) return;
+    localStorage.setItem("vmb-saidat", String(Date.now()));
+    var u = new SpeechSynthesisUtterance("Put on your helmet. Press Alt H."); u.rate = 1.05; speechSynthesis.speak(u);
+  }
   // performance: [label, value text, bad?]
   function perfList(p) {
     if (!p) return [];
@@ -4403,10 +4449,13 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (l && l.jurisdiction ? item("law", esc(l.jurisdiction) + (l.armistice ? ", armistice" : ""), l.armistice ? "good" : "") : "") +
       (s.crime ? item("crime", "CrimeStat " + s.crime, "bad") : "") +
       (s.uec != null ? item("uec", "<strong>" + num(s.uec) + "</strong> aUEC", "end") : "") + "</div>";
-    if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + bar("shield", "Shields", s.ship.shields) +
-      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + (gear(s.ship) ? "<span class='it" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + "</div>";
+    if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + (s.ship.faces ? (s.ship.shields == null ? "" : "<span class='it" + (s.ship.shields < 25 ? " bad" : "") + "'>" + shieldView(s.ship, true) + "<span class='k'>Shields</span> <strong>" + s.ship.shields + "%</strong></span>") : bar("shield", "Shields", s.ship.shields)) +
+      bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + (gear(s.ship) ? "<span class='it" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + "</div>" +
+      (offList(s.ship).length ? "<div class='row'>" + offList(s.ship).map(function (t) { return item("power", "<strong>" + esc(t) + "</strong>", "bad"); }).join("") + "</div>" : "");
     if (s.qt) h += "<div class='row'>" + item("qt", "<strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong>", "qt") +
       (s.qt.state === "traveling" ? item("clock", esc(eta(s.qt.eta) + (s.qt.km != null ? ", " + num(s.qt.km) + " km" : ""))) : "<span>" + esc(s.qt.state === "aligning" ? "spooling " + (s.qt.spool || 0) + "%" : s.qt.state) + "</span>") + "</div>";
+    if (vitPref() && s.me) { var me = s.me;
+      h += "<div class='row'>" + (airTxt(me) ? item("helmet", "<strong>" + airTxt(me) + "</strong>", airCls(me)) : "") + bar("heart", "Health", me.health) + bar("o2", "O2", me.o2) + bar("food", "Food", me.food) + bar("water", "Water", me.water) + (gTxt(me) ? item("grav", esc(gTxt(me))) : "") + "</div>"; }
     if (perfPref() && s.perf) h += "<div class='row'>" + perfList(s.perf).filter(function (x) { return /^(FPS|CPU|GPU|Ping|Server FPS)$/.test(x[0]); }).map(function (x) { return item("perf", "<span class='k'>" + x[0] + "</span> <strong>" + esc(x[1]) + "</strong>", x[2] ? "bad" : ""); }).join("") + "</div>";
     if (s.contract) { var c = s.contract; h += "<div class='row'>" + item("mission", "<strong>" + esc(c.title) + "</strong>") + (c.total ? "<span>" + c.done + " of " + c.total + "</span>" : "") +
       (c.endsAt ? item("clock", eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left") : "") + "</div>" + (c.objective ? "<div class='row'>" + item("obj", esc(c.objective)) + "</div>" : ""); }
@@ -4426,6 +4475,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
       h += "<div class='rowf'><div><label class='label' for='tel-pass'>Game Telemetry passphrase</label><input id='tel-pass' type='password' autocomplete='off' spellcheck='false' placeholder='" + (cfg.hasPassphrase ? "Saved. Paste a new one to change it" : "From the game's options") + "' style='min-width:280px'></div><button type='button' class='btn primary' data-telpass>Save</button></div>";
       h += "<label class='own'><input type='checkbox' id='tel-follow'" + (get("vmb-tel-follow", "1") === "1" ? " checked" : "") + "> Set <em>I am at</em> from the game</label>";
       h += "<label class='own'><input type='checkbox' data-perfpick" + (perfPref() ? " checked" : "") + "> Show performance: FPS, CPU, GPU, ping and server (needs Game Telemetry Debug Info)</label>";
+      h += "<label class='own'><input type='checkbox' data-vitpick" + (vitPref() ? " checked" : "") + "> Show vitals: health, oxygen, food, water and whether you need your helmet</label>";
+      h += "<label class='own'><input type='checkbox' data-saypick" + (localStorage.getItem("vmb-say") !== "0" ? " checked" : "") + "> Say \u201cput on your helmet\u201d out loud when your oxygen drops in bad air</label>";
       h += "<label class='own'><input type='checkbox' id='tel-lan'" + (cfg.lan ? " checked" : "") + "> Let my phone read it over home Wi-Fi</label>";
       if (cfg.lan) h += "<p class='res-note' style='margin:0'>In the MyVers app on the phone, open Tools and enter<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
         ((cfg.urls || []).length > 1 ? " <span class='note'>(or " + esc(cfg.urls.slice(1).join(", ")) + ")</span>" : "") + "<br>Pairing code <code class='big'>" + esc(cfg.pair) + "</code> <button type='button' class='btn' data-telnewpair>New code</button></p>" +
@@ -4456,6 +4507,30 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<text x='40' y='45' text-anchor='middle' class='val'>" + (v == null ? "-" : v + "%") + "</text></svg>" +
       "<span>" + ic(n) + " " + label + "</span></div>";
   }
+  // the cockpit shield display: the ship from above, with one arc per shield face (front, back, left, right)
+  function lvlCol(v) { return v == null ? "var(--line)" : v < 25 ? "var(--bad)" : v < 50 ? "var(--copper)" : "var(--accent)"; }
+  function arc(a0, a1, r) {
+    function pt(a) { var t = (a - 90) * Math.PI / 180; return (50 + r * Math.cos(t)).toFixed(1) + " " + (50 + r * Math.sin(t)).toFixed(1); }
+    return "M" + pt(a0) + "A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + pt(a1);
+  }
+  function shieldView(sh, mini) {
+    var f = sh.faces || [], n = f.length, w = mini ? 7 : 7, r = mini ? 42 : 40, names = ["Front", "Back", "Left", "Right"], spans;
+    // angles clockwise from the nose; the game sends the faces as front, back, left, right
+    spans = n >= 4 ? [[-38, 38], [142, 218], [232, 308], [52, 128]] : n === 2 ? [[-84, 84], [96, 264]] : [];
+    var h = "<svg class='shv" + (mini ? " ic" : "") + "' viewBox='0 0 100 100' aria-hidden='true'" + (mini ? " width='15' height='15'" : "") + ">";
+    if (spans.length) spans.forEach(function (a, i) {
+      var v = f[i];
+      h += "<path d='" + arc(a[0], a[1], r) + "' fill='none' stroke='var(--bar-track)' stroke-width='" + w + "' stroke-linecap='round'/>" +
+        "<path class='shf' d='" + arc(a[0], a[1], r) + "' fill='none' stroke='" + lvlCol(v) + "' stroke-width='" + w + "' stroke-linecap='round' opacity='" + (v == null ? 1 : (0.25 + 0.75 * v / 100).toFixed(2)) + "'><title>" + (n === 2 && i === 1 ? "Back" : names[i]) + " " + (v == null ? "-" : v + "%") + "</title></path>";
+    });
+    else h += "<circle cx='50' cy='50' r='" + r + "' fill='none' stroke='" + lvlCol(sh.shields) + "' stroke-width='" + w + "' opacity='" + (sh.shields == null ? 1 : (0.25 + 0.75 * sh.shields / 100).toFixed(2)) + "'/>";
+    h += "<path d='M50 20L56 40 74 57v7l-18-4-1 12 7 6v3l-12-3-12 3v-3l7-6-1-12-18 4v-7l18-17z' fill='" + (mini ? "currentColor" : "var(--surface)") + "' stroke='" + lvlCol(sh.hull) + "' stroke-width='" + (mini ? 3 : 2.2) + "' stroke-linejoin='round'/>";
+    if (!mini && spans.length === 4) h += [[50, 3, 0], [50, 104, 1], [0, 53, 2], [100, 53, 3]].map(function (p) { return "<text x='" + p[0] + "' y='" + p[1] + "' text-anchor='middle' class='shn'>" + (f[p[2]] == null ? "" : f[p[2]]) + "</text>"; }).join("");
+    return h + "</svg>";
+  }
+  function shieldRing(sh) {
+    return "<div class='ring shring'>" + shieldView(sh) + "<span>" + ic("shield") + " Shields " + (sh.shields == null ? "-" : sh.shields + "%") + "</span></div>";
+  }
   function card(icon, title, body, cls) { return "<section class='dcard" + (cls ? " " + cls : "") + "'><div class='dk'>" + ic(icon) + esc(title) + "</div>" + body + "</section>"; }
   function drawDash() {
     var box = $("dash-live"); if (!box || box.closest("section").hidden) return;
@@ -4470,14 +4545,22 @@ document.getElementById("systems").addEventListener("click", function (e) {
         "<div class='sub'>" + (l.jurisdiction ? "<span class='chip" + (l.armistice ? " good" : "") + "'>" + ic("law") + esc(l.jurisdiction) + (l.armistice ? ", armistice" : "") + "</span>" : "") +
         (s.crime ? "<span class='chip bad'>" + ic("crime") + "CrimeStat " + s.crime + "</span>" : "") + (s.shard ? "<span class='chip'>Shard " + esc(String(s.shard).replace(/^pub_/, "")) + "</span>" : "") + "</div>");
       h += card("uec", "Wallet", "<div class='big'>" + num(s.uec) + " <span style='font-size:.55em'>aUEC</span></div>");
-      if (s.ship) h += card("ship", s.ship.name || "Ship", "<div class='rings'>" + ring("Hull", s.ship.hull, "hull") + ring("Shields", s.ship.shields, "shield") + ring("H2", s.ship.fuel, "fuel") + ring("QT fuel", s.ship.qfuel, "qfuel") + "</div>" +
-        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (gear(s.ship) ? "<span class='chip" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") + "</div>", "wide");
+      if (s.ship) h += card("ship", s.ship.name || "Ship", "<div class='rings'>" + ring("Hull", s.ship.hull, "hull") + (s.ship.faces || s.ship.shields != null ? shieldRing(s.ship) : ring("Shields", s.ship.shields, "shield")) + ring("H2", s.ship.fuel, "fuel") + ring("QT fuel", s.ship.qfuel, "qfuel") + "</div>" +
+        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (gear(s.ship) ? "<span class='chip" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") +
+        offList(s.ship).map(function (t) { return "<span class='chip bad'>" + ic("power") + esc(t) + "</span>"; }).join("") + "</div>", "wide");
       if (s.qt) h += card("qt", s.qt.to ? "Quantum to " + s.qt.to : s.qt.state === "traveling" ? "In quantum travel" : "Quantum drive",
         s.qt.state === "traveling" ? "<div class='huge'>" + esc(eta(s.qt.eta) || "-") + "</div><div class='sub'><span>" + (s.qt.km != null ? num(s.qt.km) + " km to go" : "") + "</span></div>"
           : "<div class='big'>" + esc(s.qt.state === "aligning" ? "Spooling" : s.qt.state === "cooldown" ? "Cooling down" : s.qt.state) + "</div><div class='dbar'><span style='width:" + (s.qt.spool || 0) + "%'></span></div>", "wide");
       if (s.contract) { var c = s.contract, pc = c.total ? Math.round(100 * c.done / c.total) : 0;
         h += card("mission", "Mission", "<div class='big'>" + esc(c.title) + "</div>" + (c.objective ? "<div class='sub'>" + ic("obj") + "<span>" + esc(c.objective) + "</span></div>" : "") +
           (c.total ? "<div class='dbar'><span style='width:" + pc + "%'></span></div><div class='sub'><span>" + c.done + " of " + c.total + " objectives</span>" + (c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" : ""), "wide"); }
+      if (vitPref() && s.me) { var me = s.me;
+        h += card("heart", "You", "<div class='rings'>" + ring("Health", me.health, "heart") + ring("Oxygen", me.o2, "o2") + ring("Food", me.food, "food") + ring("Water", me.water, "water") + "</div>" +
+          "<div class='sub'>" + (airTxt(me) ? "<span class='chip " + airCls(me) + "'>" + ic("helmet") + airTxt(me) + "</span>" : "") +
+          (me.temp != null ? "<span class='chip'>Body " + me.temp + " °C</span>" : "") + (me.bpm ? "<span class='chip'>" + me.bpm + " bpm</span>" : "") +
+          (me.outside != null ? "<span class='chip'>Outside " + me.outside + " °C</span>" : "") +
+          (gTxt(me) ? "<span class='chip'>" + ic("grav") + "Gravity " + gTxt(me) + "</span>" : "") + (me.atm != null ? "<span class='chip" + (me.atm < 0.5 ? " bad" : "") + "'>Pressure " + me.atm.toFixed(2) + " atm</span>" : "") + (me.rad ? "<span class='chip bad'>Radiation " + me.rad + "</span>" : "") +
+          (me.drunk ? "<span class='chip" + (me.drunk > 1 ? " bad" : "") + "'>" + ["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)] + "</span>" : "") + "</div>", "wide"); }
       if (perfPref() && s.perf) h += card("perf", "Performance", "<div class='pgrid'>" + perfList(s.perf).map(function (x) { return "<div" + (x[2] ? " class='bad'" : "") + "><b>" + esc(x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</div>", "wide");
     }
     if (box._h !== h) { box._h = h; box.innerHTML = h; fitDash(); }
@@ -4513,7 +4596,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
   });
 
-  function draw() { drawStrip(); drawTools(); drawDash(); }
+  function draw() { drawStrip(); drawTools(); drawDash(); sayHelmet(); }
 
   function onSnap(d) {
     lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d;
