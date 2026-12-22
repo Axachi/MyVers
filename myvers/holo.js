@@ -34,15 +34,14 @@
   function range(v, lo, hi) { return Math.max(lo - v, v - hi); }
 
   // the body, 1.8 m tall, facing +z, feet at 0. Left and right are the same, so x is always positive here
-  var SH = [.185, 1.445, -.012], EL = [.262, 1.165, -.03], WR = [.298, .925, .04], HIP = [.092, .93, 0], KN = [.112, .5, .018], AN = [.122, .095, -.022];
+  var SH = [.185, 1.445, -.012], EL = [.262, 1.165, -.03], WR = [.298, .925, .04], HIP = [.092, .93, 0], KN = [.122, .5, .02], AN = [.142, .095, -.022];
   function trunk(x, y, z) {
-    var d = ell(x, y, z, 0, 1.325, -.005, .158, .185, .108);
-    d = mix(d, ell(x, y, z, 0, 1.115, 0, .124, .16, .086), .07);
-    d = mix(d, ell(x, y, z, 0, .965, -.004, .152, .1, .102), .06);
-    d = mix(d, limb(x, y, z, [.03, 1.47, -.02], [.165, 1.445, -.015], .052, .05), .05);
-    d = mix(d, ell(x, y, z, .072, 1.37, .07, .078, .058, .04), .035);
-    d = mix(d, ell(x, y, z, .058, .935, -.062, .075, .08, .06), .04);
-    return groove(d, Math.max(x - .006, range(y, 1.04, 1.4)), .008);
+    var d = ell(x, y, z, 0, 1.33, -.008, .163, .19, .108);
+    d = mix(d, ell(x, y, z, 0, 1.13, -.002, .132, .17, .094), .08);
+    d = mix(d, ell(x, y, z, 0, .97, -.006, .148, .1, .102), .07);
+    d = mix(d, limb(x, y, z, [.03, 1.47, -.02], [.165, 1.445, -.015], .054, .052), .05);
+    d = mix(d, box(x, y, z, .05, 1.375, .05, .07, .055, .045, .03), .05);
+    return mix(d, ell(x, y, z, .062, .93, -.05, .078, .08, .062), .05);
   }
   function neckHead(x, y, z) {
     var d = limb(x, y, z, [0, 1.47, -.022], [0, 1.6, -.002], .058, .05);
@@ -61,10 +60,10 @@
   }
   function leg(x, y, z) {
     var d = limb(x, y, z, HIP, KN, .087, .052);
-    d = mix(d, ell(x, y, z, .108, .73, .02, .07, .17, .07), .04);
+    d = mix(d, ell(x, y, z, .112, .73, .018, .074, .17, .074), .04);
     d = mix(d, limb(x, y, z, KN, AN, .052, .034), .04);
-    d = mix(d, ell(x, y, z, .118, .365, -.03, .05, .115, .05), .035);
-    d = mix(d, limb(x, y, z, [.124, .05, -.045], [.143, .036, .12], .043, .031), .04);
+    d = mix(d, ell(x, y, z, .132, .365, -.03, .052, .115, .053), .035);
+    d = mix(d, limb(x, y, z, [.146, .052, -.045], [.168, .04, .12], .046, .036), .04);
     return Math.max(d, .004 - y);
   }
   function body(x, y, z) { x = Math.abs(x); return Math.min(mix(mix(trunk(x, y, z), neckHead(x, y, z), .04), arm(x, y, z), .035), mix(trunk(x, y, z), leg(x, y, z), .04)); }
@@ -79,7 +78,12 @@
   // turn a distance formula into a mesh ("surface nets"): one point in every cell the surface passes through
   function net(f, lo, hi, h) {
     var nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1, v = new Float32Array(nx * ny * nz), at = new Int32Array(nx * ny * nz).fill(-1), i, j, k, n = 0, sy = nx, sz = nx * ny;
-    for (k = 0; k < nz; k++) for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) v[n++] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+    // blocks far from the surface are filled with one value, which saves most of the work
+    var B = 4, far = h * B * .866 * 1.4, bi, bj, bk;
+    for (bk = 0; bk < nz; bk += B) for (bj = 0; bj < ny; bj += B) for (bi = 0; bi < nx; bi += B) {
+      var c0 = f(lo[0] + (bi + 1.5) * h, lo[1] + (bj + 1.5) * h, lo[2] + (bk + 1.5) * h), skip = Math.abs(c0) > far;
+      for (k = bk; k < Math.min(nz, bk + B); k++) for (j = bj; j < Math.min(ny, bj + B); j++) for (i = bi; i < Math.min(nx, bi + B); i++) v[i + j * sy + k * sz] = skip ? c0 : f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+    }
     var pos = [], nor = [], tri = [], C = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
     for (k = 0; k < nz - 1; k++) for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) {
       var o = i + j * sy + k * sz, m = 0, c, e; for (c = 0; c < 8; c++) if (v[o + C[c]] < 0) m |= 1 << c;
@@ -88,7 +92,7 @@
       for (e = 0; e < 12; e++) { var a = E[e][0], b = E[e][1]; if (((m >> a) & 1) === ((m >> b) & 1)) continue; var va = v[o + C[a]], t = va / (va - v[o + C[b]]);
         px += (a & 1) + t * ((b & 1) - (a & 1)); py += (a >> 1 & 1) + t * ((b >> 1 & 1) - (a >> 1 & 1)); pz += (a >> 2) + t * ((b >> 2) - (a >> 2)); cnt++; }
       px = lo[0] + (i + px / cnt) * h; py = lo[1] + (j + py / cnt) * h; pz = lo[2] + (k + pz / cnt) * h;
-      at[o] = pos.length / 3; pos.push(px, py, pz); var q = h * .5, g = norm([f(px + q, py, pz) - f(px - q, py, pz), f(px, py + q, pz) - f(px, py - q, pz), f(px, py, pz + q) - f(px, py, pz - q)]); nor.push(g[0], g[1], g[2]);
+      at[o] = pos.length / 3; var q = h * .35, f1 = f(px + q, py - q, pz - q), f2 = f(px - q, py - q, pz + q), f3 = f(px - q, py + q, pz - q), f4 = f(px + q, py + q, pz + q), g = norm([f1 - f2 - f3 + f4, f3 + f4 - f1 - f2, f2 + f4 - f1 - f3]), off = Math.max(-h * .5, Math.min(h * .5, (f1 + f2 + f3 + f4) / 4)); pos.push(px - g[0] * off, py - g[1] * off, pz - g[2] * off); nor.push(g[0], g[1], g[2]);
     }
     function quad(a, b, c, d, flip) { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) tri.push(a, c, b, b, c, d); else tri.push(a, b, c, b, d, c); }
     for (k = 1; k < nz - 1; k++) for (j = 1; j < ny - 1; j++) for (i = 1; i < nx - 1; i++) {
@@ -273,12 +277,17 @@
   function hullKey(S) { var H = window.MVHulls, k = H && S.name ? H.find(S.name) : ""; return k ? "hull:" + k : "ship:" + S.kind; }
 
   // ---------- WebGL
-  var gl, cv, P = {}, M = {}, box0 = null, S = null, raf = 0, last = 0, T0 = 0, dead = false, fb = null, drag = { yaw: 0, on: false, at: 0 }, amt = {}, view = { yaw: 0, bank: 0, pitch: 0, warp: 0, hdg: null, turn: 0 }, hit = [0, 0, 0, 0], wasFaces = null;
+  var gl, cv, P = {}, M = {}, box0 = null, S = null, raf = 0, last = 0, T0 = 0, dead = false, fb = null, ed = null, drag = { yaw: 0, on: false, at: 0 }, amt = {}, view = { yaw: 0, bank: 0, pitch: 0, warp: 0, hdg: null, turn: 0 }, hit = [0, 0, 0, 0], wasFaces = null;
   var MESH_V = "layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 vp, m; uniform vec3 eye; out vec3 N, V, W; void main(){ vec4 w = m * vec4(p,1.); W = w.xyz; N = mat3(m) * n; V = eye - w.xyz; gl_Position = vp * w; }";
   // every colour is written as (colour * strength, strength) and added up; the last step turns that into a see-through picture
-  var MESH_F = "in vec3 N, V, W; uniform vec3 col; uniform vec4 k; uniform float t, sweep, lines; out vec4 o; void main(){ vec3 n = normalize(N), v = normalize(V); float f = abs(dot(n,v)), rim = pow(1.-f, k.z);" +
-    " float scan = .86 + .14 * sin(W.y * lines - t * 3.); float d = W.y - sweep, band = exp(-d*d*420.) + .35 * smoothstep(-.35,0.,d) * step(d,0.); float lit = .5 + .5 * dot(n, normalize(vec3(.35,.8,.5)));" +
-    " float a = (k.x * (.55 + .75*lit) + k.y * rim) * scan + band * (.12 + .5*rim) * step(.02, k.y); a *= k.w; vec3 c = mix(col, vec3(1), clamp(rim*rim*.55 + band*.12, 0., .7)); o = vec4(c*a, a); }";
+  var MESH_F = "in vec3 N, V, W; uniform vec3 col; uniform vec4 k; uniform float t, sweep, lines, form; out vec4 o; void main(){ vec3 n = normalize(N), v = normalize(V); float f = abs(dot(n,v)), rim = pow(1.-f, k.z);" +
+    " float sc = mix(.14, .05, form), scan = 1. - sc + sc * sin(W.y * lines - t * 3.); float d = W.y - sweep, band = exp(-d*d*420.) + .35 * smoothstep(-.35,0.,d) * step(d,0.); float lit = .5 + .5 * dot(n, normalize(vec3(.35,.8,.5)));" +
+    " float a = (k.x * mix(.55 + .75*lit, .02 + 1.75*lit*lit*lit, form) + k.y * rim) * scan + band * (.12 + .5*rim) * step(.02, k.y); a *= k.w; vec3 c = mix(col, vec3(1), clamp(rim*rim*.55 + band*.12, 0., .7)); o = vec4(c*a, a); }";
+  // the suit's drawn lines: its directions and distances go into a picture of their own, and every sudden change there becomes a line
+  var EDGE_F = "in vec3 N, V, W; uniform vec3 eye; uniform float id; out vec4 o; void main(){ vec3 n = normalize(N); if (dot(n,V) < 0.) n = -n; float d = clamp((length(V) - id) * .5 + .5, 0., 1.) * 255.; o = vec4(n.xz * .5 + .5, floor(d) / 255., fract(d)); }";
+  var INK_F = "in vec2 u; uniform sampler2D s; uniform vec3 col; uniform vec2 d; uniform float a; out vec4 o; vec4 g(vec2 p){ vec4 c = texture(s, p); return vec4(c.xy * 2. - 1., (c.z * 255. + c.w) / 255. * 2., 0.); }" +
+    " float e(vec2 p){ vec4 c = g(p), l = g(p - vec2(d.x,0.)), r = g(p + vec2(d.x,0.)), b = g(p - vec2(0.,d.y)), t = g(p + vec2(0.,d.y)); float n = max(length(l.xy - r.xy), length(b.xy - t.xy)), z = max(abs(l.z + r.z - 2.*c.z), abs(b.z + t.z - 2.*c.z)); return max(smoothstep(.28, .85, n) * .8, smoothstep(.012, .03, z)); }" +
+    " void main(){ vec2 h = d * .5; float i = (e(u + h*vec2(.5,.5)) + e(u + h*vec2(-.5,.5)) + e(u + h*vec2(.5,-.5)) + e(u + h*vec2(-.5,-.5))) * .25 * a; o = vec4(mix(col, vec3(1), .35) * i, i); }";
   var LINE_V = "layout(location=0) in vec3 p; uniform mat4 vp, m; void main(){ gl_Position = vp * m * vec4(p,1.); gl_Position.z -= .0006 * gl_Position.w; }";
   var FLAT_F = "uniform vec3 col; uniform float a; out vec4 o; void main(){ o = vec4(col*a, a); }";
   // the light ring on the floor
@@ -324,7 +333,7 @@
   // which armor meshes the worn things need. A part that was taken off keeps its shape while it fades
   function dress() {
     if (!A) A = W.MVSuits({ ell: ell, limb: limb, box: box, mix: mix, groove: groove, range: range, net: net, trunk: trunk, arm: arm, leg: leg, neckHead: neckHead, body: body });
-    var g = S.gear || {}, n = S.wear || {}, all = A.whole(n.torso); worn.body = A.key("body", n.suit);
+    var g = S.gear || {}, n = S.wear || {}, all = A.whole(n.torso); worn.body = A.key("body", n.suit, (g.torso ? "t" : "") + (g.arms || all ? "a" : "") + (g.legs || all ? "l" : ""));
     ["torso", "arms", "legs", "pack"].forEach(function (k) { if (g[k] || (all && (k === "arms" || k === "legs"))) worn[k] = A.key(k, g[k] ? n[k] : n.torso); });
     worn.all = all; if (g.helmet && g.helmet !== "off") { worn.helmet = A.key("helmet", n.helmet); worn.visor = A.key("visor", n.helmet); }
     return [worn.body, worn.torso, worn.arms, worn.legs, worn.helmet, worn.visor, worn.pack, "rifle", "pistol"].filter(Boolean);
@@ -353,7 +362,7 @@
   function setup() {
     cv = document.createElement("canvas"); cv.className = "h3d"; cv.setAttribute("aria-hidden", "true");
     gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return false;
-    P.mesh = prog(MESH_V, MESH_F); P.line = prog(LINE_V, FLAT_F); P.disc = prog(DISC_V, DISC_F); P.wall = prog(WALL_V, WALL_F); P.dust = prog(DUST_V, DUST_F); P.star = prog(STAR_V, STAR_F); P.blur = prog(QUAD_V, BLUR_F); P.last = prog(QUAD_V, LAST_F);
+    P.mesh = prog(MESH_V, MESH_F); P.line = prog(LINE_V, FLAT_F); P.edge = prog(MESH_V, EDGE_F); P.ink = prog(QUAD_V, INK_F); P.disc = prog(DISC_V, DISC_F); P.wall = prog(WALL_V, WALL_F); P.dust = prog(DUST_V, DUST_F); P.star = prog(STAR_V, STAR_F); P.blur = prog(QUAD_V, BLUR_F); P.last = prog(QUAD_V, LAST_F);
     M.none = gl.createVertexArray();
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); dead = true; cancelAnimationFrame(raf); raf = 0; if (W.MVHolo.onlost) W.MVHolo.onlost(); });
     cv.addEventListener("pointerdown", function (e) { drag.on = true; drag.x = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -394,15 +403,15 @@
     if (suit) {
       m0 = ry(drag.yaw + (still ? .45 : .35 + Math.sin(t * .32) * .75)); sweep = -.2 + (t * .42 % 2.6); var g = S.gear || {}, a = {}, hm = g.helmet, hp;
       ["torso", "arms", "legs", "pack", "gun1", "gun2", "sidearm", "hand"].forEach(function (k) { a[k] = ease(k, g[k] || (worn.all && g.torso && (k === "arms" || k === "legs")) ? 1 : 0, dt, 3); });
-      part(worn.body, m0, tint, .09, .75, 2.2, 1);
-      part(worn.torso, m0, acc, .17, 1.3, 1.9, a.torso); part(worn.arms, m0, acc, .17, 1.3, 1.9, a.arms); part(worn.legs, m0, acc, .17, 1.3, 1.9, a.legs);
-      part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .17, 1, 1.8, a.pack);
+      if (M[worn.body]) worn.shown = worn.body; part(worn.shown, m0, tint, .34 - .2 * a.torso, .5, 2.6, 1);
+      part(worn.torso, m0, acc, .46, .75, 2.4, a.torso); part(worn.arms, m0, acc, .46, .75, 2.4, a.arms); part(worn.legs, m0, acc, .46, .75, 2.4, a.legs);
+      part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .4, .7, 2.4, a.pack);
       if (hm === "head" || hm === "left" || hm === "hand" || hm === "hook") { // on the head, in a hand or hanging from the belt
         hp = hm === "head" ? m0 : chain(m0, hm === "hook" ? chain(move(-.215, .9, -.06), ry(-1.3), rz(.25)) : chain(move(hm === "left" ? .33 : -.33, .66, .1), ry(hm === "left" ? .6 : -.6), rx(.25)), size(.96), move(0, -1.69, 0));
-        part(worn.helmet, hp, acc, .17, 1.3, 1.9, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .07 : .5, clear ? .9 : .6, clear ? 1.8 : 1.4, 1); }
+        part(worn.helmet, hp, acc, .46, .75, 2.4, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .1 : .85, clear ? .8 : .9, clear ? 1.8 : 1.2, 1); }
       var back = -.155 - .13 * a.pack; // longer guns hang on the back, outside the pack
-      part("rifle", chain(m0, move(-.1, 1.22, back), rz(.2), rx(-Math.PI / 2), rz(Math.PI / 2)), tint, .22, .9, 1.6, a.gun1); part("rifle", chain(m0, move(.1, 1.22, back - .012), rz(-.2), rx(-Math.PI / 2), rz(-Math.PI / 2)), tint, .22, .9, 1.6, a.gun2);
-      part("pistol", chain(m0, move(-.2, .76, .0), rx(1.45), rz(0)), tint, .24, .9, 1.6, a.sidearm); part(g.small ? "pistol" : "rifle", chain(m0, move(-.302, .87, .08), rx(.5), ry(.12)), tint, .3, 1.1, 1.5, a.hand);
+      part("rifle", chain(m0, move(-.1, 1.12, back), rz(.2), rx(-Math.PI / 2), rz(Math.PI / 2)), tint, .22, .9, 1.6, a.gun1); part("rifle", chain(m0, move(.1, 1.12, back - .012), rz(-.2), rx(-Math.PI / 2), rz(-Math.PI / 2)), tint, .22, .9, 1.6, a.gun2);
+      part("pistol", chain(m0, move(-.215, .78, .0), rx(1.45), rz(0)), tint, .24, .9, 1.6, a.sidearm); part(g.small ? "pistol" : "rifle", chain(m0, move(-.302, .87, .08), rx(.5), ry(.12)), tint, .3, 1.1, 1.5, a.hand);
     } else {
       // the ship leans into its turns and lifts its nose when it climbs
       if (S.hdg != null) { if (view.hdg != null && S.hdg !== view.hdg) { var dd = ((S.hdg - view.hdg + 540) % 360) - 180; view.turn = dd / Math.max(.2, t - (view.ht || 0)); view.ht = t; } else if (t - (view.ht || 0) > 1.2) view.turn = 0; if (view.hdg == null) view.ht = t; view.hdg = S.hdg; }
@@ -412,18 +421,21 @@
       if (ship) part(ship.hull, m0, tint, .06, .85, 1.9, 1); if (ship) part(ship.glass, m0, acc, .3, .8, 1.5, 1); if (ship) part(ship.legs, mul(m0, move(0, .1 * (1 - legs), 0)), tint, .2, .8, 1.6, legs);
     }
     gl.disable(gl.CULL_FACE);
-    function each(xray) { u = use("mesh", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.sweep, sweep); gl.uniform1f(u.lines, Math.min(suit ? 420 : 260, h * .45)); parts.forEach(function (p) { gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform3fv(u.col, p[2]); var k = p[3]; gl.uniform4f(u.k, xray ? .012 : k[0], xray ? .13 : k[1], xray ? k[2] + .6 : k[2], k[3]); gl.bindVertexArray(p[0].va); if (p[0].idx) gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, p[0].n); }); }
+    function each(xray, solid) { u = use("mesh", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.sweep, sweep); gl.uniform1f(u.form, suit ? 1 : 0); gl.uniform1f(u.lines, Math.min(suit ? 420 : 260, h * .45)); parts.forEach(function (p) { if (solid && p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform3fv(u.col, p[2]); var k = p[3]; gl.uniform4f(u.k, xray ? .012 : k[0], xray ? (suit ? .035 : .13) : k[1], xray ? k[2] + .6 : k[2], k[3]); gl.bindVertexArray(p[0].va); if (p[0].idx) gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, p[0].n); }); }
     each(true);                                                                 // faintly through everything
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); each(false); // what is in front
-    gl.colorMask(true, true, true, true); gl.depthMask(false); each(false);    // and that part drawn brightly
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); each(false, suit); // what is in front
+    gl.colorMask(true, true, true, true); gl.depthMask(false);
+    if (suit) { gl.blendColor(.22, .22, .22, .22); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit hides most of what is behind it
+    each(false);    // and that part drawn brightly
     if (ship) {
       u = use("line", tint, .62); parts.forEach(function (p) { if (!p[0].line) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform1f(u.a, .6 * p[3][3]); gl.bindVertexArray(p[0].line.va); gl.drawArrays(gl.LINES, 0, p[0].line.n); });
       var burn = ease("burn", S.quantum ? 1.6 : S.boost ? 1.3 : S.speed ? .35 + Math.min(.5, S.speed / 900) : .08, dt, 3); u = use("line", acc.map(function (c) { return c * .5 + .5; }), burn * (still ? 1 : .9 + .1 * Math.sin(t * 31))); gl.uniformMatrix4fv(u.m, false, m0); gl.bindVertexArray(ship.glow.va); gl.drawArrays(gl.TRIANGLES, 0, ship.glow.n);
     }
     gl.bindVertexArray(M.none);
-    if (suit) { u = use("wall", acc); gl.uniform4f(u.g, 0, Math.PI * 2, .43, .5); gl.uniform2f(u.h, floor, 1.5); gl.uniform4f(u.k, 0, .16, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 82); }
+    if (suit) { u = use("wall", acc); gl.uniform4f(u.g, 0, Math.PI * 2, .43, .5); gl.uniform2f(u.h, floor, 1.5); gl.uniform4f(u.k, 0, .08, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 82); }
     else walls();
     gl.disable(gl.DEPTH_TEST);
+    if (suit) ink();
 
     // resolve, blur the glow, and put it all on the page
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.t[0].f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
@@ -431,6 +443,20 @@
     [[0, 1, 1, 0], [1, 2, 0, 1], [2, 1, 1.9, 0], [1, 2, 0, 1.9]].forEach(function (b) { var to = fb.t[b[1]]; gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, fb.t[b[0]].t); gl.uniform2f(P.blur.u.d, b[2] / to.w, b[3] / to.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(P.last.p); gl.uniform1i(P.last.u.s, 0); gl.uniform1i(P.last.u.g, 1); gl.uniform1f(P.last.u.light, L); gl.bindTexture(gl.TEXTURE_2D, fb.t[0].t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fb.t[2].t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
 
+    function ink() {
+      var W2 = w * 2, H2 = h * 2;
+      if (!ed || ed.w !== W2 || ed.h !== H2) {
+        if (ed) { gl.deleteFramebuffer(ed.f); gl.deleteTexture(ed.t); gl.deleteRenderbuffer(ed.d); }
+        ed = { w: W2, h: H2, f: gl.createFramebuffer(), t: gl.createTexture(), d: gl.createRenderbuffer() }; gl.bindTexture(gl.TEXTURE_2D, ed.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W2, H2, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); });
+        gl.bindRenderbuffer(gl.RENDERBUFFER, ed.d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W2, H2); gl.bindFramebuffer(gl.FRAMEBUFFER, ed.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, ed.t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, ed.d);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, ed.f); gl.viewport(0, 0, W2, H2); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(.5, .5, 1, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      u = use("edge", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.id, dist);
+      parts.forEach(function (p) { if (p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.bindVertexArray(p[0].va); gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); });
+      gl.bindVertexArray(M.none); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ed.t);
+      u = use("ink", acc, .75); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     // one curved wall per shield face, turned with the ship: front, back, left, right as the game sends them
     function walls() {
       var f = S.faces, yaw = drag.yaw + Math.PI + .62 + (still ? 0 : Math.sin(t * .16) * .3) * (1 - warp) - warp * .22, A = !f || f.length < 2 ? [[-3.1, 3.1]] : f.length === 2 ? [[-1.46, 1.46], [Math.PI - 1.46, Math.PI + 1.46]] : [[-.66, .66], [Math.PI - .66, Math.PI + .66], [Math.PI / 2 - .66, Math.PI / 2 + .66], [-Math.PI / 2 - .66, -Math.PI / 2 + .66]];

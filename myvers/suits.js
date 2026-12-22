@@ -4,12 +4,15 @@
 window.MVSuits = function (T) {
   "use strict";
   var ell = T.ell, limb = T.limb, box = T.box, mix = T.mix, groove = T.groove, range = T.range, net = T.net, trunk = T.trunk, arm = T.arm, leg = T.leg, abs = Math.abs, max = Math.max, min = Math.min;
+  function cham(a, b, c) { return max(a, b, (a + b + c) * .7071); }                 // cut one shape by another, with a slanted edge
+  function cut(d, e, no) { return no > 0 ? d : d + .0065 * max(0, 1 - e / .0085); }                       // a V-shaped seam: e = distance to its line, not where no > 0
+  function disc(x, y, z, cy, cz, r, out) { return cham(Math.hypot(y - cy, z - cz) - r, max(x - out, .085 - x), .006); } // a round cap on the side of a helmet
 
   // ---------- which look belongs to which set. The first match wins; the text is "class name|shop name"
   var LOOK = {
     helmet: [
       [/novikov|pembroke|stirling|zeus.explor|clda_env|utility_heavy_helmet.*(?!corbel|palatino)hazard/i, { type: "dome", big: 1 }],
-      [/odyssey|caudillo/i, { type: "dome", ear: 1 }], [/venture|rsi_explorer/i, { type: "dome", band: 1 }], [/horizon|deckcrew/i, { type: "dome", bars: 1, lamp: 1 }], [/chiron|outback/i, { type: "dome", ear: 1.5, low: 1 }], [/strata|racing|calva|giocoso|neutrino|350r/i, { type: "visor", tall: 1, brow: .6 }],
+      [/odyssey|caudillo/i, { type: "dome", face: 1, ear: .8 }], [/venture|rsi_explorer/i, { type: "dome", band: 1 }], [/horizon|deckcrew/i, { type: "dome", bars: 1, lamp: 1 }], [/chiron|outback/i, { type: "dome", ear: 1.5, low: 1 }], [/strata|racing|calva|giocoso|neutrino|350r/i, { type: "visor", tall: 1, brow: .6 }],
       [/corbel/i, { type: "box", tall: 1, ear: 1.4 }], [/palatino/i, { type: "box" }], [/geist/i, { type: "box", slab: 1 }], [/wrecker/i, { type: "box", rough: 1 }],
       [/argus|truedef/i, { type: "goggles" }], [/butcher/i, { type: "mask", horns: 1, snout: 1 }], [/manticore/i, { type: "filter", horns: .6 }], [/deadhead/i, { type: "mask", mohawk: 1, ear: 1.3 }], [/death.s head|skullcap/i, { type: "mask", spikes: 1 }], [/carrion/i, { type: "mask", crest: 1, brow: .5 }], [/bokto/i, { type: "visor", tall: 1, tusks: 1, round: 1 }],
       [/paladin/i, { type: "slit", beak: 1 }], [/overlord|dust devil/i, { type: "slit", rough: 1 }], [/vanduul|berserker/i, { type: "slit", horns: .5 }],
@@ -38,7 +41,8 @@ window.MVSuits = function (T) {
     if (p.type === "box") return box(x, y, z - (y - 1.7) * .12, 0, 1.705, -.002, .104 + (y - 1.7) * .08, p.tall ? .148 : .134, .122, .036);
     if (p.type === "dome") return p.big ? ell(x, y, z, 0, 1.7, .002, .143, .16, .155) : ell(x, y, z, 0, 1.7, .006, .123, .152, .146);
     var k = p.round ? 1.05 : p.type === "mask" || p.type === "slit" ? .95 : 1;
-    return mix(ell(x, y, z, 0, 1.695, -.004, .118 * k, .142 * k, .134 * k), box(x, y, z, 0, 1.612, .05, p.type === "mask" ? .046 : .064, .042, .066, .03), .05);
+    var d = mix(ell(x, y, z, 0, 1.714, -.014, .117 * k, .124 * k, .138 * k), box(x + (1.7 - y) * .2, y, z + (1.7 - y) * .15, 0, 1.635, .035, p.type === "mask" ? .068 : .08, .062, .088, .03), .045);
+    return max(mix(d, box(x, y, z, 0, 1.63, -.06, .07, .07, .06, .03), .04), x - .11 * k, z + x * .55 - .148 * k);
   }
   function hole(p, x, y, z) { // where you look out
     if (p.type === "box") return p.slab ? max(range(y, 1.68, 1.8), .03 - z, x - .09) : max(range(y, 1.6 + x * .25, 1.8), .06 - z, x - .074);
@@ -48,6 +52,7 @@ window.MVSuits = function (T) {
     return p.tall ? max(range(y, 1.615 + x * .25, 1.782 - x * .2), .035 - z, x - .1) : max(range(y, 1.65 - x * .1, 1.752 - x * .22), .035 - z, x - .112);
   }
   function domeFrame(p, x, y, z) { // the solid part round a glass dome: back, chin and what crosses the top
+    if (p.face) { var o = max((Math.hypot(x / .1, (y - 1.708) / .088) - 1) * .085, .012 - z + (y - 1.7) * .12); return max(shell(p, x, y, z) - .006, -o, 1.548 - y); } // one big window
     var s = shell(p, x, y, z), f = min(z + .012 + (y - 1.7) * (p.low ? .5 : .22), y - (p.low ? 1.6 : 1.612) + (z > .05 ? 0 : -.02));
     if (p.band) f = min(f, max(abs(x) - .02, 1.76 - y), max(abs(x - .098) - .016, .06 - z)); if (p.bars) f = min(f, max(abs(x - .088) - .008, -z)); if (p.big) f = min(f, 1.79 - y);
     return max(s - .008, f, 1.545 - y);
@@ -60,18 +65,20 @@ window.MVSuits = function (T) {
       else { d = max(s, 1.565 - y); d = max(d, -max(hole(p, x, y, z), -(d + .02))); }
       if (p.type === "box" && !p.slab) d = groove(d, range(y, 1.585, 1.592), .008);
       if (p.type === "mask" || p.type === "slit") { d = groove(d, max(x - .004, 1.72 - y), .008); d = groove(d, max(abs(x - .034 - (1.68 - y) * .3) - .004, y - 1.665, .02 - z), .008); d = mix(d, box(x, y, z, .078, 1.64, .06, .016, .036, .036, .01), .012); }
-      if (p.type === "visor" && !p.round) d = groove(d, max(range(x, .026, .033), 1.76 - y), .01);
-      if (p.type === "filter") { d = mix(d, limb(x, y, z, [0, 1.64, .1], [0, 1.622, .146], .046, .034), .02); d = min(d, limb(x, y, z, [.05, 1.622, .118], [.078, 1.606, .142], .021, .025)); if (!p.soft) d = min(d, limb(x, y, z, [.07, 1.61, .11], [.125, 1.585, .01], .013, .013)); if (p.can) d = min(d, limb(x, y, z, [0, 1.602, .16], [.052, 1.602, .152], .026, .026)); d = groove(d, abs(z - .14) - .003, .006); }
+      if (p.type === "visor" || p.type === "filter") { d = groove(d, max(range(x, .03, .034), 1.765 - y), .008); d = cut(d, abs(z + .045 + (y - 1.7) * .25), 1.6 - y); d = cut(d, abs(y - 1.632 - x * .12), .02 - z); }
+      if (p.type === "visor") d = mix(d, box(x, y, z - (1.62 - y) * .3, 0, 1.604, .116, .034, .016, .018, .008), .01);
+      if (p.face) { d = cut(d, abs((Math.hypot(x / .1, (y - 1.708) / .088) - 1.16) * .085), -.03 - z); d = cut(d, abs(z + .05), 1.6 - y); d = min(d, box(x, y, z, .1, 1.625, .035, .012, .014, .03, .005)); }
+      if (p.type === "filter") { d = mix(d, limb(x, y, z, [0, 1.64, .1], [0, 1.622, .146], .046, .034), .02); d = min(d, limb(x, y, z, [.05, 1.622, .118], [.078, 1.606, .142], .021, .025)); if (!p.soft) d = min(d, limb(x, y, z, [.07, 1.61, .11], [.125, 1.585, .01], .013, .013)); if (p.can) d = min(d, limb(x, y, z, [0, 1.602, .16], [.052, 1.602, .152], .026, .026)); d = cut(d, abs(z - .14)); }
       if (p.brow) d = mix(d, box(x, y, z - (y - 1.77) * .3, 0, 1.775, .094, .088, .02 * p.brow + .006, .026, .012), .014);
-      if (p.ear) d = mix(d, limb(x, y, z, [.112, 1.685, -.012], [.12 + .009 * p.ear, 1.685, -.012], .027 * p.ear + .006, .024 * p.ear + .004), .008);
-      if (p.beak) { d = mix(d, limb(x, y, z, [0, 1.745, .125], [0, 1.6, .152], .012, .02), .03); d = groove(d, abs(y - 1.8 + z * .2) - .003, .006); }
-      if (p.snout) d = mix(d, ell(x, y, z, 0, 1.63, .13, .044, .045, .05 * p.snout + .02), .03);
+      if (p.ear) { d = min(d, disc(x, y, z, 1.69, -.02, .026 * p.ear + .012, .117 + .009 * p.ear)); d = cut(d, abs(Math.hypot(y - 1.69, z + .02) - .019 * p.ear - .006), .1 - x); }
+      if (p.beak) { d = mix(d, limb(x, y, z, [0, 1.745, .125], [0, 1.6, .152], .012, .02), .03); d = cut(d, abs(y - 1.8 + z * .2)); }
+      if (p.snout) { d = mix(d, box(x + (1.63 - y) * .3, y, z + (y - 1.63) * .3, 0, 1.628, .118, .04, .034, .018 + .024 * p.snout, .012), .015); d = cut(d, abs(abs(y - 1.628) - .011), .1 - z); }
       if (p.horns) d = min(d, limb(x, y, z, [.085, 1.79, 0], [.085 + .075 * p.horns, 1.84, .01], .024, .019), limb(x, y, z, [.085 + .075 * p.horns, 1.84, .01], [.085 + .06 * p.horns, 1.84 + .085 * p.horns, .04], .019, .004));
       if (p.tusks) d = min(d, limb(x, y, z, [.092, 1.69, .1], [.09, 1.6, .148], .015, .014), limb(x, y, z, [.09, 1.6, .148], [.07, 1.55, .175], .014, .004), limb(x, y, z, [.09, 1.79, .02], [.13, 1.86, .04], .014, .004));
       if (p.mohawk) d = min(d, max(box(x, y, z, 0, 1.845, -.03, .009, .075, .115, .006), Math.hypot(y - 1.7, z + .02) - .212));
       if (p.crest) [0, .045, .09].forEach(function (a) { d = min(d, limb(x, y, z, [a * .7, 1.82, 0], [a * 1.5, 1.915 - a * .4, -.015], .006, .004)); }), d = min(d, max(abs(Math.hypot(x, y - 1.76) - .125) - .004, abs(z + .012) - .005, 1.83 - y));
       if (p.spikes) [[.05, 1.82, .05], [.09, 1.775, .02], [.03, 1.835, -.03]].forEach(function (a) { d = min(d, limb(x, y, z, a, [a[0] * 1.35, a[1] + .045 * p.spikes, a[2] * 1.3], .012, .002)); });
-      if (p.rough) { d = mix(d, box(x, y, z, .07, 1.79, .03, .03, .03, .06, .006), .008); d = groove(d, abs(y - 1.65 - x * .3) - .003, .008); d = min(d, box(x, y, z, .117, 1.72, 0, .01, .05, .05, .004)); }
+      if (p.rough) { d = mix(d, box(x, y, z, .07, 1.79, .03, .03, .03, .06, .006), .008); d = cut(d, abs(y - 1.65 - x * .3)); d = min(d, box(x, y, z, .117, 1.72, 0, .01, .05, .05, .004)); }
       if (p.hood) d = min(d, max(ell(x, y, z, 0, 1.7, -.03, .14, .165, .14), z - .052 - (y > 1.8 ? .02 : 0), 1.5 - y, -(ell(x, y, z, 0, 1.7, -.025, .125, .15, .13))));
       return d;
     };
@@ -86,7 +93,7 @@ window.MVSuits = function (T) {
   }
 
   // ---------- the body plates
-  function torso(p) {
+  function puffTorso(p) {
     return function (x, y, z) {
       x = abs(x); var lo = p.lo || 1.03, t = trunk(x, y, z), c = p.chest || 0, i, d = max(t - p.t, range(y, lo, 1.5), .045 - Math.hypot(x - .222, y - 1.44, z) + (p.w ? .02 : .03));
       if (p.round) d = max(mix(d, ell(x, y, z, 0, 1.31, .008, .158 + .03 * p.round, .2, .112 + .045 * p.round), .05), range(y, lo, 1.51));
@@ -104,32 +111,82 @@ window.MVSuits = function (T) {
       return d;
     };
   }
+  function torso(p) {
+    if (p.w === "exo") return puffTorso(p);
+    var t = p.t, c = p.chest || 1, big = t > .02, n = p.ribs ? 6 : 3, gap = p.ribs ? .03 : .056;
+    return function (x, y, z) {
+      x = abs(x); var tr = trunk(x, y, z), h = y - 1.365, d, i, l, q;
+      // breastplate: slanted faces, a V-shaped lower edge and seams
+      var F = p.round ? ell(x, y, z, 0, 1.34, .002, .16 + t * .7, .175, .118 + t * 1.2) : max(z * .9 + x * .43 - .112 - t * 1.25, z * .87 + h * .5 - .108 - t * 1.2, z * .92 - h * .4 - .11 - t * 1.2, tr - t * 2.1);
+      d = cham(F, max(y - 1.476 + x * .22, 1.228 + x * .34 - y, x - .15 - t * .5, .004 - z), .012);
+      d = cut(d, abs(y - 1.41 + x * .45)); d = cut(d, abs(x), y - 1.4);
+      if (c > 1.05) d = min(d, cham(F - .009, max(range(y - x * .2, 1.312, 1.366), range(x, .028, .112), -z), .006));
+      if (p.panel) d = min(d, cham(F - .012, max(range(y, 1.27, 1.375), x - .062, -z), .006));
+      // back, shoulder straps and the layer under the plates
+      q = cham(max(tr - t * 1.4, -z * .96 + x * .2 - .118 - t), max(z + .02, range(y, 1.14 + x * .3, 1.478 - x * .2), x - .15), .01); q = cut(q, abs(x - .05), y - 1.42); q = cut(q, abs(y - 1.27 - x * .3));
+      d = min(d, q, cham(tr - t * .85, max(range(x, .05, .135), 1.4 - y), .006), max(tr - .007, range(y, 1.02, 1.49), .06 - Math.hypot(x - .215, y - 1.44)));
+      // belly: plates that slide over each other, and the flanks
+      for (i = 0; i < n; i++) { l = 1.178 - i * gap; d = min(d, cham(tr - t * (.95 - .22 * i / n), max(range(y - x * .3, l, l + gap * .84), x - (p.ribs ? .125 : .084), -z), .005)); }
+      if (!p.ribs) d = min(d, cham(tr - t * .7, max(range(y - x * .3, 1.066, 1.14), .092 - x, abs(z) - .07), .006), cham(tr - t * .8, max(range(y - x * .3, 1.147, 1.215), .092 - x, abs(z) - .08), .006));
+      // collar
+      d = min(d, cham(abs(Math.hypot(x * .95, z + .016) - .082 - p.collar * .5) - .009 - p.collar * .2, range(y - z * .12, 1.47, 1.505 + p.collar * .9), .004));
+      if (p.guard) d = min(d, cham(abs(Math.hypot(x / 1.3, z + .02) - .128 - .02 * p.guard) - .009, range(y + z * .2, 1.45, 1.54 + .05 * p.guard), .006));
+      // belt, and the plates that hang from it
+      d = min(d, cham(tr - .014 - t * .3, range(y, 1.004, 1.036), .004), box(x, y, z, 0, 1.02, .104 + t * .4, .028, .022, .016, .005));
+      if (p.belt) d = min(d, box(x, y, z, .062, 1.008, .098 + t * .4, .022, .03, .02, .007), box(x, y, z, .15 + t * .3, 1.0, .03, .02, .036, .034, .008), box(x, y, z, .07, 1.008, -.112 - t * .3, .034, .03, .018, .008));
+      l = min(tr, leg(x, y, z)); d = min(d, cham(l - t * .5 - .004, max(y - .99, .868 + x * 1.05 - y, -z), .006));
+      if (big) d = min(d, cham(l - t * .95, max(range(y + abs(z) * .5, .858, .985), .128 - x), .008));
+      if (p.console) { d = min(d, box(x, y, z, 0, 1.285, .124 + t * 1.2, .058, .034, .016, .006)); d = groove(d, max(range(x, .012, .016), abs(y - 1.285) - .024, .12 - z), .006); d = min(d, limb(x, y, z, [.058, 1.28, .125 + t], [.128, 1.18, .08 + t], .009, .009)); }
+      if (p.strap) d = min(d, cham(tr - t * 1.5 - .014, max(abs(x - .1 + (y - 1.25) * .12) - .015, range(y, 1.05, 1.49)), .004), box(x, y, z, .1, 1.3, .108 + t * 1.2, .024, .028, .016, .006), box(x, y, z, .1, 1.225, .1 + t * 1.2, .022, .026, .016, .006));
+      if (p.skirt) d = min(d, max(abs(ell(x, y, z, 0, .97, 0, .2, .4, .16)) - .007, range(y, .7, 1.04), .022 - x));
+      if (p.cape) d = min(d, max(abs(z + .15 + (1.45 - y) * .06 + Math.sin(x * 60) * .006) - .007, x - .15 - (1.5 - y) * .06, range(y, .42, 1.5)));
+      return d;
+    };
+  }
   function arms(p) {
     return function (x, y, z) {
-      x = abs(x); var a = arm(x, y, z), k = p.pad, d;
-      if (p.loose) { d = max(a - p.t, range(y, .915, 1.47), .175 - x); d = groove(d, range(y, 1.3, 1.31), .012); d = groove(d, range(y, 1.165, 1.177), .014); d = min(d, max(a - p.t - .012, range(y, .925, .97)), box(x, y, z, .318, 1.05, .01, .018, .05, .034, .01)); return min(d, max(a - .014, y - .915)); }
-      d = p.square ? max(mix(box(x, y, z, .222, 1.455, -.012, .058 * k, .05 * k, .07 * k, .024), ell(x, y, z, .212, 1.45, -.012, .075 * k, .066 * k, .082 * k), .03), .165 - x) : max(ell(x, y, z, .208, 1.452, -.012, .094 * k, .082 * k, .092 * k), 1.452 - .055 * k - y, .13 - x);
-      d = max(d, -(a - .004)); d = groove(d, range(y, 1.452, 1.461), .012);
-      if (p.tier) d = min(d, max(ell(x, y, z, .222, 1.37, -.012, .088, .08, .084), range(y, 1.325, 1.385), -(a - .004)));
+      x = abs(x); var a = arm(x, y, z), k = p.pad, t = p.t, d, q, s;
+      if (p.loose) { d = max(a - t, range(y, .915, 1.47), .175 - x); d = groove(d, range(y, 1.3, 1.31), .012); d = groove(d, range(y, 1.165, 1.177), .014); d = min(d, max(a - t - .012, range(y, .925, .97)), box(x, y, z, .318, 1.05, .01, .018, .05, .034, .01)); return min(d, max(a - .014, y - .915)); }
+      // shoulder plate, cut on a slant, with a second plate sliding out from under it
+      s = (x - .2) * .35; q = ell(x, y, z, .216, 1.435, -.012, .084 * k, .088 * k, .09 * k);
+      if (p.square) q = max(q - .006, x * .86 + y * .5 - .985 - .012 * k, abs(z + .012) * .8 + x * .6 - .2 - .012 * k);
+      d = cham(q, max(1.398 - s - y, .15 - x, (y - 1.505) * .6 + (.17 - x)), .008); d = cut(d, abs(y - 1.42 + s)); if (k > .9) d = cut(d, abs(z + .012), 1.42 - s - y);
+      d = min(d, cham(ell(x, y, z, .222, 1.41, -.012, .07 * k, .088 * k, .076 * k), max(range(y + s, 1.352, 1.392), .17 - x), .005));
+      if (p.tier) d = min(d, cham(ell(x, y, z, .228, 1.36, -.012, .072 * k, .09, .076 * k), max(range(y + s, 1.302, 1.345), .18 - x), .005));
+      d = max(d, -(a - .003));
       if (p.spikes) d = min(d, limb(x, y, z, [.25, 1.5, 0], [.3, 1.57, 0], .015, .002), limb(x, y, z, [.27, 1.47, .03], [.345, 1.51, .05], .014, .002));
-      if (!p.bare) d = min(d, groove(max(a - p.t + .003, range(y, 1.235, 1.385)), range(y, 1.3, 1.31), .01));
-      var low = max(a - p.t, range(y, .945, 1.115)); low = mix(low, box(x, y, z, .312, 1.03, .004, .012 + .004 * p.cuff, .062 * min(p.cuff, 1.15), .026 * p.cuff, .01), .012);
-      return min(d, low, ell(x, y, z, .272, 1.165, -.05, .038 + p.t * .3, .042 + p.t * .3, .03), max(a - .009, y - .915));
+      // upper arm: only the outside is covered
+      if (!p.bare) d = min(d, cham(a - t * .8, max(range(y - z * .25, 1.215, p.tier ? 1.29 : 1.335), (1.4 - y) * -.02 + .24 - x), .006));
+      // elbow, forearm plate that widens towards the elbow, wrist, glove with knuckles
+      d = min(d, cham(ell(x, y, z, .268, 1.165, -.05, .042 + t * .3, .046 + t * .3, .03 + t * .3), .012 + z, .004));
+      q = cham(a - t * (.55 + (y - .95) * 4 * min(1, p.cuff * .7)), range(y + z * .35, .955, 1.112), .006); q = cut(q, abs(z - .012 - (1.05 - y) * .25), .28 - x); q = cut(q, abs(y + z * .35 - 1.065));
+      d = min(d, q); if (p.cuff > .75) d = min(d, box(x - (1.03 - y) * .1, y, z, .312 + t * .5, 1.03, .004, .009 + .004 * p.cuff, .05 * min(p.cuff, 1.15), .02 * p.cuff, .005));
+      return min(d, max(a - .0125, y - .93), cham(a - .018, range(y, .908, .94), .003), box(x, y, z, .318, .832, .06, .008, .014, .034, .004));
     };
   }
   function legs(p) {
     return function (x, y, z) {
-      x = abs(x); var l = leg(x, y, z), k = p.knee, d;
-      if (p.loose) { d = max(l - p.t, range(y, .1, .96), .012 - x); d = groove(d, range(y, .7, .712), .014); d = groove(d, range(y, .4, .412), .014); d = groove(d, range(y, .22, .23), .012); d = min(d, box(x, y, z, .112, .51, .075, .042, .055, .026, .014), box(x, y, z, .19, .72, .01, .02, .07, .045, .012)); }
+      x = abs(x); var l = leg(x, y, z), k = p.knee, t = p.t, d, q, s = (x - .11);
+      if (p.loose) { d = max(l - t, range(y, .1, .96), .012 - x); d = groove(d, range(y, .7, .712), .014); d = groove(d, range(y, .4, .412), .014); d = groove(d, range(y, .22, .23), .012); d = min(d, box(x, y, z, .122, .51, .075, .042, .055, .026, .014), box(x, y, z, .195, .72, .01, .02, .07, .045, .012)); }
       else {
-        d = max(l - p.t, range(y, p.bare ? .64 : .575, .86), .035 - x); if (p.bare) d = max(d, .02 - z + (y - .75) * .3);
-        if (p.side) d = mix(d, box(x, y, z, .172 + p.t * .5, .74, .012, .012 + .008 * p.side, .075, .042, .012), .014); d = groove(d, range(y, .708, .718), .014);
-        d = min(d, mix(ell(x, y, z, .112, .505, .052 + p.t * .3, .056 * k, .06 * k, .036 * k), box(x, y, z, .112, .505, .064 + p.t * .3, .03 * k, .036 * k, .024, .01), .012));
-        var sh = max(l - p.t, range(y, .13, .438)); sh = mix(sh, box(x, y, z, .118, .3, .036 + p.t * .3, .028 * k, .118, .026, .014), .016); d = min(d, groove(sh, range(y, .225, .234), .012));
+        // thigh: a plate over the front and outside, higher at the hip, held by straps
+        q = max(l - t * (.75 + (y - .6) * 1.4), z * .92 + abs(s) * .4 - .082 - t); d = cham(q, max(.605 + z * .2 - y, y - .815 - s * 1.1, .028 - z - s * 1.5 - .02), .008);
+        d = cut(d, abs(y - .725 - s * .6)); if (!p.bare) d = cut(d, abs(s - .02), y - .72);
+        d = min(d, cham(l - .01, range(y, .655, .678), .003), cham(l - .01, range(y, .745, .768), .003));
+        if (p.side) d = min(d, cham(box(x, y, z, .182 + t * .5, .735, .0, .01 + .008 * p.side, .068, .04, .008), abs(z) * .7 + y - .81, .004));
+        // knee: a cap with a smaller plate above it
+        d = min(d, cham(max(ell(x, y, z, .124, .505, .045 + t * .5, .06 * k, .064 * k, .044 * k), z + abs(s - .014) * .6 - .098 - t * .5), .02 - z, .006), cham(l - t * .7, max(range(y - abs(s) * .3, .562, .592), -z), .005)); d = cut(d, abs(abs(y - .505) - .026 * k), .05 - z);
+        // shin: a ridged plate in front, a thinner one round the calf
+        q = max(l - t * (.8 + (y - .13) * .8), z * .9 + abs(s - .024) * .55 - .056 - t * .95 - (y - .13) * .05); q = cham(q, max(.128 - y, y - .428 - z * .25, -.004 - z), .007); q = cut(q, abs(y - .2 - abs(s - .024) * .5)); q = cut(q, abs(s - .024), max(y - .4, .2 - y));
+        d = min(d, q); if (!p.bare) d = min(d, cham(l - t * .65, max(range(y + z * .3, .17, .4), z + .012), .006));
       }
-      if (p.pouch) d = min(d, box(x, y, z, .186, .77, .012, .024, .058, .044, .012), max(l - p.t - .008, range(y, .74, .756)));
-      return min(d, groove(max(l - .014 - p.t * .15, y - .118, .002 - y), range(y, .026, .034), .008));
+      if (p.pouch) d = min(d, box(x, y, z, .196, .745, .012, .022, .05, .04, .008), box(x, y, z, .19, .77, .012, .03, .014, .046, .005));
+      return min(d, boot(x, y, z, l, .011 + t * .15));
     };
+  }
+  function boot(x, y, z, l, t) { // a sole, a toe cap and two straps
+    var d = max(l - t, y - .175 - z * .3, .001 - y), s = l - t - .007; d = min(d, cham(s, range(y, .001, .024), .003), cham(l - t - .006, max(y - .062, .085 - z, .02 - y), .004));
+    return min(d, cham(l - t - .006, range(y - z * .3, .148, .176), .003), cham(l - t - .005, range(y + z * .55, .098, .118), .003));
   }
   function pack(p) { // drawn round its own middle
     return function (x, y, z) {
@@ -141,22 +198,42 @@ window.MVSuits = function (T) {
       d = mix(d, box(x, y, z, 0, -p.h * .22, -p.d, p.w * .64, p.h * .46, .028, .016), .014); d = groove(d, range(y, p.h * .37, p.h * .37 + .01), .014); return groove(d, max(range(x, .044, .051), y - p.h * .32), .01);
     };
   }
-  function body(p) {
-    if (!p.flight) return T.body;
-    return function (x, y, z) { // a flight suit: looser cloth, a harness, a life vest and boots
-      x = abs(x); var t = trunk(x, y, z), a = arm(x, y, z), l = leg(x, y, z), d = min(mix(mix(t - .008, T.neckHead(x, y, z), .04), a - (y > .93 ? .008 : 0), .035), mix(t - .008, l - (y > .2 && y < .9 ? .012 : .002), .04));
-      d = mix(d, max(t - .03, abs(x - .075) - .034, range(y, 1.22, 1.47), -.02 - z), .012); d = mix(d, Math.hypot(Math.hypot(x, z + .016) - .078, y - 1.505) - .02, .012);
-      d = min(d, max(t - .02, range(y, 1.045, 1.07)), max(l - .021, range(y, .8, .82)), max(l - .021, range(y, .66, .68))); return min(d, max(l - .014, y - .24, .002 - y));
+  // under = the armor worn over it ("t" torso, "a" arms, "l" legs): no padding there, or it would stick out through thin plates
+  function body(p, under) {
+    var T0 = !/t/.test(under), A0 = !/a/.test(under), L0 = !/l/.test(under);
+    return function (X, y, z) {
+      var x = abs(X), t = y > .74 ? trunk(x, y, z) : 9, a = x > .09 && y > .68 ? arm(x, y, z) : 9, l = y < 1.1 ? leg(x, y, z) : 9, hd = y > 1.34 ? T.neckHead(x, y, z) : 9, s = x - .11, f = p.flight, d, q;
+      if (f) { // a flight suit: looser cloth with folds, a harness and a life vest
+        q = .0011 * (Math.sin(y * 71 + x * 30) + Math.sin(y * 43 - z * 50 + x * 21)); d = min(mix(mix(t - .009, hd, .04), a - (y > .93 ? .009 + q * .6 : 0), .035), mix(t - .009, l - (y > .2 && y < .9 ? .013 + q : .002), .04));
+        d = min(d, cham(t - .032, max(abs(x - .078) - .034, range(y, 1.2, 1.46), -.03 - z), .008)); d = cut(d, abs(y - 1.33), -z); d = min(d, cham(t - .018, max(abs(x - .05 - (1.05 - y) * .2) - .012, range(y, .95, 1.22)), .003), box(x, y, z, .19, .7, .012, .014, .05, .035, .008));
+      } else {
+        d = min(mix(mix(t - .005, hd, .04), a - (y > .93 ? .005 : 0), .035), mix(t - .005, l - (y > .2 ? .005 : 0), .04));
+        // cloth panels: seams that follow the body
+        d = cut(d, abs(y - 1.4 + x * .55), max(z < 0 ? 1 : -1, x - .15)); d = cut(d, abs(x - .098 + (1.2 - y) * .12), range(y, 1.05, 1.36)); d = cut(d, abs(x - .06), max(range(y, 1.05, 1.42), z));
+        d = cut(d, abs(z + .008), max(range(y, .6, .93), .12 - x)); d = cut(d, abs(y - .66 - s * .7), -.02 - z); d = cut(d, abs(y - 1.335 + (x - .2) * .4), .17 - x); d = cut(d, abs(y - 1.055), .24 - x);
+        // ribbed cloth where it has to bend: the waist, the elbows and behind the knees
+        q = Math.sin(y * 330) * .0024; if (y > 1.06 && y < 1.2 && x > .1 - (1.2 - y) * .1) d += q; if (x > .2 && y > 1.13 && y < 1.21) d += q; if (y > .45 && y < .56 && z < .02) d += q;
+        // padding: chest, shoulders, thighs, knees and shins
+        if (T0) d = min(d, cham(t - .015, max(range(y - x * .25, 1.262, 1.372 - x * .5), range(x, .016, .108), -z), .006)); if (A0) d = min(d, cham(a - .015, max(range(y + (x - .2) * .5, 1.36, 1.46), .2 - x), .006));
+        if (L0) d = min(d, cham(l - .015, max(range(y, .6, .8 + s * .8), .02 - s - z * .3), .006));
+        if (L0) d = min(d, cham(l - .02, max(range(y, .452, .558), .03 - z, abs(s - .012) - .042), .008), cham(l - .014, max(range(y - abs(s - .02) * .4, .22, .42), .012 - z), .006)); d = cut(d, abs(y - .505), .04 - z);
+        // a small life support unit on the chest and one on the back
+        if (T0) d = min(d, box(x, y, z, 0, 1.225, .1, .036, .024, .014, .006), cham(t - .024, max(range(y, 1.18, 1.4 - x * .3), x - .066, z), .008), limb(x, y, z, [.036, 1.225, .1], [.105, 1.17, .05], .006, .006));
+      }
+      d = min(d, cham(Math.hypot(Math.hypot(x, z + .016) - .074, y - 1.508) - .017, range(y, 1.496, 1.522), .003));                     // neck ring
+      d = min(d, cham(t - .014, range(y, 1.0, 1.03), .003), box(x, y, z, 0, 1.015, .104, .022, .019, .012, .005), box(x, y, z, .142, 1.005, .02, .018, .028, .028, .006)); // belt
+      d = min(d, max(a - .008, y - .93), cham(a - .012, range(y, .915, .945), .003), box(X, y, z, .314, 1.0, .03, .012, .034, .024, .006));   // gloves, and the mobiGlas on the left arm
+      return min(d, boot(x, y, z, l, .008), max(l - .009, range(y, .1, .25)));
     };
   }
 
   // ---------- the meshes: [formula, low corner, high corner, cell size]
-  var BOX = { helmet: [helmet, [-.2, 1.49, -.2], [.2, 1.94, .21], .0075], visor: [visor, [-.15, 1.56, -.03], [.15, 1.87, .21], .0062], torso: [torso, [-.27, .38, -.27], [.27, 1.62, .24], .01], arms: [arms, [-.4, .72, -.15], [.4, 1.6, .16], .0105], legs: [legs, [-.25, -.02, -.16], [.25, .98, .21], .0105], pack: [pack, [-.24, -.33, -.19], [.24, .3, .11], .0095], body: [body, [-.36, -.01, -.17], [.36, 1.83, .19], .0125] };
+  var BOX = { helmet: [helmet, [-.2, 1.49, -.2], [.2, 1.94, .21], .0045], visor: [visor, [-.15, 1.56, -.03], [.15, 1.87, .21], .0045], torso: [torso, [-.27, .38, -.27], [.27, 1.62, .24], .0062], arms: [arms, [-.4, .72, -.15], [.4, 1.6, .16], .006], legs: [legs, [-.25, -.02, -.16], [.25, .98, .21], .006], pack: [pack, [-.24, -.33, -.19], [.24, .3, .11], .006], body: [body, [-.36, -.01, -.17], [.36, 1.83, .22], .0075] };
   function find(part, text) { var L = LOOK[part === "visor" ? "helmet" : part]; for (var i = 0; i < L.length; i++) if (L[i][0].test(text || "?")) return i; return L.length - 1; }
   return {
-    key: function (part, text) { return part + ":" + find(part, text); },
+    key: function (part, text, under) { return part + ":" + find(part, text) + (under ? ":" + under : ""); },
     glass: function (key) { return LOOK.helmet[+key.split(":")[1]][1].type === "dome" ? "clear" : "dark"; },
     whole: function (text) { return /_suit|exploration suit|hazard suit/i.test(text || "") && !/undersuit|flightsuit/i.test(text || ""); }, // one piece for the whole body
-    make: function (key) { var a = key.split(":"), b = BOX[a[0]], p = LOOK[a[0] === "visor" ? "helmet" : a[0]][+a[1]][1], lo = b[1]; if (a[0] === "torso" && !p.cape) lo = [lo[0], p.skirt ? .68 : .88, lo[2]]; return net(b[0](p), lo, b[2], b[3]); }
+    make: function (key) { var a = key.split(":"), b = BOX[a[0]], p = LOOK[a[0] === "visor" ? "helmet" : a[0]][+a[1]][1], lo = b[1]; if (a[0] === "torso" && !p.cape) lo = [lo[0], p.skirt ? .68 : .88, lo[2]]; return net(b[0](p, a[2] || ""), lo, b[2], b[3]); }
   };
 };
