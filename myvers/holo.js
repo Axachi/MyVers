@@ -55,8 +55,9 @@
     d = mix(d, limb(x, y, z, EL, WR, .042, .027), .03);
     d = mix(d, ell(x, y, z, .276, 1.1, -.012, .043, .075, .045), .03);
     d = mix(d, box(x, y, z, .303, .862, .058, .017, .047, .036, .014), .025);
-    d = mix(d, limb(x, y, z, [.302, .825, .072], [.292, .765, .08], .013, .009), .02); d = mix(d, limb(x, y, z, [.304, .825, .045], [.294, .762, .052], .013, .009), .02);
-    return mix(d, limb(x, y, z, [.295, .885, .08], [.278, .825, .105], .013, .01), .02);
+    // a relaxed hand: four fingers side by side, curled a little, and the thumb in front
+    for (var i = 0; i < 4; i++) { var fz = .032 + i * .0175, fl = i === 0 ? .012 : i === 3 ? .006 : 0; d = mix(d, limb(x, y, z, [.304, .825, fz], [.302, .79, fz + .004], .0105, .01), .008); d = mix(d, limb(x, y, z, [.302, .79, fz + .004], [.284, .755 + fl, fz + .008], .01, .0085), .006); }
+    return mix(d, mix(limb(x, y, z, [.297, .885, .085], [.286, .845, .106], .013, .011), limb(x, y, z, [.286, .845, .106], [.279, .812, .108], .011, .009), .01), .015);
   }
   function leg(x, y, z) {
     var d = limb(x, y, z, HIP, KN, .087, .052);
@@ -398,20 +399,20 @@
 
     // the parts: [mesh, matrix, colour, [fill, edge, edge sharpness, strength], own lines]
     var parts = [], sweep, m0;
-    function part(k, m, col, fill, rim, pw, a) { k = typeof k === "string" ? M[k] : k; if (k && a > .01) parts.push([k, m, col, [fill, rim, pw, a]]); }
+    function part(k, m, col, fill, rim, pw, a) { if (L && suit) fill += col === acc ? .3 : .22; k = typeof k === "string" ? M[k] : k; if (k && a > .01) parts.push([k, m, col, [fill, rim, pw, a]]); }
     var ship = !suit && M[hullKey(S)], stands = ship && ship.stand != null ? ship.stand : S.kind === "rover" || S.kind === "mech"; // those two stand on the floor: no floating, no nose up
     if (suit) {
-      m0 = ry(drag.yaw + (still ? .45 : .35 + Math.sin(t * .32) * .75)); sweep = -.2 + (t * .42 % 2.6); var g = S.gear || {}, a = {}, hm = g.helmet, hp;
+      m0 = ry(drag.yaw + (still ? .45 : .35 + Math.sin(t * .32) * .75)); sweep = -.2 + (t * .42 % 2.6); var g = S.gear || {}, a = {}, hm = g.helmet, hp, at = function (x, y, z) { var q = A ? A.pose(x, y, z) : [x, y, z]; return move(q[0], q[1], q[2]); };
       ["torso", "arms", "legs", "pack", "gun1", "gun2", "sidearm", "hand"].forEach(function (k) { a[k] = ease(k, g[k] || (worn.all && g.torso && (k === "arms" || k === "legs")) ? 1 : 0, dt, 3); });
-      if (M[worn.body]) worn.shown = worn.body; part(worn.shown, m0, tint, .34 - .2 * a.torso, .5, 2.6, 1);
-      part(worn.torso, m0, acc, .46, .75, 2.4, a.torso); part(worn.arms, m0, acc, .46, .75, 2.4, a.arms); part(worn.legs, m0, acc, .46, .75, 2.4, a.legs);
-      part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .4, .7, 2.4, a.pack);
+      if (M[worn.body]) worn.shown = worn.body; part(worn.shown, m0, tint, .07, .75 - .2 * a.torso, 1.9, 1);
+      part(worn.torso, m0, acc, .15, 1.25, 1.55, a.torso); part(worn.arms, m0, acc, .15, 1.25, 1.55, a.arms); part(worn.legs, m0, acc, .15, 1.25, 1.55, a.legs);
+      part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .13, 1.1, 1.6, a.pack);
       if (hm === "head" || hm === "left" || hm === "hand" || hm === "hook") { // on the head, in a hand or hanging from the belt
-        hp = hm === "head" ? m0 : chain(m0, hm === "hook" ? chain(move(-.215, .9, -.06), ry(-1.3), rz(.25)) : chain(move(hm === "left" ? .33 : -.33, .66, .1), ry(hm === "left" ? .6 : -.6), rx(.25)), size(.96), move(0, -1.69, 0));
-        part(worn.helmet, hp, acc, .46, .75, 2.4, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .1 : .85, clear ? .8 : .9, clear ? 1.8 : 1.2, 1); }
+        hp = hm === "head" ? m0 : chain(m0, hm === "hook" ? chain(move(-.215, .9, -.06), ry(-1.3), rz(.25)) : chain(at(hm === "left" ? .33 : -.33, .66, .1), ry(hm === "left" ? .6 : -.6), rx(.25)), size(.96), move(0, -1.69, 0));
+        part(worn.helmet, hp, acc, .15, 1.25, 1.55, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .05 : .55, clear ? .9 : .9, clear ? 1.8 : 1.2, 1); }
       var back = -.155 - .13 * a.pack; // longer guns hang on the back, outside the pack
       part("rifle", chain(m0, move(-.1, 1.12, back), rz(.2), rx(-Math.PI / 2), rz(Math.PI / 2)), tint, .22, .9, 1.6, a.gun1); part("rifle", chain(m0, move(.1, 1.12, back - .012), rz(-.2), rx(-Math.PI / 2), rz(-Math.PI / 2)), tint, .22, .9, 1.6, a.gun2);
-      part("pistol", chain(m0, move(-.215, .78, .0), rx(1.45), rz(0)), tint, .24, .9, 1.6, a.sidearm); part(g.small ? "pistol" : "rifle", chain(m0, move(-.302, .87, .08), rx(.5), ry(.12)), tint, .3, 1.1, 1.5, a.hand);
+      part("pistol", chain(m0, at(-.215, .78, .0), rx(1.45), rz(0)), tint, .24, .9, 1.6, a.sidearm); part(g.small ? "pistol" : "rifle", chain(m0, at(-.302, .87, .08), rx(.5), ry(.12)), tint, .3, 1.1, 1.5, a.hand);
     } else {
       // the ship leans into its turns and lifts its nose when it climbs
       if (S.hdg != null) { if (view.hdg != null && S.hdg !== view.hdg) { var dd = ((S.hdg - view.hdg + 540) % 360) - 180; view.turn = dd / Math.max(.2, t - (view.ht || 0)); view.ht = t; } else if (t - (view.ht || 0) > 1.2) view.turn = 0; if (view.hdg == null) view.ht = t; view.hdg = S.hdg; }
@@ -425,7 +426,7 @@
     each(true);                                                                 // faintly through everything
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); each(false, suit); // what is in front
     gl.colorMask(true, true, true, true); gl.depthMask(false);
-    if (suit) { gl.blendColor(.22, .22, .22, .22); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit hides most of what is behind it
+    if (suit) { gl.blendColor(.4, .4, .4, .4); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit hides most of what is behind it
     each(false);    // and that part drawn brightly
     if (ship) {
       u = use("line", tint, .62); parts.forEach(function (p) { if (!p[0].line) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform1f(u.a, .6 * p[3][3]); gl.bindVertexArray(p[0].line.va); gl.drawArrays(gl.LINES, 0, p[0].line.n); });
@@ -455,7 +456,7 @@
       u = use("edge", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.id, dist);
       parts.forEach(function (p) { if (p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.bindVertexArray(p[0].va); gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); });
       gl.bindVertexArray(M.none); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ed.t);
-      u = use("ink", acc, .75); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      u = use("ink", acc, .95); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     // one curved wall per shield face, turned with the ship: front, back, left, right as the game sends them
     function walls() {

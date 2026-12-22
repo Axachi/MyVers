@@ -161,7 +161,7 @@ window.MVSuits = function (T) {
       d = min(d, cham(ell(x, y, z, .268, 1.165, -.05, .042 + t * .3, .046 + t * .3, .03 + t * .3), .012 + z, .004));
       q = cham(a - t * (.55 + (y - .95) * 4 * min(1, p.cuff * .7)), range(y + z * .35, .955, 1.112), .006); q = cut(q, abs(z - .012 - (1.05 - y) * .25), .28 - x); q = cut(q, abs(y + z * .35 - 1.065));
       d = min(d, q); if (p.cuff > .75) d = min(d, box(x - (1.03 - y) * .1, y, z, .312 + t * .5, 1.03, .004, .009 + .004 * p.cuff, .05 * min(p.cuff, 1.15), .02 * p.cuff, .005));
-      return min(d, max(a - .0125, y - .93), cham(a - .018, range(y, .908, .94), .003), box(x, y, z, .318, .832, .06, .008, .014, .034, .004));
+      return min(d, max(a - .0125, y - .93), cham(a - .018, range(y, .908, .94), .003), box(x, y, z, .32, .845, .06, .007, .018, .034, .004));
     };
   }
   function legs(p) {
@@ -212,7 +212,7 @@ window.MVSuits = function (T) {
         d = cut(d, abs(y - 1.4 + x * .55), max(z < 0 ? 1 : -1, x - .15)); d = cut(d, abs(x - .098 + (1.2 - y) * .12), range(y, 1.05, 1.36)); d = cut(d, abs(x - .06), max(range(y, 1.05, 1.42), z));
         d = cut(d, abs(z + .008), max(range(y, .6, .93), .12 - x)); d = cut(d, abs(y - .66 - s * .7), -.02 - z); d = cut(d, abs(y - 1.335 + (x - .2) * .4), .17 - x); d = cut(d, abs(y - 1.055), .24 - x);
         // ribbed cloth where it has to bend: the waist, the elbows and behind the knees
-        q = Math.sin(y * 330) * .0024; if (y > 1.06 && y < 1.2 && x > .1 - (1.2 - y) * .1) d += q; if (x > .2 && y > 1.13 && y < 1.21) d += q; if (y > .45 && y < .56 && z < .02) d += q;
+        q = Math.sin(y * 330) * .0024; if (y > 1.06 && y < 1.2 && x > .1 - (1.2 - y) * .1) d += q; if (x > .2 && y > 1.13 && y < 1.21) d += q * .5; if (y > .45 && y < .56 && z < .02) d += q;
         // padding: chest, shoulders, thighs, knees and shins
         if (T0) d = min(d, cham(t - .015, max(range(y - x * .25, 1.262, 1.372 - x * .5), range(x, .016, .108), -z), .006)); if (A0) d = min(d, cham(a - .015, max(range(y + (x - .2) * .5, 1.36, 1.46), .2 - x), .006));
         if (L0) d = min(d, cham(l - .015, max(range(y, .6, .8 + s * .8), .02 - s - z * .3), .006));
@@ -227,13 +227,43 @@ window.MVSuits = function (T) {
     };
   }
 
+  // ---------- the stance. Everything is modelled standing straight, both sides alike; this then moves every point the same way for the
+  // cloth and the plates: elbows bent, arms a little out, one foot forward and the toes turned out
+  function ramp(v, a, b) { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); }
+  function pose(X, y, z, part) { // part: "arms" bends all of it, "torso" and "legs" never bend like an arm, else it goes by the place
+    var sd = X < 0 ? -1 : 1, x = X * sd, L = sd > 0, w, a, c, q, u;
+    function turn(cy, cz, g) { var c = Math.cos(g), q = Math.sin(g), u = y - cy, v = z - cz; y = cy + u * c - v * q; z = cz + u * q + v * c; } // + swings what hangs below backwards
+    w = part === "torso" || part === "legs" ? 0 : (part === "arms" ? 1 : ramp(x - .172 - max(0, min(.5, 1.42 - y)) * .1, 0, .014)) * ramp(y, 1.52, 1.44);
+    if (w > 0 && y > .7) {
+      turn(1.165, -.03, -(L ? .5 : .34) * w * ramp(y, 1.215, 1.115));                                                                      // elbow
+      turn(1.445, -.012, (L ? .16 : .06) * w); a = (L ? .13 : .16) * w; c = Math.cos(a); q = Math.sin(a); u = x - .185; w = y - 1.445; x = .185 + u * c - w * q; y = 1.445 + u * q + w * c; // shoulder
+    } else if (y < .97) {
+      w = ramp(y, .97, .8) * ramp(x, 0, .03); a = ramp(y, .55, .45); c = ramp(y, .15, .06);
+      var hip = L ? -.13 : .1, kn = L ? .06 : .1, yaw = (L ? .16 : .34) * w, cx = .092 + (.142 - .092) * ramp(y, .93, .1);
+      if (c > 0) turn(.095, -.022, -(hip + kn) * c); if (a > 0) turn(.5, .02, kn * a); turn(.93, 0, hip * w);
+      var fz = L ? .1 * ramp(y, .93, .1) : -.09 * ramp(y, .93, .1); u = x - cx; q = z - fz; x = cx + u * Math.cos(yaw) + q * Math.sin(yaw) + .035 * w * ramp(y, .93, .1); z = fz - u * Math.sin(yaw) + q * Math.cos(yaw);
+    }
+    return [x * sd, y, z];
+  }
+  function posed(m, part) {
+    var e = .002, P = m.pos, N = m.nor;
+    for (var i = 0; i < P.length; i += 3) { // the direction turns along with the surface: push two points on it, and cross them
+      var n = [N[i], N[i + 1], N[i + 2]], k = abs(n[0]) < .6 ? [1, 0, 0] : [0, 1, 0], a = [n[1] * k[2] - n[2] * k[1], n[2] * k[0] - n[0] * k[2], n[0] * k[1] - n[1] * k[0]], l = Math.hypot(a[0], a[1], a[2]) || 1; a = [a[0] / l, a[1] / l, a[2] / l];
+      var b = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], x = P[i], y = P[i + 1], z = P[i + 2], o = pose(x, y, z, part), A = pose(x + a[0] * e, y + a[1] * e, z + a[2] * e, part), B = pose(x + b[0] * e, y + b[1] * e, z + b[2] * e, part);
+      A = [A[0] - o[0], A[1] - o[1], A[2] - o[2]]; B = [B[0] - o[0], B[1] - o[1], B[2] - o[2]]; n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; l = Math.hypot(n[0], n[1], n[2]) || 1;
+      P[i] = o[0]; P[i + 1] = o[1]; P[i + 2] = o[2]; N[i] = n[0] / l; N[i + 1] = n[1] / l; N[i + 2] = n[2] / l;
+    }
+    return m;
+  }
+
   // ---------- the meshes: [formula, low corner, high corner, cell size]
   var BOX = { helmet: [helmet, [-.2, 1.49, -.2], [.2, 1.94, .21], .0045], visor: [visor, [-.15, 1.56, -.03], [.15, 1.87, .21], .0045], torso: [torso, [-.27, .38, -.27], [.27, 1.62, .24], .0062], arms: [arms, [-.4, .72, -.15], [.4, 1.6, .16], .006], legs: [legs, [-.25, -.02, -.16], [.25, .98, .21], .006], pack: [pack, [-.24, -.33, -.19], [.24, .3, .11], .006], body: [body, [-.36, -.01, -.17], [.36, 1.83, .22], .0075] };
   function find(part, text) { var L = LOOK[part === "visor" ? "helmet" : part]; for (var i = 0; i < L.length; i++) if (L[i][0].test(text || "?")) return i; return L.length - 1; }
   return {
+    pose: pose,
     key: function (part, text, under) { return part + ":" + find(part, text) + (under ? ":" + under : ""); },
     glass: function (key) { return LOOK.helmet[+key.split(":")[1]][1].type === "dome" ? "clear" : "dark"; },
     whole: function (text) { return /_suit|exploration suit|hazard suit/i.test(text || "") && !/undersuit|flightsuit/i.test(text || ""); }, // one piece for the whole body
-    make: function (key) { var a = key.split(":"), b = BOX[a[0]], p = LOOK[a[0] === "visor" ? "helmet" : a[0]][+a[1]][1], lo = b[1]; if (a[0] === "torso" && !p.cape) lo = [lo[0], p.skirt ? .68 : .88, lo[2]]; return net(b[0](p, a[2] || ""), lo, b[2], b[3]); }
+    make: function (key) { var a = key.split(":"), b = BOX[a[0]], p = LOOK[a[0] === "visor" ? "helmet" : a[0]][+a[1]][1], lo = b[1]; if (a[0] === "torso" && !p.cape) lo = [lo[0], p.skirt ? .68 : .88, lo[2]]; var m = net(b[0](p, a[2] || ""), lo, b[2], b[3]); return /body|torso|arms|legs/.test(a[0]) ? posed(m, a[0]) : m; }
   };
 };
