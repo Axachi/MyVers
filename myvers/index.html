@@ -448,6 +448,11 @@ html.dashmode .wrap { max-width: none; margin: 0; padding: 0; }
 .hud button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hud button.chip { cursor: pointer; } .hk .modeb { font: inherit; letter-spacing: inherit; color: var(--accent); background: transparent; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); padding: 3px 12px; }
 .hud .pend { animation: pend .7s ease-in-out infinite alternate; } @keyframes pend { to { opacity: .4; } } .hud .miss { outline: 2px solid var(--bad); outline-offset: -2px; }
+.pwr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; margin-top: 8px; align-items: end; }
+.pwr span { display: block; margin-bottom: 4px; font: 600 .82rem var(--font-mono); text-transform: uppercase; color: var(--muted); } .pwr div div { display: flex; gap: 4px; }
+.pwr button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 4px 6px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0; background: transparent; color: var(--fg); font: 600 .9rem var(--font-mono); cursor: pointer; touch-action: manipulation; }
+.pwr > button { padding: 4px 12px; } .pwr button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); } .pwr button:active, .pwr .done { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+@media (max-width: 700px) { .pwr { grid-template-columns: 1fr; } }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .acts button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0; background: transparent; color: var(--fg); font: 600 .88rem var(--font-mono); letter-spacing: .03em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
 .acts .ic { color: var(--accent); } .acts button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); } .acts button:active, .acts .done { background: color-mix(in srgb, var(--accent) 34%, transparent); }
@@ -544,6 +549,7 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
 .ovlive .it.end { margin-left: auto; }
 .telgrid { display: grid; gap: 8px; max-width: 640px; }
 .telgrid .rowf { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.telgrid select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--fg); min-width: 280px; max-width: 100%; }
 .telgrid code.big { font-size: 1.2rem; letter-spacing: .12em; }
 .ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); }
 .ovpanel input { font-size: 1.4rem; width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); }
@@ -1025,6 +1031,8 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC in the overlay, and follows where you are. It never does anything in the game by itself: only when you tap a button on the second screen.</p>
     <div id="tl-tel" aria-live="polite"></div>
 
+    <div data-htcard hidden></div>
+
     <h3 class="sub-h">Other community sites</h3>
     <ul class="extlinks">
       <li><a href="https://www.erkul.games/" target="_blank" rel="noopener noreferrer"><strong>Erkul</strong><span>erkul.games</span></a><p>Ship loadout and DPS calculator. Try weapons, shields and components and see the numbers before you buy.</p></li>
@@ -1199,7 +1207,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
         <option value="24">24-hour</option>
         <option value="12">12-hour</option>
       </select></div></div>
-  <div id="ov-set"></div>
+  <div id="ov-set"></div><div data-htcard hidden></div>
     <details class="safetips"><summary>Keep this on top of the game</summary><ol>
       <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
       <li>Open this page in its own small browser window and drag it to a corner.</li>
@@ -4477,7 +4485,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
 
   // small line icons (24x24, drawn with the text colour), one per item in the live strip
-  var ICO = { eye: "<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z'/><circle cx='12' cy='12' r='3'/>",
+  var ICO = { head: "<circle cx='12' cy='9' r='4'/><path d='M5 21c1-4 4-6 7-6s6 2 7 6M5 6 2 9l3 3M19 6l3 3-3 3'/>", eye: "<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z'/><circle cx='12' cy='12' r='3'/>",
     here: "<path d='M12 21s-6.5-6.1-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.9-6.5 11-6.5 11z'/><circle cx='12' cy='10' r='2.4'/>",
     law: "<path d='M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z'/><path d='M9 12l2 2 4-4'/>",
     crime: "<path d='M12 3l9.5 16.5h-19z'/><path d='M12 10v4'/><circle cx='12' cy='17' r='.6'/>",
@@ -4761,7 +4769,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   // snap.acts lists what the game offers. PEND holds what waits for the game to answer, MISS what did not change, SURE what
   // was tapped once and needs a second tap.
   var PEND = {}, MISS = {}, SURE = {};
-  function canTap(d) { return !!(d && get("vmb-tap", "1") === "1" && snap && snap.status === "live" && snap.acts && snap.acts.indexOf(d) > -1); }
+  function canTap(d) { if (d === "recenter" && get("vmb-tap", "1") === "1" && window.MVHead && window.MVHead.center()) return true; return !!(d && get("vmb-tap", "1") === "1" && snap && snap.status === "live" && snap.acts && snap.acts.indexOf(d) > -1); }
   // a tile: a button when the game offers it, otherwise plain. now = what the game says at the moment, want = what a tap asks for
   function tile(d, cls, now, want, html) {
     if (PEND[d] && PEND[d].was !== String(now)) delete PEND[d];
@@ -4770,13 +4778,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   // plain presses without a state of their own
   var ACTS = { ready: ["Flight ready", "power"], landing: ["Request landing", "land"], cargo: ["Cargo loading", "hull"], doors: ["Open or close doors", "here"], dock: ["Docking", "land"], night: ["Night vision", "eye"],
-    helmet: ["Helmet", "helmet"], torch: ["Flashlight", "perf"], visor: ["Wipe visor", "water"], mobi: ["mobiGlas", "mission"], map: ["Star map", "qt"] };
+    helmet: ["Helmet", "helmet"], torch: ["Flashlight", "perf"], visor: ["Wipe visor", "water"], mobi: ["mobiGlas", "mission"], map: ["Star map", "qt"], track: ["Head tracking on/off", "head"], recenter: ["Recenter view", "head"] };
   function actRow(l) { l = l.filter(canTap); return l.length ? "<div class='acts'>" + l.map(function (d) { return "<button type='button' data-press='" + d + "' class='" + (MISS[d] ? "miss" : PEND[d] ? "done" : "") + "'>" + ic(ACTS[d][1]) + ACTS[d][0] + "</button>"; }).join("") + "</div>" : ""; }
   var WHY = { off: "Turn on Game Telemetry Actions in the game's options", nogame: "The game is not running", map_inactive: "That does not work right now", filtered: "The game blocks that right now", rate_limited: "Too fast, try again", unknown_action: "This game version does not have that", refused: "MyVers refused that tap", pair: "Check the pairing code on Tools" };
   function press(b) {
     var d = b.dataset.press, plain = !!ACTS[d], want = b.dataset.want === "1"; if (!canTap(d) || PEND[d]) return; delete MISS[d];
     // switching the whole ship or its engines off can drop you out of the sky: ask for a second tap
     if ((d === "power" || d === "engines") && !want && !SURE[d]) { SURE[d] = 1; drawDash(); setTimeout(function () { if (SURE[d]) { delete SURE[d]; drawDash(); } }, 4000); return; }
+    if (d === "recenter" && window.MVHead && window.MVHead.center()) { PEND[d] = { was: "" }; drawDash(); window.MVHead.send("center").then(function (e) { delete PEND[d]; if (e) { MISS[d] = 1; note(e, "bad"); setTimeout(function () { delete MISS[d]; drawDash(); }, 2500); } drawDash(); }); return; }
     delete SURE[d]; var m = PEND[d] = { was: plain ? "" : b.dataset.now }; drawDash();
     function clear() { if (PEND[d] === m) delete PEND[d]; }
     function fail(t) { clear(); MISS[d] = 1; note(t, "bad"); drawDash(); setTimeout(function () { delete MISS[d]; drawDash(); }, 2500); }
@@ -4792,12 +4801,33 @@ document.getElementById("systems").addEventListener("click", function (e) {
     return head("power", "Ship systems", modeTxt(sh.mode) && (canTap("nav") ? tile("nav", "modeb", sh.mode, sh.mode !== "navigation", modeTxt(sh.mode)) : modeTxt(sh.mode))) + "<div class='sys'>" + SYS8.map(function (x) {
       var on = sh.systems && sh.systems[x[0]], l = sh.lights && x[3] && sh.lights[x[3]], rest = x[0] === "shield_generators" && shRest(sh);
       var st = rest ? ["", "Down in NAV"] : on === "off" ? ["bad", "Off"] : on !== "on" ? ["none", "Not seen"] : l === "major" ? ["bad", "Warning"] : l === "minor" ? ["warn", "Caution"] : ["good", "Online"];
-      return tile(rest ? "" : x[4], st[0], on, on !== "on", ic(x[2]) + "<span>" + x[1] + "</span><b>" + st[1] + "</b>"); }).join("") + "</div>";
+      return tile(rest ? "" : x[4], st[0], on, on !== "on", ic(x[2]) + "<span>" + x[1] + "</span><b>" + st[1] + "</b>"); }).join("") + "</div>" + powerHtml(sh);
   }
+  // ---- power levels. The game does not tell how much power a system has and its Telemetry has no action for it, so there is no
+  // slider that could show the truth: a tap makes the helper (tools/ship-power.ps1) press the game's own key once. PC only
+  var PW = null, PWQ = [], PWON = "", PWBAD = "";
+  var PWHY = { nokey: "That power control has no keyboard key in the game", nogame: "The game is not running", focus: "Could not bring the game to the front, so nothing was pressed", blocked: "Windows did not let MyVers press the key" };
+  function powerAsk(q) { return fetch("/power" + (q ? "?do=" + q : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  if (location.hostname === "localhost") powerAsk("").then(function (o) { PW = o.can || []; drawDash(); }, function () {});
+  function powerHtml(sh) {
+    if (!PW || !PW.length || get("vmb-tap", "1") !== "1" || !snap || snap.status !== "live" || sh.ground) return "";
+    function b(d, t, l) { return PW.indexOf(d) < 0 ? "" : "<button type='button' data-power='" + d + "' aria-label='" + l + "' class='" + (PWBAD === d ? "miss" : PWON === d ? "done" : "") + "'>" + t + "</button>"; }
+    return "<div class='pwr'>" + [["weapons", "Weapons"], ["engine", "Engines"], ["shields", "Shields"]].map(function (x) {
+      return "<div role='group' aria-label='" + x[1] + " power'><span>" + x[1] + " power</span><div>" + b(x[0] + "-min", "Min", x[1] + " power to minimum") + b(x[0] + "-down", "\u2212", "Less " + x[1].toLowerCase() + " power") + b(x[0] + "-up", "+", "More " + x[1].toLowerCase() + " power") + b(x[0] + "-max", "Max", x[1] + " power to maximum") + "</div></div>"; }).join("") +
+      b("reset", "Reset", "Reset power levels") + "</div>";
+  }
+  // one press at a time, in the order you tapped; a few taps may wait, never a long row of them
+  function powerNext() {
+    if (PWON || !PWQ.length) return; var d = PWON = PWQ.shift(); drawDash();
+    powerAsk(d).then(function (o) { return o.error ? PWHY[o.error] || "That did not work" : ""; }, function () { return "No answer from MyVers"; }).then(function (e) {
+      if (e) { PWQ = []; PWBAD = d; note(e, "bad"); setTimeout(function () { PWBAD = ""; drawDash(); }, 2500); }
+      setTimeout(function () { PWON = ""; drawDash(); powerNext(); }, 60); });
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-power]"); if (b && PWQ.length < 6) { PWQ.push(b.dataset.power); powerNext(); } });
   var AST = [["coupled", "Coupled"], ["gsafe", "G-safe"], ["gravcomp", "Gravity comp."], ["esp", "Aim assist"], ["cruise", "Cruise"], ["proximity", "Proximity"]];
   function assistHtml(sh) {
     var a = sh.assists || {}, l = [["Lights", sh.lamp, "lights"], ["Doors locked", sh.locked, "locks"]].concat(sh.vtol ? [["VTOL", sh.vtol === "deployed", "vtol"]] : []).concat(AST.filter(function (x) { return a[x[0]] != null; }).map(function (x) { return [x[1], a[x[0]], x[0]]; }));
-    return head("gear", "Flight controls") + "<div class='tog'>" + l.map(function (x) { return tile(x[2], x[1] ? "on" : "", x[1], !x[1], "<span>" + x[0] + "</span><b>" + (x[1] ? "On" : "Off") + "</b>"); }).join("") + "</div>" + actRow(["ready", "landing", "cargo", "doors", "night"]);
+    return head("gear", "Flight controls") + "<div class='tog'>" + l.map(function (x) { return tile(x[2], x[1] ? "on" : "", x[1], !x[1], "<span>" + x[0] + "</span><b>" + (x[1] ? "On" : "Off") + "</b>"); }).join("") + "</div>" + actRow(["ready", "landing", "cargo", "doors", "night", "track", "recenter"]);
   }
   function gunsHtml(sh) {
     return head("mission", "Weapons") + "<div class='trio'><div><b" + (sh.guns && sh.guns[0] < sh.guns[1] ? " class='mid'" : "") + ">" + (sh.guns ? sh.guns[0] + "/" + sh.guns[1] : "-") + "</b><span>Guns ready</span></div><div><b" + (sh.decoy != null && sh.decoy < 5 ? " class='bad'" : "") + ">" + (sh.decoy == null ? "-" : sh.decoy) + "</b><span>Decoys</span></div><div><b" + (sh.noise === 0 ? " class='bad'" : "") + ">" + (sh.noise == null ? "-" : sh.noise) + "</b><span>Noise</span></div></div>";
@@ -4833,7 +4863,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       if (three) h3 = h3cols({ kind: "suit", tint: tint, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {} });
       else f.body = holo("suit", tint, true);
       if (g) { f.gearl = gearLeft(g); f.gearr = gearRight(g, me); }
-      f.air = airHtml(me); f.acts = actRow(["helmet", "torch", "visor", "mobi", "map"]);
+      f.air = airHtml(me); f.acts = actRow(["helmet", "torch", "visor", "mobi", "map", "track", "recenter"]);
       f.mood = me.drunk ? chip(["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)], me.drunk > 1 ? "bad" : "warn") : "";
       [["health", "heart", "Health"], ["o2", "o2", "Oxygen", 60], ["food", "food", "Food"], ["water", "water", "Water"]].forEach(function (x) { f[x[0]] = blocks(x[1], x[2], me[x[0]], x[3]); mid += slot(x[0], "panel vit"); });
       f.g = head("grav", "Gravity") + big(me.g == null ? "-" : me.g < 0.05 ? "0" : me.g.toFixed(2), "G", me.g < 0.05 ? "Weightless" : "");
@@ -5760,6 +5790,45 @@ function safely(f) { try { f(); } catch (err) { if (window.console) console.erro
 safely(fromStore);
 safely(render);
 safely(function () { if (window.refreshPlan) window.refreshPlan(); });
+// ---- head tracking with OpenTrack: start, stop, recenter and pick the tracker. The helper (tools/head-tracking.ps1) does the work,
+// so this only shows on the PC, in MyVers opened with start-myvers.cmd
+safely(function () {
+  if (location.hostname !== "localhost") return;
+  var S = null, busy = "", msg = "", timer = 0;
+  var WHY = { noapp: "OpenTrack is not installed.", notrunning: "OpenTrack is not open.", busy: "OpenTrack did not close. Close it yourself and try again.", stopfirst: "OpenTrack is tracking and your own profile has no stop key. Press Stop in OpenTrack, then try again. This is only needed once.",
+    nostart: "OpenTrack is open, but tracking did not start. Is the tracker or camera connected, and not used by another program?", nokey: "Your OpenTrack profile has no key for that.", failed: "That did not work. Look at OpenTrack's window.", refused: "MyVers refused that." };
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function ask(q) { return fetch("/headtrack" + (q ? "?" + q : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  function boxes() { return document.querySelectorAll("[data-htcard]"); }
+  function draw() {
+    var h = ""; if (S) {
+      h = "<h3 class='sub-h'>Head tracking</h3><div class='telgrid'>";
+      if (!S.installed) h += "<p class='note' style='margin:0'>With <a href='https://github.com/opentrack/opentrack/releases' target='_blank' rel='noopener noreferrer'>OpenTrack</a> (free) you can look around with a webcam, a Tobii, a phone and more. Install it, start MyVers again, and you can control it from here.</p>";
+      else {
+        function opt(o, t) { return "<option value='" + esc(o.id) + "'" + (S.mode === o.id ? " selected" : "") + ">" + esc(t || o.name) + "</option>"; }
+        h += "<p class='res-note' style='margin:0'><strong>" + (busy ? esc(busy) : S.tracking ? "Tracking" : S.running ? "OpenTrack is open, not tracking" : "OpenTrack is closed") + "</strong></p>" +
+          "<div class='rowf'><div><label class='label'>Tracker</label><select data-htmode aria-label='Tracker'" + (busy ? " disabled" : "") + "><optgroup label='Tracker'>" + S.modes.map(function (o) { return opt(o); }).join("") + "</optgroup><optgroup label='Your own OpenTrack profiles'>" + S.own.map(function (o) { return opt(o); }).join("") + "</optgroup></select></div>" +
+          (S.ours || !S.running ? "<button type='button' class='btn primary' data-htdo='" + (S.tracking ? "stop" : "start") + "'" + (busy ? " disabled" : "") + ">" + (S.tracking ? "Stop" : S.ours ? "Start" : "Open OpenTrack") + "</button>" : "") +
+          (S.running && S.center ? "<button type='button' class='btn' data-htdo='center'" + (busy ? " disabled" : "") + ">Recenter</button>" : "") +
+          (S.running ? "<button type='button' class='btn' data-htdo='close'" + (busy ? " disabled" : "") + ">Close OpenTrack</button>" : "") + "</div>" +
+          (msg ? "<p class='note' style='margin:0' role='status'>" + esc(msg) + "</p>" : "") +
+          "<p class='note' style='margin:0'>" + (S.ours ? "Scroll Lock recenters too." : "With your own profile you press Start in OpenTrack yourself. Pick a tracker above to let MyVers do it.") + " Changing tracker restarts OpenTrack, so your view stops moving for a few seconds. Your own profiles are not changed. In the game, set the head tracking source to <strong>TrackIR</strong>.</p>";
+      }
+      h += "</div>";
+    }
+    boxes().forEach(function (b) { b.hidden = !h; if (b._h === h || (document.activeElement && document.activeElement.tagName === "SELECT" && b.contains(document.activeElement) && !busy)) return; b._h = h; b.innerHTML = h; });
+  }
+  function seen() { return !document.hidden && (/dash/.test(location.hash) || Array.prototype.some.call(boxes(), function (b) { return b.parentElement && b.parentElement.offsetParent !== null; })); }
+  function poll() { clearTimeout(timer); timer = setTimeout(poll, 4000); if (busy || (S && !seen())) return; ask("").then(function (s) { if (!busy) { S = s; draw(); } }, function () { if (S) { S = null; draw(); } }); }
+  function send(what, mode) {
+    busy = what === "mode" ? "Changing tracker\u2026" : what === "start" ? "Starting\u2026" : what === "center" ? "" : "Stopping\u2026"; msg = ""; draw();
+    return ask("do=" + what + (mode ? "&mode=" + encodeURIComponent(mode) : "")).then(function (s) { busy = ""; S = s; msg = s.error ? WHY[s.error] || WHY.failed : ""; draw(); return msg; }, function () { busy = ""; msg = "No answer from MyVers. Is it still running?"; draw(); return msg; });
+  }
+  window.MVHead = { center: function () { return !!(S && S.running && S.center); }, send: send };
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-htdo]"); if (b) send(b.dataset.htdo); });
+  document.addEventListener("change", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-htmode")) { var v = e.target.value; e.target.blur(); send("mode", v); } });
+  poll();
+});
 safely(function () { showTab((location.hash || "").replace("#", "")); });
 </script>
 

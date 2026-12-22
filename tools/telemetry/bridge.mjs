@@ -106,7 +106,7 @@ const PRESS = {
   gravcomp: ["v_ifcs_gravity_compensation_on", "v_ifcs_gravity_compensation_off"], proximity: ["v_ifcs_proximity_assist_on", "v_ifcs_proximity_assist_off"],
   nav: ["v_master_mode_set_nav", "v_master_mode_set_scm"], esp: "v_ifcs_toggle_esp",
   ready: "v_flightready", doors: "v_toggle_all_doors", landing: "v_atc_request", cargo: "v_atc_loading_area_request", night: "v_light_amplification_toggle", dock: "v_toggle_docking_request",
-  helmet: "toggleEquipHelmet", torch: "toggle_flashlight", visor: "visor_wipe", mobi: "mobiglas", map: "v_starmap",
+  helmet: "toggleEquipHelmet", torch: "toggle_flashlight", visor: "visor_wipe", mobi: "mobiglas", map: "v_starmap", track: "headtrack_enabled", recenter: "headtrack_recenter_device",
 };
 let buttons = null; // the ones this game offers, or null while Game Telemetry Actions is off
 function meta() { const m = new grpc.Metadata(); m.set("authorization", "Bearer " + settings.passphrase); return m; }

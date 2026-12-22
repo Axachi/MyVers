@@ -7,6 +7,8 @@
 #   -NoWatch         only list today's shards
 #   -Days <n>        how many days of shard history to read from the game's log backups (default 14)
 #   -Tray            run without a window: an icon by the clock with Open, Overlay and Quit
+#   -OpenTrack <dir> folder of opentrack.exe, if it is not found by itself
+#   -GameProcess <n> the game's process name, only changed for testing
 #   -NoTelemetry     do not start the live game data helper (tools\telemetry\bridge.mjs, needs Node.js)
 param(
   [string]$Live = "",
@@ -14,6 +16,8 @@ param(
   [string]$Open = "",
   [int]$Every = 3,
   [int]$Port = 47800,
+  [string]$OpenTrack = "",
+  [string]$GameProcess = "StarCitizen",
   [int]$Days = 14,
   [switch]$NoWatch,
   [switch]$Tray,
@@ -135,6 +139,24 @@ function Set-Pin([string]$on, [string]$show = "") {
   @{ ok = $true; found = $wins.Count; pinned = $top; shown = $shown; hotkey = $script:hotkeyText; hidekey = $script:hidekeyText } | ConvertTo-Json -Compress
 }
 $hotkeyText = $null; $hidekeyText = $null
+# ---- head tracking: /headtrack gives the state, POST /headtrack?do=...&mode=... does something. Only for the MyVers page itself:
+# another site cannot send the X-MyVers header without asking first, and that is refused
+. (Join-Path $PSScriptRoot "head-tracking.ps1")
+Find-OpenTrack $OpenTrack
+function Test-FromPage($q) { $from = $q.Headers["Origin"]; $q.Headers["X-MyVers"] -eq "1" -and $q.UserHostName -eq "localhost:$Port" -and (-not $from -or $from -eq $base) -and ($q.HttpMethod -ne "POST" -or $from) }
+function Get-HeadReply($q, $r) {
+  if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }
+  $err = ""; if ($q.HttpMethod -eq "POST") { try { $err = [string](Invoke-HeadTracking $q.QueryString["do"] $q.QueryString["mode"]) } catch { $err = "failed" } }
+  $s = Get-HeadTracking; if ($err) { $s.ok = $false; $s.error = $err }
+  $s | ConvertTo-Json -Compress -Depth 4
+}
+# ---- ship power levels, the same way: /power lists what has a key, POST /power?do=shields-up presses it once
+. (Join-Path $PSScriptRoot "ship-power.ps1")
+function Get-PowerReply($q, $r) {
+  if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }
+  $err = ""; if ($q.HttpMethod -eq "POST") { try { $err = [string](Send-Power $q.QueryString["do"] $Live $GameProcess) } catch { $err = "failed" } }
+  @{ ok = -not $err; error = $err; can = @((Get-PowerKeys $Live).Keys) } | ConvertTo-Json -Compress
+}
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
 function Send-Reply($ctx) {
@@ -143,6 +165,8 @@ function Send-Reply($ctx) {
   if ($ctx.Request.HttpMethod -eq "OPTIONS") { $r.Headers.Add("Access-Control-Allow-Methods", "GET"); $r.StatusCode = 204; $r.Close(); return }
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
   if ($path -eq "/pin") { $on = $ctx.Request.QueryString["on"]; if ($on -notin @("1", "0", "t")) { $on = "" }; $sh = $ctx.Request.QueryString["show"]; if ($sh -notin @("1", "0", "t")) { $sh = "" }; $b = [Text.Encoding]::UTF8.GetBytes((Set-Pin $on $sh)); $r.ContentType = "application/json" }
+  elseif ($path -eq "/headtrack") { $b = [Text.Encoding]::UTF8.GetBytes((Get-HeadReply $ctx.Request $r)); $r.ContentType = "application/json" }
+  elseif ($path -eq "/power") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PowerReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/shards.json" -or (-not $Site -and $path -eq "/")) { $b = [Text.Encoding]::UTF8.GetBytes((Get-Json)); $r.ContentType = "application/json" }
   elseif ($Site) {
     $rel = if ($path -eq "/") { "index.html" } else { $path.TrimStart('/') -replace '/', '\' }
