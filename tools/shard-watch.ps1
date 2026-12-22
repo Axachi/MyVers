@@ -150,7 +150,7 @@ function Get-HeadReply($q, $r) {
   $s = Get-HeadTracking; if ($err) { $s.ok = $false; $s.error = $err }
   $s | ConvertTo-Json -Compress -Depth 4
 }
-# ---- ship power levels, the same way: /power lists what has a key, POST /power?do=shields-up presses it once
+# ---- ship power levels, chat and invites, the same way: /power lists what has a key, POST /power?do=shields-up presses it once
 . (Join-Path $PSScriptRoot "ship-power.ps1")
 function Get-PowerReply($q, $r) {
   if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }

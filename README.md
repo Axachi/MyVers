@@ -63,6 +63,7 @@ Also in the folder:
 - **`start-second-screen.cmd`** opens the second screen full size on your other monitor: a 3D hologram of your ship with its shields, or of your character with the armor, helmet and weapons you wear (read from Game.log), your ship's systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
   - **Buttons:** set *Game Telemetry Actions* to **Yes** in the game (right below *Game Telemetry*) and the tiles become buttons: power, engines, shields, weapons, landing gear, lights, door locks, VTOL, SCM/NAV and the flight assists, plus Flight ready, Request landing, Cargo loading, doors, night vision and head tracking on/off. On foot: helmet, flashlight, visor, mobiGlas, star map and head tracking on/off. MyVers uses CIG's official Telemetry for this, so it needs no keybinds, and it only acts when you tap. Switching off the power or the engines takes two taps. The game offers no action for coolers, life support, gravity or radar. Turn the buttons off in Settings.
   - **Power levels:** Min, -, + and Max for weapons, engines and shields, and Reset, in the Ship systems card. The game's Telemetry has no action for power levels and does not tell the current level, so here MyVers brings the game to the front and presses its key once for each tap (F5 to F8 with Alt, or the keyboard keys you chose in the game). PC only.
+  - **Social:** a page with all 33 emotes, selfie cam and voice channel through the official Telemetry, so they need no keybinds. On the PC it also has Accept invite, Reject invite, Chat window and CommLink; those press the game's key ([, ], F12 and F11, or the keyboard keys you chose).
   - **Head tracking:** with [OpenTrack](https://github.com/opentrack/opentrack/releases) installed, *Tools* and *Settings* get a Head tracking card: pick the tracker (webcam, Tobii, Eyeware Beam, phone, infrared clip or one of your own profiles), start, stop and recenter. The second screen gets a *Recenter view* button. MyVers makes its own OpenTrack profiles from yours and leaves yours alone. It uses Scroll Lock (recenter), right Ctrl+Insert (start) and right Ctrl+Delete (stop). In the game, set the head tracking source to TrackIR. PC only.
 
 ## How it works
@@ -89,7 +90,7 @@ myvers/index.html      the app: HTML, CSS and JavaScript in one file
 myvers/crafting.json   blueprints, materials and missions
 myvers/ships.json      ships, their components, and buy/rent prices
 tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
-tools/ship-power.ps1  presses the game's power level keys for the second screen buttons
+tools/ship-power.ps1  presses the game's keys for the power level, chat and invite buttons
 tools/head-tracking.ps1  starts, stops and recenters OpenTrack and switches its tracker
 tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)

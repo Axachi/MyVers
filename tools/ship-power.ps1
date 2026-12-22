@@ -1,6 +1,6 @@
-# Ship power levels for the second screen: Min, -, +, Max for weapons, engines and shields, and Reset. Loaded by shard-watch.ps1.
-# The game's Telemetry can only switch power on and off, so a level is set the way you do it yourself: MyVers brings the game to
-# the front and presses its key once for each tap (F5 to F8, or the keyboard keys you chose in the game). Nothing is pressed
+# Ship power levels for the second screen: Min, -, +, Max for weapons, engines and shields, and Reset, plus chat, CommLink and invites on the Social page. Loaded by shard-watch.ps1.
+# The game's Telemetry has no action for these, so it is done the way you do it yourself: MyVers brings the game to
+# the front and presses its key once for each tap (F5 to F8, F11, F12, [ and ], or the keyboard keys you chose in the game). Nothing is pressed
 # unless the game is in front, and only the actions below can be pressed.
 $POWER = @{}
 foreach ($x in @(@("weapons", "f5"), @("engine", "f6"), @("shields", "f7"))) {
@@ -10,6 +10,11 @@ foreach ($x in @(@("weapons", "f5"), @("engine", "f6"), @("shields", "f7"))) {
   $POWER["$($x[0])-min"] = @{ Act = "v_engineering_assignment_$($x[0])_min"; Key = "lalt+$($x[1])"; Ms = 700 }
 }
 $POWER["reset"] = @{ Act = "v_engineering_assignment_reset"; Key = "f8"; Ms = 70 }
+# the Social page: Telemetry has no action for these either
+$POWER["chat"] = @{ Act = "toggle_chat"; Key = "f12"; Ms = 70 }
+$POWER["commlink"] = @{ Act = "toggle_contact"; Key = "f11"; Ms = 70 }
+$POWER["accept"] = @{ Act = "ui_notification_accept"; Key = "lbracket"; Ms = 70 }
+$POWER["reject"] = @{ Act = "ui_notification_decline"; Key = "rbracket"; Ms = 70 }
 Add-Type -TypeDefinition @"
 using System; using System.Runtime.InteropServices; using System.Threading;
 public static class MvKeys {

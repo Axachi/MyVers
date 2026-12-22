@@ -404,6 +404,9 @@ html.dashmode .wrap { max-width: none; margin: 0; padding: 0; }
 #dash-live.tall { overflow: visible; }
 .hud { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 13fr) minmax(0, 8fr); gap: 10px; height: 100%; }
 .hud.wait { grid-template-columns: minmax(0, 620px); place-content: center; }
+.hud.social { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; } .hud.social .wide { grid-column: 1 / -1; }
+.emo .acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .social .acts button { min-height: 58px; justify-content: flex-start; font-size: 1rem; } .social .acts .ic { width: 30px; height: 30px; flex: none; }
+@media (max-width: 700px) { .hud.social { grid-template-columns: 1fr; } }
 .hud.one { grid-template-columns: minmax(0, 1fr); }
 .hud .left { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .midcol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 0; }
@@ -1005,7 +1008,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
   <section data-tab="dash" class="screen2" aria-labelledby="dash-h" hidden>
     <div class="dashmain">
       <div class="dashtop"><h2 id="dash-h">MyVers</h2>
-        <div class="tabs" role="group" aria-label="Layout"><button type="button" class="tab" data-dashview="auto">Auto</button><button type="button" class="tab" data-dashview="flight">Flight</button><button type="button" class="tab" data-dashview="foot">On foot</button></div>
+        <div class="tabs" role="group" aria-label="Layout"><button type="button" class="tab" data-dashview="auto">Auto</button><button type="button" class="tab" data-dashview="flight">Flight</button><button type="button" class="tab" data-dashview="foot">On foot</button><button type="button" class="tab" data-dashview="social">Social</button></div>
         <div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span>
         <button type="button" class="btn" data-dashside aria-pressed="false">Search panel</button><button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-go="tools">Exit</button></div>
       <div class="dashfit"><div id="dash-live" aria-live="off"></div></div>
@@ -4624,7 +4627,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   // ---- the second screen (#dash): a Flight and an On foot layout that switch by themselves, a red alert, and one
   // status line. Every panel is its own slot and is only redrawn when its own content changes, so the speed can
   // tick without restarting the animations next to it.
-  var VIEWS = { auto: "Auto", flight: "Flight", foot: "On foot" };
+  var VIEWS = { auto: "Auto", flight: "Flight", foot: "On foot", social: "Social" };
   function viewPref() { var v = get("vmb-dashview", "auto"); return VIEWS[v] ? v : "auto"; }
   function viewNow(s) { var p = viewPref(); return p !== "auto" ? p : s.ship ? "flight" : "foot"; }
   function slot(k, cls, tag) { return "<" + (tag || "section") + " class='" + (cls == null ? "panel" : cls) + "' data-s='" + k + "'></" + (tag || "section") + ">"; }
@@ -4795,6 +4798,39 @@ document.getElementById("systems").addEventListener("click", function (e) {
     }).catch(function () { fail("No answer from MyVers"); });
   }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-press]"); if (b) press(b); });
+  // ---- the Social page: every emote through the game's own Telemetry actions; chat, CommLink and invites have none, so those
+  // are key presses like the power levels (PC only). Icons: F = a face, P = a person
+  function F(x) { return "<circle cx='12' cy='12' r='9'/>" + x; }
+  function P(x, hx, hy) { return "<circle cx='" + (hx || 12) + "' cy='" + (hy || 5) + "' r='2.3'/><path d='" + x + "'/>"; }
+  var EY = "<path d='M9 9.500v.500M15 9.500v.5'/>", LEG = "M12 9v6M12 15l-3 6M12 15l3 6";
+  var EMOTES = [["Greetings", "helmet", [
+    ["wave", "Wave", P(LEG + "M12 10l-4 4M12 10l5-3 1-4M20 2l1 2")], ["greet", "Greet", P(LEG + "M12 10l-4 4M12 10h7")], ["bow", "Bow", P("M9 21v-8l6-3M9 13l3 4", 18, 8)],
+    ["salute", "Salute", P(LEG + "M12 10l-4 4M12 10l6-1-3-4")], ["attention", "Attention", P("M12 9v6M11 21v-6h2v6M12 9.5 9 11v4M12 9.500l3 1.500v4")], ["atease", "At ease", P(LEG + "M12 10l-4 2 4 2 4-2z")]]],
+  ["Signals", "here", [
+    ["come", "Come here", P(LEG + "M12 10l-4 4M12 10h6V6M16 8l2-2 2 2")], ["point", "Point", P("M8 9v6M8 15l-3 6M8 15l3 6M8 11h12M17 8l3 3-3 3", 8)], ["wait", "Wait", "<path d='M8 13V6M11 12V4M14 12V5M17 13V7M17 13c0 5-2 8-5 8-4 0-5-3-8-8l2-1 2 3'/>"],
+    ["agree", "Agree", "<path d='M7 11v9H4v-9zM7 11l4-8c2 0 2 2 2 3l-1 4h7l-1.5 9L16 20H7'/>"], ["disagree", "Disagree", "<path d='M7 13V4H4v9zM7 13l4 8c2 0 2-2 2-3l-1-4h7l-1.5-9L16 4H7'/>"], ["threaten", "Threaten", F("<path d='M7 8l3 1.500M17 8l-3 1.500M8 15h8M10 15v2M14 15v2'/>")]]],
+  ["Good mood", "heart", [
+    ["cheer", "Cheer", P(LEG + "M12 11 7 4M12 11l5-7")], ["dance", "Dance", P("M12 9l-1 6M11 15l-5 2 1 4M11 15l5 6M12 10l5 2 2-4M12 10 7 8 5 12")], ["clap", "Clap", "<path d='M5 20l1-7 5-7 1 1-2 5M19 20l-1-7-5-7-1 1 2 5M12 2v1M8 3l.5 1M16 3l-.5 1'/>"],
+    ["laugh", "Laugh", F("<path d='M7 10l1.5-1.500L10 10M14 10l1.5-1.500L17 10M7 13h10c0 3-2 5-5 5s-5-2-5-5z'/>")], ["flex", "Flex", "<path d='M4 20c-1-6 0-11 3-16l4-1 1 3-3 2v4c4-3 10-2 11 3 0 3-3 5-7 5z'/>"], ["flirt", "Flirt", F("<path d='M9 9.500v.500M13.5 10H17M8 14c2 3 6 3 8 0'/>")],
+    ["gloat", "Gloat", F("<path d='M7 9h3M14 9h3M9 16c3 0 5-1 6-3'/>")], ["whistle", "Whistle", F(EY + "<circle cx='12' cy='15.5' r='1.5'/>")], ["chicken", "Chicken", "<path d='M6 8c0-3 5-3 5 1 0 2 2 2 4 2l5-3c0 6-3 9-7 9s-7-3-7-9zM6 8 3 9l3 1M8 4l1 1.500M11 17v4M14 17v4'/>"],
+    ["sit", "Sit", P("M9 9v7h6v5M9 11l5 2M5 9v12M5 18h4", 9)], ["sleep", "Sleep", "<path d='M4 10h7l-7 9h7M14 4h6l-6 7h6'/>"]]],
+  ["Bad mood", "crime", [
+    ["angry", "Angry", F("<path d='M7 8l3 2M17 8l-3 2M8 17c2-3 6-3 8 0'/>")], ["cry", "Cry", F(EY + "<path d='M9 17c1.5-2 4.5-2 6 0M8 12v3M16 12v3'/>")], ["bored", "Bored", F("<path d='M7 10h3M14 10h3M9 16h6'/>")], ["blah", "Blah", F(EY + "<path d='M8 14h8M12 14v3a1.5 1.5 0 0 0 3 0v-3'/>")],
+    ["gasp", "Gasp", F(EY + "<ellipse cx='12' cy='15.5' rx='2' ry='2.5'/>")], ["failure", "Facepalm", F("<path d='M7 8l2.5 2.500M9.5 8 7 10.500M14.5 8l2.5 2.500M17 8l-2.5 2.500M9 16.500c1.5-1.5 4.5-1.5 6 0'/>")], ["taunt", "Taunt", P(LEG + "M12 10 8 7 5 10M12 10l4-3 3 3")], ["rude", "Rude", "<path d='M10 12V4c0-2 3-2 3 0v8M6 13v-2c0-1 2-1 4 1M13 11c2-1 4 0 5 2 0 5-2 8-6 8s-6-3-6-8'/>"],
+    ["burp", "Burp", F(EY + "<path d='M8 14h5M16 14h1M15 17h3'/>")], ["smell", "Smell", F("<path d='M7 9h3M14 9h3M12 10l-1.5 3h3M9 17c1-1 5-1 6 0'/>")]]]];
+  EMOTES.forEach(function (g) { g[2].forEach(function (e) { ICO["em_" + e[0]] = e[2]; ACTS["emote_" + e[0]] = [e[1], "em_" + e[0]]; }); });
+  ICO.chat = "<path d='M4 5h16v11H10l-4 4v-4H4z'/><path d='M8 9h8M8 12h5'/>"; ICO.voice = "<rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11c0 9 14 9 14 0M12 18v3'/>"; ICO.yes = "<path d='M4 13l5 5L20 6'/>"; ICO.no = "<path d='M6 6l12 12M18 6 6 18'/>";
+  ACTS.selfie = ["Selfie cam", "head"]; ACTS.voice = ["Voice channel", "voice"];
+  var KEYS = [["accept", "Accept invite", "yes"], ["reject", "Reject invite", "no"], ["chat", "Chat window", "chat"], ["commlink", "CommLink", "mission"]];
+  function socialView() {
+    if (get("vmb-tap", "1") !== "1") return msgView("heart", "Social", "Second screen buttons are off", "Turn them on in Settings.");
+    var f = {}, keys = PW ? KEYS.filter(function (k) { return PW.indexOf(k[0]) > -1; }) : [], talk = ["selfie", "voice"].filter(canTap), h = "";
+    f.keys = head("chat", "Social") + "<div class='acts'>" + keys.map(function (k) { return "<button type='button' data-power='" + k[0] + "' class='" + (PWBAD === k[0] ? "miss" : PWON === k[0] ? "done" : "") + "'>" + ic(k[2]) + k[1] + "</button>"; }).join("") + "</div>" + actRow(talk);
+    if (keys.length || talk.length) h = slot("keys", "panel wide");
+    EMOTES.forEach(function (g, i) { var l = g[2].map(function (e) { return "emote_" + e[0]; }); if (!l.some(canTap)) return; f["em" + i] = head(g[1], g[0]) + actRow(l); h += slot("em" + i, "panel emo"); });
+    if (!snap.acts) return msgView("heart", "Social", "Emotes are off", "Turn on Game Telemetry Actions in the game's options, right below Game Telemetry.");
+    return { f: f, html: "<div class='hud social'>" + h + "</div>" };
+  }
   window.setTap = function (on) { put("vmb-tap", on ? "1" : "0"); drawDash(); };
 
   function systemsHtml(sh) {
@@ -4892,6 +4928,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var s = snap, live = s && s.status === "live", v, refit = false;
     if (!live) v = msgView("here", "Live data", blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status,
       reach ? "This screen fills in as soon as you are in the game with Game Telemetry on." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.", "<p><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p>");
+    else if (viewNow(s) === "social") v = socialView();
     else if (viewNow(s) === "flight") v = s.ship ? flightView(s) : msgView("ship", "Flight", "You are not in a ship", "Take a seat and this screen fills in, or pick Auto at the top.");
     else v = footView(s);
     if (setHtml(box, v.html)) refit = true;

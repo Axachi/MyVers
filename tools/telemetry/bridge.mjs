@@ -107,7 +107,9 @@ const PRESS = {
   nav: ["v_master_mode_set_nav", "v_master_mode_set_scm"], esp: "v_ifcs_toggle_esp",
   ready: "v_flightready", doors: "v_toggle_all_doors", landing: "v_atc_request", cargo: "v_atc_loading_area_request", night: "v_light_amplification_toggle", dock: "v_toggle_docking_request",
   helmet: "toggleEquipHelmet", torch: "toggle_flashlight", visor: "visor_wipe", mobi: "mobiglas", map: "v_starmap", track: "headtrack_enabled", recenter: "headtrack_recenter_device",
+  selfie: "foip_viewownplayer", voice: "foip_cyclechannel",
 };
+for (const e of "wave greet bow salute attention atease come point wait agree disagree threaten cheer dance clap laugh flex flirt gloat whistle chicken sit sleep angry cry bored blah gasp failure taunt rude burp smell".split(" ")) PRESS["emote_" + e] = "emote_" + e;
 let buttons = null; // the ones this game offers, or null while Game Telemetry Actions is off
 function meta() { const m = new grpc.Metadata(); m.set("authorization", "Bearer " + settings.passphrase); return m; }
 function readActions() {

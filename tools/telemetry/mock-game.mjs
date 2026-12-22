@@ -15,7 +15,8 @@ const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
 
 // what the buttons changed: "v_lights_off" -> SET.lights = false
 const SET = {}, NAMES = { v_power_set: "all", v_power_set_thrusters: "engines", v_power_set_shields: "shields", v_power_set_weapons: "weapons", v_lights: "lights", v_ifcs_gsafe: "gsafe", v_ifcs_gravity_compensation: "gravcomp", v_ifcs_proximity_assist: "proximity", v_ifcs_vector_decoupling: "decoupled", v_vtol: "vtol" };
-const ACTIONS = Object.keys(NAMES).flatMap((n) => [n + "_on", n + "_off"]).concat("v_deploy_landing_system", "v_retract_landing_system", "v_lock_all_doors", "v_unlock_all_doors", "v_master_mode_set_nav", "v_master_mode_set_scm", "v_ifcs_toggle_esp", "v_flightready", "v_toggle_all_doors", "v_atc_request", "v_atc_loading_area_request", "v_light_amplification_toggle", "toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap", "headtrack_enabled");
+const EMOTES = "wave greet bow salute attention atease come point wait agree disagree threaten cheer dance clap laugh flex flirt gloat whistle chicken sit sleep angry cry bored blah gasp failure taunt rude burp smell".split(" ").map((e) => "emote_" + e);
+const ACTIONS = EMOTES.concat("foip_viewownplayer", "foip_cyclechannel", Object.keys(NAMES).flatMap((n) => [n + "_on", n + "_off"])).concat("v_deploy_landing_system", "v_retract_landing_system", "v_lock_all_doors", "v_unlock_all_doors", "v_master_mode_set_nav", "v_master_mode_set_scm", "v_ifcs_toggle_esp", "v_flightready", "v_toggle_all_doors", "v_atc_request", "v_atc_loading_area_request", "v_light_amplification_toggle", "toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap", "headtrack_enabled");
 const NOACT = process.argv.includes("--no-actions");
 function apply(f) {
   const v = f.vehicle?.state; if (!v) return f; const s = v.flight.settings, is = (k, d) => (k in SET ? SET[k] : d);
