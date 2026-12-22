@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@600;700&family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
 <style>
-/* Layout: sticky tab bar; a map-led welcome hero; one section per tab. Type: Oxanium display, Barlow body, Barlow Semi Condensed labels. Detail: one hazard stripe. */
+/* One cockpit look for every page, the overlay and the second screen: square panels with corner marks, capital labels in Barlow Semi Condensed, titles in Oxanium, levels as blocks. Accent is normal, copper is caution, red is danger. */
 :root {
   --bg: #eef1f3;
   --surface: #fbfcfc;
@@ -22,20 +22,23 @@
   --mapplanet: #8fb3c4;
   --mapmoon: #6c8796;
   --maptext: #c9d8e0;
+  --field: color-mix(in srgb, var(--bg) 65%, var(--surface));
+  --mark: color-mix(in srgb, var(--accent) 75%, transparent);
+  --blocks: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%);
   --font-display: "Oxanium", "Segoe UI", system-ui, sans-serif;
   --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Barlow Semi Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e171d; --surface: #152129; --fg: #e3ebef; --muted: #93a5b1; --line: #263641;
-    --accent: #4cc3d6; --accent-fg: #07161b; --copper: #f0955a; --good: #5fd08e; --bad: #ff8a80; --bar: #4cc3d6; --bar-track: #223440;
+    --bg: #070c10; --surface: #0e171d; --fg: #e8f0f3; --muted: #93a7b3; --line: #22353f;
+    --accent: #4cc3d6; --accent-fg: #07161b; --copper: #f0955a; --good: #5fd08e; --bad: #ff8a80; --bar: #4cc3d6; --bar-track: #1b2b34;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e171d; --surface: #152129; --fg: #e3ebef; --muted: #93a5b1; --line: #263641;
-  --accent: #4cc3d6; --accent-fg: #07161b; --copper: #f0955a; --good: #5fd08e; --bad: #ff8a80; --bar: #4cc3d6; --bar-track: #223440;
+  --bg: #070c10; --surface: #0e171d; --fg: #e8f0f3; --muted: #93a7b3; --line: #22353f;
+  --accent: #4cc3d6; --accent-fg: #07161b; --copper: #f0955a; --good: #5fd08e; --bad: #ff8a80; --bar: #4cc3d6; --bar-track: #1b2b34;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -50,13 +53,13 @@ body {
 h1 { font-family: var(--font-display); font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
 h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 0 0 8px; }
 .lede { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+
 .sigrid th[scope=row] { white-space: nowrap; text-align: left; position: sticky; left: 0; background: var(--surface); }
-.sigrid { font-size: 13px; }
+.sigrid { font-size: 13px; } .sigrid th[scope=row] { text-transform: none; letter-spacing: 0; }
 .sigrid th, .sigrid td { padding: 5px 7px !important; white-space: nowrap; }
 .sigrid td.hit { background: var(--copper); color: #fff; font-weight: 700; }
 .sigrid td:hover { background: var(--accent); color: var(--accent-fg); }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg { display: inline-flex; border: 1px solid var(--line); overflow: hidden; background: var(--surface); }
 .seg button {
   font: 500 0.9rem var(--font-body); color: var(--fg); background: transparent; border: 0;
   padding: 9px 16px; cursor: pointer; border-right: 1px solid var(--line);
@@ -65,9 +68,9 @@ h2 { font-family: var(--font-display); font-size: 1.1rem; margin: 0 0 8px; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 .seg button:focus-visible { outline: 2px solid var(--copper); outline-offset: -3px; }
 .label { font: 600 0.84rem var(--font-mono); color: var(--muted); display: block; margin-bottom: 6px; }
-.pick { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--copper); border-radius: 6px; padding: 14px 16px; }
+.pick { background: var(--surface); border: 1px solid var(--line); padding: 14px 16px; }
 .pick p { margin: 0; max-width: 70ch; }
-.tablebox { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.tablebox { background: var(--surface); border: 1px solid var(--line); overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; min-width: 640px; }
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font: 600 0.84rem var(--font-mono); color: var(--muted); }
@@ -76,39 +79,39 @@ td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-
 td.ore { font-weight: 600; }
 td.note { color: var(--muted); font-size: 0.9rem; }
 .score { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-.track { width: 72px; height: 6px; background: var(--bar-track); border-radius: 3px; overflow: hidden; flex: none; }
+.track { width: 84px; height: 8px; background: var(--bar-track); flex: none; -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); }
 .fill { height: 100%; background: var(--bar); }
 .dash { color: var(--muted); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .cols > div { min-width: 0; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); padding: 16px; }
 .card p { margin: 0 0 8px; }
 .card p:last-child { margin: 0; }
 ul { margin: 0; padding-left: 1.1em; }
 li { margin: 3px 0; }
 a { color: var(--accent); }
 .mono { font-family: var(--font-mono); font-size: 0.88rem; }
-.finder { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+.finder { background: var(--surface); border: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .combo { position: relative; max-width: 440px; }
 .combo input {
   width: 100%; font: 500 1rem var(--font-body); color: var(--fg); background: var(--bg);
-  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  border: 1px solid var(--line); padding: 10px 12px;
 }
 .combo input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .combo ul {
   position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px;
-  list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  list-style: none; background: var(--surface); border: 1px solid var(--line);
   max-height: 300px; overflow-y: auto; box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
 }
-.combo li { margin: 0; padding: 8px 10px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.combo li { margin: 0; padding: 8px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
 .combo li[aria-selected="true"], .combo li:hover { background: var(--bar-track); }
 .combo li .kind { color: var(--muted); font: 0.75rem var(--font-mono); white-space: nowrap; }
 .res-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
 .res-head h3 { font-family: var(--font-display); font-size: 1.5rem; margin: 0; }
-.pill { font: 600 0.8rem var(--font-mono); padding: 3px 9px; border-radius: 999px; background: var(--bar-track); color: var(--fg); }
+.pill { font: 600 0.8rem var(--font-mono); padding: 3px 9px; background: var(--bar-track); color: var(--fg); }
 .res-note { margin: 6px 0 0; color: var(--muted); max-width: 72ch; }
 .sysgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.syscard { border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.syscard { border: 1px solid var(--line); padding: 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .syscard.top { border-color: var(--copper); }
 .syscard h4 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .syscard .best { color: var(--copper); font: 600 0.8rem var(--font-mono); }
@@ -120,12 +123,12 @@ a { color: var(--accent); }
 .sell li span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .none { color: var(--muted); font-style: italic; }
 .src { margin: 0; color: var(--muted); font-size: 0.85rem; }
-.section-h { font-size: 1.3rem; margin: 8px 0 0; }
-.ships { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+
+.ships { background: var(--surface); border: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .shipbar, .lasers, .tags, .imgbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   font: 500 0.9rem var(--font-body); color: var(--fg); background: var(--bg); text-align: left;
-  border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer;
+  border: 1px solid var(--line); padding: 8px 14px; cursor: pointer;
 }
 .chip small { display: block; font: 400 0.7rem var(--font-mono); color: inherit; opacity: .8; }
 .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -133,24 +136,24 @@ a { color: var(--accent); }
 .lasers .chip { padding: 6px 10px; font-size: 0.85rem; }
 .shipchip { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 92px; text-align: center; padding: 10px 12px; }
 .shipicon { width: 44px; height: 30px; }
-.rec { border: 1px solid var(--accent); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.rec { border: 1px solid var(--accent); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
 .rechead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .rechead .label { margin: 0; }
-.rec select { font: 500 0.95rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.rec select { font: 500 0.95rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); padding: 6px 10px; }
 .rec select:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .rec .btn { margin-left: 6px; padding: 3px 8px; }
-#mapdlg { width: min(980px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); color: var(--fg); }
+#mapdlg { width: min(980px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 1px solid var(--line); padding: 16px; background: var(--surface); color: var(--fg); }
 #mapdlg::backdrop { background: rgba(5, 10, 14, .55); }
 #mapdlg[open] { display: flex; flex-direction: column; gap: 12px; }
 .maphead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
 .maphead h2 { margin: 0; }
-.mapbox { border-radius: 10px; overflow: hidden; background: var(--mapbg); }
+.mapbox { overflow: hidden; background: var(--mapbg); }
 .mapbox svg { width: 100%; height: auto; display: block; }
 .maplegend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
 .maplegend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 .lg-spot { background: var(--copper); }
-.lg-ref { background: var(--good); border-radius: 2px !important; }
-.lg-arrow { height: 2px !important; width: 18px !important; border-radius: 0 !important; background: var(--accent); }
+.lg-ref { background: var(--good); }
+.lg-arrow { height: 2px !important; width: 18px !important; background: var(--accent); }
 .mapbtn { margin-top: 2px; align-self: flex-start; }
 .m-orbit { fill: none; stroke: var(--maporbit); stroke-width: 1; }
 .m-belt { fill: none; stroke: var(--maporbit); stroke-width: 7; stroke-dasharray: 2 5; opacity: .9; }
@@ -175,7 +178,7 @@ a { color: var(--accent); }
 .wizard { display: flex; flex-direction: column; gap: 16px; }
 .wiz { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
 .wiz li { margin: 0; }
-.wiz button { font: 500 0.85rem var(--font-body); color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 5px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.wiz button { font: 500 0.85rem var(--font-body); color: var(--muted); background: var(--bg); border: 1px solid var(--line); padding: 5px 12px 5px 5px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .wiz button span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--bar-track); color: var(--fg); font: 700 0.75rem var(--font-display); }
 .wiz button[aria-current="step"] { color: var(--fg); border-color: var(--accent); }
 .wiz button[aria-current="step"] span { background: var(--accent); color: var(--accent-fg); }
@@ -183,20 +186,20 @@ a { color: var(--accent); }
 .wizbody { display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
 .wizbody > h3 { margin: 0; font: 700 1.2rem var(--font-display); }
 .wizship { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
-.wizship img { width: 100%; border-radius: 8px; display: block; }
+.wizship img { width: 100%; display: block; }
 @media (max-width: 640px) { .wizship { grid-template-columns: minmax(0, 1fr); } }
 .wizfoot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; flex-wrap: wrap; }
 .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); padding: 8px 16px; }
 .runsum dd { font-size: 0.98rem; }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
 .step { margin: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
-.stepn { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; font: 700 0.95rem var(--font-display); }
-.stepb { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.stepb h3 { margin: 3px 0 0; font: 700 1.05rem var(--font-display); }
-.bigsel { font: 500 1rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; max-width: 320px; }
+
+
+
+.bigsel { font: 500 1rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 9px 12px; max-width: 320px; }
 .bigsel:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .specs .cheap { color: var(--good); font-weight: 600; }
-.shipthumb { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; margin-bottom: -2px; }
+.shipthumb { width: 34px; height: 34px; object-fit: cover; margin-bottom: -2px; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--surface); }
 .topbar {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line);
@@ -204,7 +207,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 .topin { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 6px 18px; flex-wrap: wrap; padding-block: 8px; }
-.backbtn { font: 600 .9rem var(--font-body, inherit); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.backbtn { font: 600 .9rem var(--font-body, inherit); color: var(--fg); background: var(--surface); border: 1px solid var(--line); padding: 6px 12px; cursor: pointer; }
 .backbtn:hover:not(:disabled) { border-color: var(--accent); }
 .backbtn:disabled { opacity: .45; cursor: default; }
 .backbtn:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
@@ -215,14 +218,14 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .tab { font: 500 0.9rem var(--font-body); color: var(--muted); background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 8px 7px; cursor: pointer; white-space: nowrap; }
 .tab:hover { color: var(--fg); }
 .tab[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); }
-.tab:focus-visible, .brand:focus-visible, .tile:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.tab:focus-visible, .brand:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .welcome { display: flex; flex-direction: column; gap: 20px; }
 .welcome h1 { margin: 6px 0 0; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.tile { text-align: left; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
-.tile:hover { border-color: var(--accent); }
-.tile strong { font: 700 1.05rem var(--font-display); }
-.tile span { color: var(--muted); font-size: 0.9rem; }
+
+
+
+
+
 .sub-h { margin: 4px 0 0; font-family: var(--font-display); font-size: 1.05rem; display: flex; align-items: baseline; gap: 6px; }
 .stock { font: 600 0.75rem var(--font-mono); color: var(--copper); margin-left: 4px; }
 .chip[aria-pressed="true"] .stock { color: inherit; }
@@ -232,32 +235,32 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .specs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .specs dt { font: 600 0.86rem var(--font-mono); color: var(--muted); padding-top: 3px; }
 .specs dd { margin: 0; }
-.lbox { border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.lbox { border: 1px solid var(--line); overflow-x: auto; }
 table.lstats { min-width: 0; }
 .lstats th, .lstats td { padding: 7px 12px; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
-.powerbar { height: 6px; background: var(--bar-track); border-radius: 3px; overflow: hidden; margin-top: 5px; min-width: 80px; }
+.powerbar { height: 9px; background: var(--bar-track); margin-top: 6px; min-width: 80px; -webkit-mask: var(--blocks); mask: var(--blocks); }
 .powerbar span { display: block; height: 100%; background: var(--bar); }
-.tag { font: 500 0.72rem var(--font-mono); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
-.shipview { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-.shipview figure { margin: 0; aspect-ratio: 4 / 3; max-width: 100%; border-radius: 8px; overflow: hidden; background: var(--surface); }
+.tag { font: 500 0.72rem var(--font-mono); padding: 3px 8px; border: 1px solid var(--line); color: var(--fg); }
+.shipview { border: 1px solid var(--line); background: var(--bg); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.shipview figure { margin: 0; aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; background: var(--surface); }
 .shipview img, .shipview svg { width: 100%; height: 100%; display: block; object-fit: cover; }
 .shipview figure.pic { aspect-ratio: auto; }
 .shipview figure.pic img { height: auto; }
 .shipview figcaption, .imgnote { font-size: 0.82rem; color: var(--muted); margin: 0; }
-.btn { font: 500 0.82rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.btn { font: 500 0.82rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
 .gear { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; }
-.gear li { margin: 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; background: var(--bg); }
+.gear li { margin: 0; border: 1px solid var(--line); padding: 10px 12px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; background: var(--bg); }
 .gear li.packed { border-color: var(--good); }
 .gear input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
 .gear .gname { font-weight: 600; }
 .gear .geff { grid-column: 2 / 4; font-size: 0.85rem; color: var(--muted); }
 .gear .gbuy { grid-column: 2 / 4; font-size: 0.8rem; color: var(--muted); font-family: var(--font-mono); }
 .gear .own { display: flex; align-items: center; gap: 4px; font: 0.75rem var(--font-mono); color: var(--muted); }
-.gear .own input { width: 3.2em; font: 500 0.85rem var(--font-mono); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; }
+.gear .own input { width: 3.2em; font: 500 0.85rem var(--font-mono); color: var(--fg); background: var(--surface); border: 1px solid var(--line); padding: 2px 4px; }
 .gtype { font: 600 0.78rem var(--font-mono); color: var(--copper); margin-left: 6px; }
-.warn { border-left: 4px solid var(--bad); padding: 8px 12px; background: var(--bg); border-radius: 6px; margin: 0; font-size: 0.9rem; }
+.warn { padding: 8px 12px; background: var(--bg); margin: 0; font-size: 0.9rem; }
 .sv-ring { fill: none; stroke: var(--line); stroke-width: 1.5; }
 .sv-rock { fill: var(--bar-track); stroke: var(--muted); stroke-width: 1.5; }
 .sv-beam { stroke: var(--copper); stroke-width: 3; stroke-linecap: round; }
@@ -286,23 +289,23 @@ table.lstats { min-width: 0; }
 :root[data-theme="dark"][data-sc="pyro"]{--bg:#1a0d0c;--surface:#251312;--fg:#f6e4e1;--muted:#bf9a94;--line:#3d211f;--accent:#ff6a4d;--accent-fg:#1a0d0c;--copper:#ffb547;--bar:#ff6a4d;--bar-track:#3d211f;--mapbg:#1a0b0a;--maporbit:#4d2420;--mapplanet:#ff9e7a;--mapmoon:#a8645a;--maptext:#f3d6cf;color-scheme:dark;}
 @media (prefers-color-scheme: dark){:root[data-sc="nyx"]:not([data-theme="light"]){--bg:#0d0c18;--surface:#161527;--fg:#e7e6f6;--muted:#9d9bbd;--line:#29273f;--accent:#8e93ff;--accent-fg:#0d0c18;--copper:#6fe0e6;--bar:#8e93ff;--bar-track:#29273f;--mapbg:#0b0a17;--maporbit:#302d55;--mapplanet:#a9adff;--mapmoon:#7472a8;--maptext:#dcdbf5;color-scheme:dark;}}
 :root[data-theme="dark"][data-sc="nyx"]{--bg:#0d0c18;--surface:#161527;--fg:#e7e6f6;--muted:#9d9bbd;--line:#29273f;--accent:#8e93ff;--accent-fg:#0d0c18;--copper:#6fe0e6;--bar:#8e93ff;--bar-track:#29273f;--mapbg:#0b0a17;--maporbit:#302d55;--mapplanet:#a9adff;--mapmoon:#7472a8;--maptext:#dcdbf5;color-scheme:dark;}
-.themepick { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-.themepick label { font: 600 0.82rem var(--font-mono); color: var(--muted); }
-.themepick select { font: 500 0.85rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
-.shday { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0 0 8px; }
+
+
+
+.shday { border: 1px solid var(--line); padding: 8px 12px; margin: 0 0 8px; }
 .shday > summary { cursor: pointer; }
 .shday[open] > summary { margin-bottom: 8px; }
-.shardpill { display: inline-flex; align-items: center; gap: 6px; font: 600 .8rem var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; margin-left: auto; }
+.shardpill { display: inline-flex; align-items: center; gap: 6px; font: 600 .8rem var(--font-mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 4px 10px; cursor: pointer; white-space: nowrap; margin-left: auto; }
 .shardpill .note { font-weight: 500; color: var(--muted); }
 .shardpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .shardpill.on { border-color: var(--good); } .shardpill.on .dot { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
 .shardpill:hover { border-color: var(--accent); }
-.shardpill[hidden] + .themepick { margin-left: auto; }
-.shardpill:not([hidden]) + .themepick { margin-left: 8px; }
+
+
 @media (max-width: 760px) { .shardpill .note { display: none; } }
 .shsteps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; } .shsteps li::marker { font-weight: 700; color: var(--accent); }
-.shcmd { white-space: pre-wrap; word-break: break-all; margin: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; font: .85rem var(--font-mono); }
-.themepick select:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+.shcmd { white-space: pre-wrap; word-break: break-all; margin: 0; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); font: .85rem var(--font-mono); }
+
 .themeline { margin: 6px 0 0; color: var(--copper); font: 600 1rem var(--font-mono); }
 
 .hero { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 28px; align-items: center; }
@@ -311,28 +314,26 @@ table.lstats { min-width: 0; }
 .herotext h1 { font-size: clamp(2.1rem, 5.2vw, 3.3rem); line-height: 1.02; letter-spacing: -0.015em; }
 .herotext .lede { margin: 0; font-size: 1.08rem; max-width: 46ch; }
 .herotext .src { margin: 0; }
-.herocta { display: flex; gap: 10px; flex-wrap: wrap; }
-.herocta .btn { font-size: 0.95rem; padding: 9px 16px; }
-.heromap { margin: 0; border-radius: 14px; overflow: hidden; background: var(--mapbg); min-width: 0; }
+
+
+.heromap { margin: 0; overflow: hidden; background: var(--mapbg); min-width: 0; }
 .heromap svg { display: block; width: 100%; height: auto; }
 .heromap figcaption { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 14px 12px; color: var(--maptext); font-size: 0.9rem; border-top: 1px solid var(--maporbit); }
 .herochips { display: flex; gap: 6px; flex-wrap: wrap; }
-.herochips button { font: 600 0.85rem var(--font-mono); color: var(--maptext); background: transparent; border: 1px solid var(--maporbit); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.herochips button { font: 600 0.85rem var(--font-mono); color: var(--maptext); background: transparent; border: 1px solid var(--maporbit); padding: 3px 11px; cursor: pointer; }
 .herochips button[aria-pressed="true"] { background: var(--copper); border-color: var(--copper); color: var(--mapbg); }
 .herochips button:focus-visible { outline: 2px solid var(--maptext); outline-offset: 2px; }
-.jump { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0 22px; }
-.jump li { margin: 0; border-top: 2px solid var(--line); }
-.jump button { width: 100%; text-align: left; background: none; border: 0; color: var(--fg); padding: 12px 0 14px; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 3px; }
-.jump strong { font: 700 1.05rem var(--font-display); }
-.jump span { color: var(--muted); font-size: 0.92rem; }
-.jump button:hover strong { color: var(--accent); }
-.jump button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.services { display: flex; flex-direction: column; gap: 18px; }
-.svc-h { margin: 0 0 4px; font: 700 1.2rem var(--font-display); color: var(--copper); }
+
+
+
+
+
+
+
+
+
 .undock { display: flex; flex-direction: column; gap: 8px; max-width: 70ch; }
 .undock h2 { margin: 0; display: flex; align-items: center; gap: 12px; }
-.undock h2::before { content: ""; width: 44px; height: 12px; flex: none; border-radius: 2px;
-  background: repeating-linear-gradient(-45deg, var(--copper) 0 6px, transparent 6px 12px); }
 .undock ul { margin: 0; }
 .brand { font-family: var(--font-display); }
 h2 { letter-spacing: -0.005em; }
@@ -342,31 +343,31 @@ h2 { letter-spacing: -0.005em; }
 .shophead h4 { margin: 0; font: 700 1.1rem var(--font-display); }
 .shophead .own { font-size: 0.9rem; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .shoplist input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
-.shoplist .qty { width: 3.4em; font: 600 0.9rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px; }
+.shoplist .qty { width: 3.4em; font: 600 0.9rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 3px 5px; }
 .shoplist tr.bought td { opacity: .55; }
 .shoplist tr.bought strong { text-decoration: line-through; }
 .shoplist tfoot td { border-top: 2px solid var(--line); }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 
 .route { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .route h4 { margin: 0; font: 700 1.1rem var(--font-display); }
 .onroute { color: var(--good); }
 .crbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end; }
-.crsearch { flex: 1 1 260px; min-width: 0; } .crsearch input { width: 100%; box-sizing: border-box; font: 500 1rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+.crsearch { flex: 1 1 260px; min-width: 0; } .crsearch input { width: 100%; box-sizing: border-box; font: 500 1rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 9px 12px; }
 .crsearch input:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
 .crgrid { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .crgrid { grid-template-columns: minmax(0, 1fr); } .crlist { max-height: 300px; } }
-.crlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; max-height: 640px; overflow-y: auto; }
+.crlist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); max-height: 640px; overflow-y: auto; }
 .crlist li + li { border-top: 1px solid var(--line); }
 .extlinks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.extlinks li { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; transition: border-color .15s, transform .15s; }
+.extlinks li { border: 1px solid var(--line); padding: 12px 14px; transition: border-color .15s, transform .15s; }
 .extlinks li:hover { border-color: var(--accent); transform: translateY(-2px); }
 .extlinks a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: inherit; text-decoration: none; }
 .extlinks a strong { color: var(--accent); font-size: 1.05rem; }
 .extlinks a span { font-size: .8rem; opacity: .7; }
 .extlinks a:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
 .extlinks p { margin: 6px 0 0; font-size: .92rem; }
-.crlist .msgroup { position: sticky; top: 0; z-index: 1; padding: 6px 12px; background: var(--bar-track); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, inherit); }
+.crlist .msgroup { position: sticky; top: 0; z-index: 1; padding: 6px 12px; background: var(--bar-track); font-size: .78rem; font-weight: 700; letter-spacing: .06em; color: var(--muted, inherit); }
 .crrow { display: flex; align-items: center; } .crrow input { margin: 0 0 0 12px; width: 18px; height: 18px; flex: none; accent-color: var(--good); cursor: pointer; }
 .crrow.own strong { color: var(--good); }
 .crlist button { all: unset; box-sizing: border-box; display: block; flex: 1; min-width: 0; padding: 8px 12px; cursor: pointer; }
@@ -377,93 +378,103 @@ h2 { letter-spacing: -0.005em; }
 .crcard { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .crctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .crset { display: grid; gap: 6px; }
-/* second screen: a full-window touch dashboard on another monitor. Flight and On foot layouts, a red alert, one status line, and the overlay as a side panel */
-html.dashmode .topbar, html.dashmode .appfoot, html.dashmode #themeline, html.dashmode #subtabs { display: none; }
-html.dashmode body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
-html.dashmode .wrap { max-width: none; margin: 0; padding: 10px 14px; box-sizing: border-box; }
+/* ---- second screen: a full-window touch cockpit on another monitor. Flight and On foot layouts, a hologram, an event log, a red alert and one status line; the overlay opens as a side panel ---- */
+html.dashmode .topbar, html.dashmode .appfoot { display: none; }
+html.dashmode body { margin: 0; padding: 0; }
+html.dashmode .wrap { max-width: none; margin: 0; padding: 0; }
 @media (min-aspect-ratio: 1/1) { html.dashmode, html.dashmode body { height: 100%; overflow: hidden; } } /* one screen, no page scroll bar (the overlay scrolls inside its own frame) */
-section.dash { color: var(--fg); }
-.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; height: calc(100vh - 20px); }
-.dash.withside { grid-template-columns: minmax(0, 1fr) minmax(360px, 32%); }
-.dash[hidden], .dashside[hidden] { display: none; }
-.dashmain { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; min-width: 0; min-height: 0; }
-.dashfit { min-width: 0; min-height: 0; overflow: hidden; }
-.dashtop { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.dashtop h2 { margin: 0; font-size: 1.2rem; }
-.dashwhere { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; color: var(--muted); min-width: 0; }
-.dashwhere > b { color: var(--fg); font: 700 1.25rem var(--font-display); }
-.dashwhere > b.alarmtxt { display: inline-flex; align-items: center; gap: 10px; color: var(--bad); font-size: 1.7rem; line-height: 1.1; }
+.screen2 { display: grid; grid-template-columns: minmax(0, 1fr); height: 100vh; }
+.screen2.withside { grid-template-columns: minmax(0, 1fr) minmax(360px, 30%); }
+.dashmain { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.dashfit { min-width: 0; min-height: 0; overflow: hidden; margin: 10px 12px; }
+.dashtop { display: flex; align-items: center; gap: 0 16px; flex-wrap: wrap; padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.dashtop h2 { margin: 0; font-size: 1.35rem; }
+.dashtop h2::before { display: none; }
+.dashtop .tab { min-height: 52px; }
+.dashwhere { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; color: var(--muted); min-width: 0; font-family: var(--font-mono); }
+.dashwhere > b { color: var(--fg); font: 600 1.2rem var(--font-mono); letter-spacing: .04em; }
+.dashwhere > b.alarmtxt { display: inline-flex; align-items: center; gap: 10px; color: var(--bad); font-size: 1.7rem; line-height: 1.1; text-transform: uppercase; }
 .alarmtxt .ic { width: 1.1em; height: 1.1em; }
-.dashwhere .bad { color: var(--bad); }
-.dashtop .dashclock { font: 600 1.4rem var(--font-mono); font-variant-numeric: tabular-nums; }
-.dashtop .btn, .dashtop .seg button { min-height: 44px; padding: 0 16px; font-size: 1rem; }
-.dashtop .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
-.dashside { width: 100%; height: 100%; min-height: 420px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
-@media (max-aspect-ratio: 1/1) { .dash, .dash.withside { grid-template-columns: minmax(0, 1fr); height: auto; min-height: calc(100vh - 20px); } .dashside { height: 70vh; } .dashfit { overflow: visible; } }
+.dashclock { font: 600 1.4rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.dashtop .btn { min-height: 40px; }
+.dashside { width: 100%; height: 100%; min-height: 420px; border: 0; border-left: 1px solid var(--line); background: var(--bg); }
+@media (max-aspect-ratio: 1/1) { .screen2, .screen2.withside { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; } .dashside { height: 70vh; } .dashfit { overflow: visible; } }
 /* the live area: laid out at a design size and scaled to the window by fitDash */
 #dash-live { overflow: hidden; }
 #dash-live.tall { overflow: visible; }
-.hud { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 14px; height: 100%; }
-.hud.one, .hud.wait { grid-template-columns: minmax(0, 1fr); }
-.hud.wait { align-content: center; justify-content: center; }
-.tall .hud { grid-template-columns: minmax(0, 1fr); height: auto; }
-.hship { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 18px 22px; border-radius: 18px; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent) 13%, var(--surface)), var(--surface) 68%); }
-.hship.you { justify-content: space-evenly; }
-.hright { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
-.hc { min-width: 0; padding: 14px 18px; border-radius: 14px; background: var(--surface); }
-.hc.bare { padding: 0; background: none; }
-.hc.bare:empty { display: none; }
-.hc.view { flex: 1 1 260px; min-height: 220px; display: flex; flex-direction: column; align-items: center; }
-.hc.view svg { flex: 1 1 0; min-height: 0; width: 100%; }
-.tall .hc.view { flex: none; } .tall .hc.view svg { flex: none; height: 340px; }
-.shcap { font-size: 1.15rem; color: var(--muted); } .shcap b { color: var(--fg); font-family: var(--font-mono); font-size: 1.35em; }
-.hc.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.hud .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px; font-size: 1.05rem; background: var(--bar-track); }
-.hud .chip.good { color: var(--good); } .hud .chip.warn { color: var(--copper); }
-.hud .chip.bad { color: var(--bg); background: var(--bad); font-weight: 600; }
-.hk { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 1.05rem; line-height: 1.3; }
+.hud { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 13fr) minmax(0, 8fr); gap: 10px; height: 100%; }
+.hud.wait { grid-template-columns: minmax(0, 620px); place-content: center; }
+.hud.one { grid-template-columns: minmax(0, 1fr); }
+.hud .left { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.midcol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 0; }
+.midcol > .wide { grid-column: span 2; grid-row: span 2; } .midcol > .full { grid-column: 1 / -1; } .midcol > .half { grid-column: span 2; }
+.foot .midcol { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(4, 1fr); } .foot .midcol > * { grid-column: span 2; } .foot .midcol > .vit { grid-column: span 3; }
+.rightcol { display: flex; flex-direction: column; gap: 10px; min-height: 0; } .rightcol > .grow { flex: 1 1 0; min-height: 110px; display: flex; flex-direction: column; overflow: hidden; }
+.tall .hud { grid-template-columns: minmax(0, 1fr); height: auto; } .tall .rightcol > .grow { flex: none; height: 300px; }
+.hud .panel > .hv, .hud .spd { margin-top: 2px; }
+.midcol > .panel { display: flex; flex-direction: column; } .midcol > .panel > .hv { margin-top: auto; } .midcol > .panel > :last-child:not(.hk) { margin-bottom: auto; } .midcol > .full > .sys, .midcol > .half > * { margin-bottom: 0 !important; }
+/* labels, values and level blocks */
+.hk { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font: 600 .95rem/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fg); }
 .hk .ic { flex: none; width: 18px; height: 18px; color: var(--accent); }
-.hk b { margin-left: auto; color: var(--fg); font-weight: 600; }
-.ht { font: 600 1.4rem/1.2 var(--font-display); overflow-wrap: anywhere; } .ht.big { font-size: 2.1rem; }
-.hs { color: var(--fg); font-size: 1.1rem; line-height: 1.35; } .hs .mut { color: var(--muted); }
+.hk b { margin-left: auto; color: var(--accent); font-weight: 600; }
+.ht { font: 600 1.35rem/1.2 var(--font-mono); overflow-wrap: anywhere; } .ht.big { font: 600 2.1rem/1.1 var(--font-display); text-transform: uppercase; }
+.hs { font-size: 1.05rem; line-height: 1.35; color: var(--muted); } .mut { color: var(--muted); }
 .hv { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
-.hv b { font: 700 2.9rem/1.12 var(--font-mono); font-variant-numeric: tabular-nums; }
-.hv small { font-size: 1.15rem; color: var(--muted); }
-.hv.bad b, .hud b.bad { color: var(--bad); } .hv.hot b { color: var(--copper); } .hud b.mid { color: var(--copper); }
-.hnum { flex: 1.3 1 auto; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 14px; }
-.hnum .lead { grid-row: 1 / 3; display: flex; flex-direction: column; }
-.hnum .lead .hv { margin: auto 0; } .hnum .lead .hv b { font-size: 7.2rem; line-height: 1; } .hnum .lead .hv small { font-size: 2rem; }
-.hnum .lead .hv.hot b { font-size: 5.2rem; } .hnum .lead .hs { font-size: 1.5rem; }
-.tall .hnum { grid-template-columns: 1fr 1fr; grid-template-rows: none; } .tall .hnum .lead { grid-row: auto; grid-column: 1 / -1; }
-.hrow { display: flex; flex-wrap: wrap; gap: 14px; } .hrow > .hc { flex: 1 1 260px; } .hrow > .grow { flex: 2.2 1 420px; }
-.hrow.stretch { flex: 1 1 auto; align-items: stretch; }
-.htiles { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .tall .htiles { grid-template-columns: 1fr 1fr; }
-.htiles .hc, .hnum .hc, .hrow.stretch > .hc { display: flex; flex-direction: column; } .htiles .hv, .hnum .hv { margin-top: auto; } .htiles .hs, .hnum .hs { min-height: 1.35em; } .htiles .hc > :last-child, .hnum .hc:not(.lead) > :last-child { margin-bottom: auto; }
-.htiles .hv b { font-size: 3.8rem; } .hrow.stretch .lvs, .hrow.stretch .trio, .hrow.stretch .air { margin-block: auto; }
-.lvs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 26px; } .hc > .lvs { margin-top: 8px; }
+.hv b { font: 600 2.9rem/1.05 var(--font-mono); font-variant-numeric: tabular-nums; }
+.hv small { font: 500 1.15rem var(--font-mono); color: var(--muted); }
+.hv.hot b, .hud b.mid { color: var(--copper); } .hv.bad b, .hud b.bad { color: var(--bad); }
+.spd { flex: 1 1 200px; display: grid; min-height: 200px; container-type: size; } .spd > * { grid-area: 1 / 1; min-height: 0; } .spd .hv { flex-direction: column; align-items: center; justify-content: center; } .midcol .spd .hv { gap: 0; } .midcol .spd .hv b { font-size: min(5.6rem, 36cqmin, calc(135cqmin / var(--n))); line-height: 1; } .spd .hv small { font-size: 1.5rem; }
+.dial { width: 100%; height: 100%; min-height: 200px; }
+.hv.deg { gap: 0; } .midcol .hv b { font-size: 2.6rem; } .midcol .hv { gap: 5px; }
+.tape { width: 100%; height: 44px; } .tape text { font: 600 6px var(--font-mono); fill: var(--muted); }
+.lvs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
 .lv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px; }
-.lvk { display: flex; align-items: center; gap: 7px; font-size: 1.05rem; color: var(--muted); white-space: nowrap; } .lvk .ic { width: 17px; height: 17px; flex: none; }
-.lv b { font: 700 1.35rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
-.lv i { grid-column: 1 / -1; height: 12px; background: linear-gradient(var(--c), var(--c)) 0 0 / calc(var(--v) - 3px) 100% no-repeat, var(--bar-track); transition: background-size .3s;
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%); mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%); }
-.lvbig { display: grid; gap: 22px; } .lvbig .lvk { font-size: 1.35rem; } .lvbig .lvk .ic { width: 24px; height: 24px; } .lvbig .lv b { font-size: 2.2rem; } .lvbig .lv i { height: 20px; }
-.air { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 1.15rem; font-weight: 600; } .air .ic { width: 24px; height: 24px; flex: none; }
-.air.good { color: var(--good); } .air.warn { color: var(--copper); } .air.bad { color: var(--bad); }
-.you .air { margin: 0; gap: 16px; font: 600 1.8rem/1.2 var(--font-display); } .you .air .ic { width: 58px; height: 58px; }
-.trio { display: flex; justify-content: space-between; gap: 14px; margin-top: 8px; } .trio div { display: grid; } .trio b { font: 700 2.1rem/1.1 var(--font-mono); } .trio span { color: var(--muted); white-space: nowrap; }
+.lvk { display: flex; align-items: center; gap: 7px; font: 600 .88rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; } .lvk .ic { width: 16px; height: 16px; flex: none; }
+.lv b { font: 600 1.3rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.lv i { grid-column: 1 / -1; height: 11px; background: linear-gradient(var(--c), var(--c)) 0 0 / calc(var(--v) - 3px) 100% no-repeat, var(--bar-track); -webkit-mask: var(--blocks); mask: var(--blocks); }
+.vit .lv { gap: 14px 8px; margin: auto 0; } .vit .lvk { font-size: 1.05rem; } .vit .lv b { font-size: 2.9rem; } .vit .lv i { height: 18px; }
+/* ship systems, flight controls, weapons, mission steps, event log */
+.sys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sys div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 9px 8px; border: 1px solid var(--line); background: var(--field); --s: var(--muted); }
+.sys .ic { grid-row: span 2; width: 26px; height: 26px; color: var(--s); } .sys span { font: 600 .9rem var(--font-mono); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; } .sys b { font: 600 .95rem var(--font-mono); color: var(--s); }
+.sys .good { --s: var(--good); } .sys .warn { --s: var(--copper); } .sys .bad { --s: var(--bad); } .sys .none { opacity: .5; }
+.sys .good, .sys .warn, .sys .bad { border-color: color-mix(in srgb, var(--s) 55%, transparent); background: color-mix(in srgb, var(--s) 11%, var(--surface)); color: var(--fg); }
+.tog { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tog div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); font: 600 .92rem var(--font-mono); letter-spacing: .04em; white-space: nowrap; color: var(--muted); }
+.tog .on { color: var(--fg); background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 60%, transparent); } .tog .on b { color: var(--accent); }
+.trio { display: flex; justify-content: space-between; gap: 14px; } .trio div { display: grid; } .trio b { font: 600 1.9rem/1.1 var(--font-mono); } .trio span { font: 500 .92rem var(--font-mono); color: var(--muted); white-space: nowrap; }
+.pips { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--muted); } .pips i { width: 22px; height: 9px; background: var(--bar-track); } .pips i.on { background: var(--good); } .pips span { margin-left: 8px; }
+.elog { list-style: none; margin: 0; padding: 0; overflow: hidden; } .elog li { margin: 0; padding: 5px 0; display: flex; gap: 10px; border-top: 1px solid var(--line); line-height: 1.3; } .elog time { flex: none; font-family: var(--font-mono); color: var(--muted); }
+.elog li::before { content: ""; flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--accent); } .elog .l-good::before { background: var(--good); } .elog .l-warn::before { background: var(--copper); } .elog .l-bad::before { background: var(--bad); }
+.air { display: flex; align-items: center; gap: 10px; margin-top: 10px; font: 600 1.1rem var(--font-mono); } .air .ic { width: 22px; height: 22px; flex: none; }
+.air.good { color: var(--good); } .air.warn { color: var(--copper); } .air.bad { color: var(--bad); } .left .air { justify-content: center; font-size: 1.5rem; } .left .air .ic { width: 32px; height: 32px; }
+.faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; font: 500 1.05rem var(--font-mono); color: var(--muted); } .faces b { font-size: 1.4rem; margin-left: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } .chips:empty { display: none; }
+.hud .chip { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--line); background: var(--field); font: 600 1rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; cursor: default; }
+.hud .chip.good { color: var(--good); border-color: currentColor; } .hud .chip.warn { color: var(--copper); border-color: currentColor; } .hud .chip.bad { color: var(--bg); background: var(--bad); border-color: var(--bad); }
+/* the hologram */
+.holo { flex: 1 1 200px; min-height: 200px; display: grid; place-items: center; overflow: hidden; container-type: size; perspective: 900px; margin: 0 -16px; background: radial-gradient(ellipse 60% 45% at 50% 58%, color-mix(in srgb, var(--accent) 17%, transparent), transparent); }
+.stage { position: relative; width: min(86cqw, 128cqh); aspect-ratio: 1; transform-style: preserve-3d; transform: translateY(-4%) rotateX(56deg); animation: sway 16s ease-in-out infinite alternate; }
+.stage > div { position: absolute; inset: 0; transform-style: preserve-3d; } .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.layers svg { inset: 12%; width: 76%; height: 76%; transform: translateZ(calc(26px + var(--i) * 4px)); }
+.holo.up .stage { width: auto; height: 90cqh; aspect-ratio: 100 / 172; transform: none; animation-name: swayup; } .holo.up .layers svg { inset: 0; width: 100%; height: 100%; transform: translateZ(calc(var(--i) * 6px - 21px)); }
+@keyframes sway { from { transform: translateY(-4%) rotateX(56deg) rotateZ(-24deg); } to { transform: translateY(-4%) rotateX(56deg) rotateZ(24deg); } }
+@keyframes swayup { from { transform: rotateY(-32deg); } to { transform: rotateY(32deg); } }
+@media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
 /* the status line */
-.dashstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 30px; font-size: .95rem; color: var(--muted); }
-.dashstatus .st { font: 600 1.05rem var(--font-display); } .dashstatus .good { color: var(--good); } .dashstatus .warn { color: var(--copper); } .dashstatus .bad { color: var(--bad); }
+.dashstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 36px; padding: 4px 14px; font: 500 .95rem var(--font-mono); color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
+.dashstatus .st { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; } .dashstatus .st::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.dashstatus .good { color: var(--good); } .dashstatus .warn { color: var(--copper); } .dashstatus .bad { color: var(--bad); }
 .lamps { display: flex; flex-wrap: wrap; gap: 5px; }
-.lamp { padding: 2px 9px; border-radius: 6px; font: 600 .85rem var(--font-mono); background: var(--bar-track); color: var(--fg); }
-.lamp.off { background: none; color: var(--muted); } .lamp.minor { background: var(--copper); color: var(--bg); } .lamp.major { background: var(--bad); color: var(--bg); }
-.pf { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; font-variant-numeric: tabular-nums; } .pf b { color: var(--fg); font-family: var(--font-mono); } .pf .bad b { color: inherit; }
+.lamp { padding: 1px 9px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; font-size: .82rem; font-weight: 600; }
+.lamp.off { border-color: var(--line); color: var(--muted); } .lamp.minor { background: var(--copper); border-color: var(--copper); color: var(--bg); } .lamp.major { background: var(--bad); border-color: var(--bad); color: var(--bg); }
+.pf { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; font-variant-numeric: tabular-nums; } .pf b { color: var(--fg); } .pf .bad b { color: inherit; }
 /* the red alert: a red glow over the whole screen. It pulses for a missile, a missing helmet or low oxygen, and settles for the rest */
-.alarm { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bad) 12%, transparent) 35%, color-mix(in srgb, var(--bad) 62%, transparent)); box-shadow: inset 0 0 0 5px var(--bad); }
+.alarm { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bad) 18%, transparent) 25%, color-mix(in srgb, var(--bad) 60%, transparent)); box-shadow: inset 0 0 0 4px var(--bad); }
 .alarm.on { opacity: .45; animation: alarm 1.1s ease-in-out 5; } .alarm.on.loop { animation-iteration-count: infinite; }
 @keyframes alarm { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .alarm.on { animation: none; opacity: .7; } }
-.dcard { display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; align-content: start; } /* saved spots */
+.dcard { display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); align-content: start; } /* saved spots */
 /* landing gear icon: legs fold up into the hull, and swing while the gear moves */
 .gearic .gleg { transform-box: view-box; transition: transform .6s ease-in-out; }
 .gearic .gl1 { transform-origin: 6px 8px; } .gearic .gl2 { transform-origin: 14px 8px; }
@@ -475,16 +486,14 @@ section.dash { color: var(--fg); }
 @keyframes gearswing { 0%, 10% { transform: rotate(-90deg); } 75%, 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .gearic .gleg { animation: none !important; transition: none; } }
 .hud .chip .gearic { width: 24px; height: 24px; }
-.shv .shn { font: 700 8px var(--font-mono); fill: var(--fg); }
 @keyframes airblink { 50% { opacity: .35; } }
 .blink { animation: airblink 1s steps(2, start) infinite; }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
-.shv .shf { transition: stroke .4s, opacity .4s; }
 .ovlive .it svg.shv.ic { width: 18px; height: 18px; }
 /* touch screens: bigger buttons everywhere */
 @media (pointer: coarse) { .btn, .ovmenu button, .subtab { min-height: 44px; } .ovmenu button { padding: 10px 12px; font-size: .95rem; } }
 /* the overlay inside the second screen: no window buttons and no live strip (the cards show it) */
-html.inframe #ov-pin, html.inframe .ovhead [data-go="tools"], html.inframe #ov-tel { display: none !important; }
+html.inframe #ov-pin, html.inframe .ovhead [data-go="tools"], html.inframe .ovhead .setbtn, html.inframe #ov-tel { display: none !important; }
 /* in-game overlay: a narrow page with no header or footer, pinned on top of the game */
 html.ovmode .topbar, html.ovmode .appfoot, html.ovmode #themeline { display: none; }
 html.ovmode .wrap { max-width: none; padding-top: 6px; }
@@ -504,7 +513,7 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
   .topbar { -webkit-app-region: drag; app-region: drag; padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)); }
   .topbar button, .topbar a, .topbar select, .topbar input, .topbar label { -webkit-app-region: no-drag; app-region: no-drag; }
 }
-.ovlive { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 3px solid var(--good); border-radius: 10px; font-size: .9rem; }
+.ovlive { display: grid; gap: 4px; padding: 8px 12px; border: 1px solid var(--line); font-size: .9rem; }
 .ovlive .row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .ovlive .k { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
 .ovlive strong { font-family: var(--font-mono); }
@@ -519,13 +528,13 @@ html.ovmode .wrap { max-width: none; padding-top: 6px; }
 .telgrid { display: grid; gap: 8px; max-width: 640px; }
 .telgrid .rowf { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .telgrid code.big { font-size: 1.2rem; letter-spacing: .12em; }
-.ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
-.ovpanel input { font-size: 1.4rem; width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.ovpanel { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); }
+.ovpanel input { font-size: 1.4rem; width: 100%; box-sizing: border-box; padding: 8px 10px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); }
 .ovpanel input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ovpanel select { width: 100%; }
 .ovmenu { display: flex; flex-wrap: wrap; gap: 4px; }
-.ovmenu button { flex: 1 1 auto; font: 600 .85rem var(--font-body, inherit); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; cursor: pointer; }
-.ovmenu .ovgear { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px; }
+.ovmenu button { flex: 1 1 auto; font: 600 .85rem var(--font-body, inherit); color: var(--fg); background: var(--surface); border: 1px solid var(--line); padding: 6px 8px; cursor: pointer; }
+
 .ovmenu button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .ovmenu button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html.ovmode body { background: var(--bg); color: var(--fg); }
@@ -535,28 +544,28 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovset label { display: grid; gap: 3px; font-size: .82rem; color: var(--muted); }
 .ovpanel .ovset input[type=color] { width: 100%; height: 34px; padding: 2px; font-size: 1rem; }
 .ovpre { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
-.ovsw { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid; border-radius: 8px; cursor: pointer; font: 600 .85rem var(--font-body, inherit); text-align: left; }
+.ovsw { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px solid; cursor: pointer; font: 600 .85rem var(--font-body, inherit); text-align: left; }
 .ovsw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ovdots { display: inline-flex; gap: 3px; } .ovdots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(128,128,128,.5); display: block; }
 .ovtick { margin-left: auto; font-weight: 700; }
 .ovlogf { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
 .ovlogf label { display: grid; gap: 2px; font-size: .82rem; color: var(--muted); }
 .ovpanel .ovlogf input { font-size: 1rem; padding: 6px 8px; }
-.ovdrop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; }
+.ovdrop { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px dashed var(--line); }
 .ovdrop.over { border-color: var(--accent); background: var(--bar-track); }
 .ovlog { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
 .ovlog li { border-top: 1px solid var(--line); padding-top: 4px; }
 .ovhits { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 1px; }
-.ovhits button { width: 100%; display: flex; gap: 8px; align-items: baseline; text-align: left; background: none; border: 0; border-radius: 6px; padding: 4px 6px; color: var(--fg); font: inherit; cursor: pointer; }
+.ovhits button { width: 100%; display: flex; gap: 8px; align-items: baseline; text-align: left; background: none; border: 0; padding: 4px 6px; color: var(--fg); font: inherit; cursor: pointer; }
 .ovhits button:hover { background: var(--bar-track); }
-.ovhits button[aria-current="true"] { background: var(--bar-track); box-shadow: inset 3px 0 0 var(--accent); }
+.ovhits button[aria-current="true"] { background: var(--bar-track); }
 .ovhits .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ovhits .b { font-size: .78rem; color: var(--muted); white-space: nowrap; }
 .ovdet { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 4px; font-size: .92rem; }
 .ovdet p { margin: 0; }
 .ovk { display: inline-block; min-width: 3.6em; color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
 .ovmore { display: inline; } .ovmore ul { margin: 2px 0 0; padding-left: 18px; }
-.shoplist { margin: 2px 0 0; padding-left: 18px; font-size: .92em; } .shoplist li { margin: 1px 0; }
+.buylist { margin: 2px 0 0; padding-left: 18px; font-size: .92em; } .buylist li { margin: 1px 0; }
 .wolist li.done { opacity: .55; } .wolist li.done strong { text-decoration: line-through; } .wolist li { display: block; } .wolist label { display: flex; gap: 8px; align-items: center; cursor: pointer; } .wolist input { width: 18px; height: 18px; margin: 0; flex: none; }
 .runlist li.done { opacity: .55; text-decoration: line-through; } .runlist label { display: block; }
 .crmore { list-style: none; padding: 8px 0; display: flex; gap: 10px; align-items: center; }
@@ -564,15 +573,15 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovverd { margin: 2px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .ovverd li { padding-left: 2px; }
 .ovchips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ovchips button, .ovchips span { font: inherit; font-size: .78rem; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg); }
+.ovchips button, .ovchips span { font: inherit; font-size: .78rem; padding: 2px 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
 .ovchips button { cursor: pointer; } .ovchips button:hover { border-color: var(--accent); }
 .ovchips b { color: var(--accent); font-weight: 700; }
 .ovchips .on { border-color: var(--accent); font-weight: 700; }
 #ov-fship-box .bigsel { margin-top: 4px; }
-.gstep { padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--bar-track); border-radius: 0 8px 8px 0; }
+.gstep { padding: 8px 10px; background: var(--bar-track); }
 .gbtns { display: flex; gap: 8px; } .gbtns .btn { flex: 1; }
 .sigprice { margin:0 0 8px; } .sigprice ul { margin:2px 0 0; }
-.gnote { width: 100%; box-sizing: border-box; font: inherit; font-size: .95rem; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line, #444); background: var(--bg, transparent); color: inherit; resize: vertical; }
+.gnote { width: 100%; box-sizing: border-box; font: inherit; font-size: .95rem; padding: 6px 8px; border: 1px solid var(--line, #444); background: var(--bg, transparent); color: inherit; resize: vertical; }
 .gcodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
 .gcodes label { display: grid; gap: 2px; font-size: .82rem; color: var(--muted); }
 .ovpanel .gcodes input { font-size: 1rem; padding: 6px 8px; font-family: var(--font-mono); }
@@ -594,7 +603,7 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovl [data-resgo] { display: none; }
 .lstats tfoot th, .lstats tfoot td { border-top: 2px solid var(--line, currentColor); }
 .qmin { color: var(--bad); font-weight: 700; }
-.orereq pre { margin: 6px 0 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; font: 0.85rem var(--font-mono); }
+.orereq pre { margin: 6px 0 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap; font: 0.85rem var(--font-mono); }
 .crsrc { margin: 4px 0 0; padding-left: 1.2em; }
 .riskwarn { display: block; color: var(--bad); font-size: .92em; margin-top: 2px; }
 .routehead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
@@ -604,15 +613,15 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .sygroup { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
 .syhead h4 { margin: 0; font: 700 1.05rem var(--font-display); display: flex; gap: 8px; align-items: center; }
 .lobar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.lostat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lostat { border: 1px solid var(--line); padding: 10px 12px; background: var(--bg); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lostat .label { margin: 0; }
 .lostat strong { font: 700 1.25rem var(--font-display); font-variant-numeric: tabular-nums; }
 .lostat .good, .lostat .bad { font-size: .8em; font-weight: 600; }
 .logrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-.loslot { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--surface); }
-.loslot.changed { border-left-color: var(--good); }
+.loslot { border: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; background: var(--surface); }
+.loslot.changed { border-color: var(--good); }
 .loslot.fixed { opacity: .85; }
-.loslot select { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.loslot select { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .loslot .note { font-size: .82rem; }
 .lohead { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
 .lotype { font: 600 .74rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
@@ -620,13 +629,13 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .linkbtn { all: unset; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .linkbtn:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
-.ping { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+.ping { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); padding: 12px 14px; background: var(--bg); }
 .pinglist { margin: 0; padding-left: 1.2em; }
 #rk-form #rk-mass { width: 7em; }
-#hl-form .qty, .crctl .qty, #rk-form .qty { width: 5em; font: 600 0.95rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
-.hlstate { font-size: .85rem; padding: 6px 8px; }
-.keepbox { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--good); border-radius: 8px; padding: 10px 14px; }
-.keepnote { margin: 0; padding: 10px 14px; border-left: 4px solid var(--good); background: var(--bar-track); border-radius: 6px; }
+#hl-form .qty, .crctl .qty, #rk-form .qty { width: 5em; font: 600 0.95rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 6px 8px; }
+
+.keepbox { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--good); padding: 10px 14px; }
+.keepnote { margin: 0; padding: 10px 14px; background: var(--bar-track); }
 .keeptag { color: var(--good); font-weight: 700; font-size: .85em; }
 .hlref { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; }
 .route ol { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; }
@@ -654,14 +663,14 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 @media (min-width: 821px) { .hero { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(28px, 3vw, 56px); } }
 #mapdlg { width: min(1400px, calc(100% - 24px)); }
 .combo { max-width: 560px; }
-.tiles { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+
 
 /* ---- Ore info dialog (opened from the signature table) ---- */
 .sigrid td[data-sv], .sigrid th[data-sigore] { cursor: pointer; }
 .sigrid th[data-sigore] { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .sigrid th[data-sigore]:hover { color: var(--accent); text-decoration-color: currentColor; }
 .sigrid td[data-sv]:focus-visible, .sigrid th[data-sigore]:focus-visible { outline: 2px solid var(--copper); outline-offset: -2px; }
-#oredlg { width: min(1100px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); color: var(--fg); overflow-y: auto; }
+#oredlg { width: min(1100px, calc(100% - 24px)); max-height: calc(100% - 24px); border: 1px solid var(--line); padding: 16px; background: var(--surface); color: var(--fg); overflow-y: auto; }
 #oredlg::backdrop { background: rgba(5, 10, 14, .55); }
 #oredlg[open] { display: flex; flex-direction: column; gap: 14px; }
 .orehead { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
@@ -669,7 +678,7 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .orenav .btn { min-width: 44px; min-height: 36px; font-size: 1rem; }
 .orebody { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 18px; align-items: center; }
 @media (max-width: 640px) { .orebody { grid-template-columns: minmax(0, 1fr); } }
-.orepic { margin: 0; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; display: grid; place-items: center; position: relative;
+.orepic { margin: 0; aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center; position: relative;
   background: radial-gradient(120% 90% at 30% 25%, color-mix(in srgb, var(--ore-c, var(--accent)) 70%, #fff 0%), color-mix(in srgb, var(--ore-c, var(--accent)) 35%, var(--mapbg)) 70%); }
 .orepic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .orepic .orebig { font: 700 clamp(2.4rem, 6vw, 3.4rem) var(--font-display); color: rgba(255, 255, 255, .92); letter-spacing: -0.02em; text-shadow: 0 2px 12px rgba(0, 0, 0, .35); }
@@ -681,7 +690,7 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .oreout .res-head h3 { display: none; }
 .spawn { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .spawn li { margin: 0; }
-.spawnpick { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 0.92rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; min-height: 36px; }
+.spawnpick { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 0.92rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; min-height: 36px; }
 .spawnpick:hover { border-color: var(--accent); }
 .spawnpick[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .spawnpick[aria-pressed="true"] .best, .spawnpick[aria-pressed="true"] .dash { color: inherit; }
@@ -706,9 +715,9 @@ td.num, .sell li span:last-child, .specs dd { font-variant-numeric: tabular-nums
 .syscard:hover, .gear li:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .tile, .chip, .btn, .seg button, .tab, .backbtn, .jump strong, .herochips button { transition: transform .15s ease, border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .18s ease; }
-  .tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, .08); }
-  .chip:active, .btn:active, .seg button:active, .backbtn:active:not(:disabled), .tile:active { transform: translateY(1px) scale(.985); }
+  .chip, .btn, .seg button, .tab, .backbtn, .herochips button { transition: transform .15s ease, border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .18s ease; }
+
+  .chip:active, .btn:active, .seg button:active, .backbtn:active:not(:disabled) { transform: translateY(1px) scale(.985); }
   .shipview figure img { transition: transform .35s ease; }
   .shipview figure:hover img { transform: scale(1.025); }
   .task, .subtab { transition: transform .15s ease, border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .18s ease; }
@@ -722,7 +731,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 .subtabs[hidden] { display: none; }
 .subin { max-width: var(--app-max); margin: 0 auto; display: flex; gap: 6px; flex-wrap: wrap; padding: 7px 18px; }
 @media (min-width: 1200px) { .subin { padding-inline: 32px; } }
-.subtab { font: 500 0.88rem var(--font-body); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 999px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+.subtab { font: 500 0.88rem var(--font-body); color: var(--muted); background: transparent; border: 1px solid transparent; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
 .subtab:hover { color: var(--fg); border-color: var(--line); }
 .subtab[aria-current="page"] { color: var(--fg); background: var(--bar-track); border-color: var(--line); }
 .subtab:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
@@ -736,7 +745,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 .homebar .bigsel { min-width: 180px; }
 .tasks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .tasks li { margin: 0; }
-.task { width: 100%; height: 100%; text-align: left; background: var(--card, transparent); border: 1px solid var(--line); border-radius: 10px; color: var(--fg); padding: 14px 16px 16px; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 4px; }
+.task { width: 100%; height: 100%; text-align: left; background: var(--card, transparent); border: 1px solid var(--line); color: var(--fg); padding: 14px 16px 16px; cursor: pointer; font: inherit; display: flex; flex-direction: column; gap: 4px; }
 .task strong { font: 700 1.08rem var(--font-display); }
 .task span:last-child { color: var(--muted); font-size: 0.92rem; }
 .task .tk { font: 600 0.72rem var(--font-mono); color: var(--copper); text-transform: uppercase; letter-spacing: .06em; }
@@ -746,6 +755,43 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 @media (max-width: 760px) { .welcome .hero { display: contents; } .welcome .herotext { order: 0; } .welcome .tasks { order: 1; } .welcome .heromap { order: 2; } .welcome > :not(.hero):not(.tasks) { order: 3; } }
 .appfoot { margin-top: 36px; padding: 16px 0 28px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; color: var(--muted); font-size: 0.86rem; }
 .footlinks { display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* ---- The shared cockpit parts ---- */
+.panel, .ships, .finder, .card, .ovpanel, .ovlive, .task, .undock, .heromap, .extlinks li, .dcard, #mapdlg, #oredlg, #setdlg { border: 1px solid var(--line); background:
+  linear-gradient(var(--mark) 0 0) 0 0 / 14px 1px, linear-gradient(var(--mark) 0 0) 0 0 / 1px 14px, linear-gradient(var(--mark) 0 0) 100% 0 / 14px 1px, linear-gradient(var(--mark) 0 0) 100% 0 / 1px 14px,
+  linear-gradient(var(--mark) 0 0) 0 100% / 14px 1px, linear-gradient(var(--mark) 0 0) 0 100% / 1px 14px, linear-gradient(var(--mark) 0 0) 100% 100% / 14px 1px, linear-gradient(var(--mark) 0 0) 100% 100% / 1px 14px, var(--surface);
+  background-repeat: no-repeat; background-origin: border-box; }
+.panel { min-width: 0; padding: 12px 16px; }
+.undock { max-width: none; padding: 16px 18px; } .undock li { max-width: 90ch; }
+.syscard, .rec, .lostat, .loslot, .ping, .gear li, .shipview, .lbox, .tablebox, .crlist, .pick, .warn, .keepnote, .gstep, .shday { background: var(--field); }
+.warn { border: 1px solid color-mix(in srgb, var(--bad) 60%, transparent); } .keepnote { border: 1px solid var(--good); }
+/* titles and labels */
+h1, h2, .sub-h, .brand, .res-head h3, .wizbody > h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .05em; }
+.brand { letter-spacing: .08em; font-size: 1.25rem; } h2 { font-size: 1.25rem; }
+.sub-h { font-size: 1.05rem; } .sub-h .gtype { text-transform: none; letter-spacing: 0; }
+.label, th, .tab, .subtab, .btn, .seg button, .specs dt, .lotype, .rkgh, .gk, .ovk, .msgroup, .ovlive .k, .ovmenu button, .task .tk, .shardpill, .backbtn, .wiz button, .pill, .tag { font-family: var(--font-mono); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.wiz button span { border-radius: 0; }
+/* controls */
+input[type=search], input[type=text], input[type=number], input[type=password], input[type=url], select, textarea { background: var(--field); border: 1px solid var(--line); color: var(--fg); }
+input[type=checkbox], input[type=range] { accent-color: var(--accent); }
+.btn, .backbtn, .chip, .ovmenu button, .shardpill { background: var(--field); }
+.btn { font-size: .92rem; padding: 7px 13px; } .btn.primary { background: var(--accent); }
+.btn[aria-pressed="true"], .chip[aria-pressed="true"], .ovmenu button[aria-pressed="true"], .seg button[aria-pressed="true"], .wiz button[aria-current="step"] { color: var(--fg); background: color-mix(in srgb, var(--accent) 24%, var(--surface)); border-color: var(--accent); }
+@media (min-width: 900px) { .tasks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tasks.two { grid-template-columns: 1fr 1fr; } }
+.setbtn { display: inline-flex; align-items: center; gap: 8px; }
+.pill, .tag { border: 1px solid var(--line); background: var(--field); }
+/* the top bar: section tabs, then the pages in that section */
+.topin { padding-block: 0; min-height: 54px; } .tabs { align-self: stretch; } .tab { padding: 0 15px; min-height: 52px; font-size: 1.02rem; }
+.tab[aria-current="page"], .tab[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-bottom-color: var(--accent); }
+.subin { padding-block: 0; gap: 0; } .subtab { border: 0; padding: 9px 15px; }
+.subtab[aria-current="page"] { color: var(--fg); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+@media (max-width: 760px) { .topin { padding-block: 6px 0; gap: 6px 10px; } .topin .shardpill:not([hidden]) + .setbtn { margin-left: 0; } .ovmenu button { padding-inline: 4px; letter-spacing: .02em; } .tabs { order: 3; flex: 1 1 100%; } .tab { flex: 1 1 auto; padding: 0 5px; min-height: 42px; font-size: .9rem; letter-spacing: .03em; } .topin .shardpill[hidden] + .setbtn { margin-left: auto; } .setbtn span { display: none; } .subtab { padding: 9px 10px; } }
+/* settings */
+#setdlg { width: min(720px, calc(100% - 24px)); max-height: calc(100% - 24px); padding: 18px 20px; color: var(--fg); overflow-y: auto; }
+#setdlg::backdrop { background: rgba(3, 7, 10, .7); }
+#setdlg[open], #ov-set { display: grid; gap: 14px; } #setdlg p { margin: 0; } #setdlg h2, #setdlg .sub-h { margin: 0; }
+.setrow { display: flex; flex-wrap: wrap; gap: 14px; } .setrow > div { flex: 1 1 200px; } .setrow select { width: 100%; font: 500 1rem var(--font-body); padding: 9px 12px; }
+.setchk { display: grid; gap: 10px; } .setsize { display: grid; gap: 6px; } .setsize input { width: 100%; } .ovset input[type=color] { width: 100%; height: 36px; padding: 2px; border: 1px solid var(--line); background: var(--field); }
 </style>
 
 <div class="topbar">
@@ -761,24 +807,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
       <button type="button" class="tab" data-go="tools" data-group="tools">Tools</button>
     </nav>
     <button type="button" class="shardpill" id="shard-pill" data-go="tools" hidden></button>
-    <div class="themepick">
-      <label for="sc-theme">Theme</label>
-      <select id="sc-theme">
-        <option value="">Verse</option>
-        <option value="hurston">Hurston</option>
-        <option value="microtech">microTech</option>
-        <option value="arccorp">ArcCorp</option>
-        <option value="crusader">Crusader</option>
-        <option value="pyro">Pyro</option>
-        <option value="nyx">Nyx</option>
-      </select>
-      <label for="sc-clock">Clock</label>
-      <select id="sc-clock" data-clockpick>
-        <option value="">Automatic</option>
-        <option value="24">24-hour</option>
-        <option value="12">12-hour</option>
-      </select>
-    </div>
+    <button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button>
   </div>
   <nav class="subtabs" id="subtabs" aria-label="Pages in this section"><div class="subin" id="subin"></div></nav>
 </div>
@@ -831,16 +860,6 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
         <li>A terminal that shows Max inventory and 1 aUEC per SCU is full. Try the next place on the list.</li>
         <li>Crates are often only partly full. You are paid for the ore inside, not the crate size.</li>
         <li>Prices move every patch. Check the terminal before you sell.</li>
-      </ul>
-    </div>
-
-    <div class="undock">
-      <h2>Other community tools</h2>
-      <ul>
-        <li><strong>Ships and components:</strong> <a href="https://www.erkul.games/" target="_blank" rel="noopener">Erkul</a> (loadouts, DPS, where to buy) and <a href="https://www.spviewer.eu/" target="_blank" rel="noopener">SPViewer</a> (ship and component specs).</li>
-        <li><strong>Mining:</strong> <a href="https://scmdb.net/?page=mine" target="_blank" rel="noopener">SCMDB</a> (spawn odds and a signature identifier) and <a href="https://regolith.rocks/" target="_blank" rel="noopener">Regolith</a> (mining sessions, refinery and work-order calculator).</li>
-        <li><strong>Trading and hauling:</strong> <a href="https://uexcorp.space/commodities" target="_blank" rel="noopener">UEX Corp</a> (live commodity prices and stock), <a href="https://haulerapp.space/" target="_blank" rel="noopener">Hauler App</a> (hauling contracts) and <a href="https://gallog.co/" target="_blank" rel="noopener">Galactic Logistics</a> (logistics).</li>
-        <li><strong>Bugs:</strong> <a href="https://issues.robertsspaceindustries.com/" target="_blank" rel="noopener">Star Citizen Issue Council</a>, to report a bug or upvote one.</li>
       </ul>
     </div>
   </section>
@@ -950,7 +969,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   </section>
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
-    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button><button type="button" data-ovtab="settings" aria-label="Settings" title="Settings" class="ovgear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn" data-go="tools">Exit overlay</button></div>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-go="tools">Exit</button></div>
     <div id="ov-tel" class="ovlive" hidden></div>
     <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div><div id="ov-spots"></div></div>
     <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part, blueprint or commodity</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield, Iron"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
@@ -958,22 +977,14 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <div class="ovpanel" data-ovp="near"><div id="ov-wo"></div><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
     <div class="ovpanel" data-ovp="req"><div id="ov-run"></div><details class="safetips"><summary>Ore list to copy</summary><p class="note" style="margin:2px 0">What to mine for this blueprint as plain text, to send to a friend or your org. <button type="button" class="btn" data-ovreqcopy>Copy</button></p><pre id="ov-req"></pre></details></div>
     <div class="ovpanel" data-ovp="log" id="ov-log"></div>
-    <div class="ovpanel" data-ovp="settings" id="ov-set"></div>
-    <details class="safetips" data-ovp="settings"><summary>Keep this on top of the game</summary><ol>
-      <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
-      <li>Open this page in its own small browser window and drag it to a corner.</li>
-      <li>Pin or unpin it yourself with the <strong>Pin on top</strong> button in the overlay header, or press <strong>Win + Alt + P</strong> from anywhere, even in the game. <strong>Win + Alt + O</strong> hides the overlay and brings it back without leaving the game, for walking around stations or on foot. These need the MyVers helper running (the M icon by the clock). No PowerToys needed.</li>
-      <li>Opened with <strong>start-overlay.cmd</strong> or <em>Open overlay</em> on the M icon by the clock, the window pins itself on top of the game. If you still prefer PowerToys: install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
-      <li>Ctrl in the shortcut also reaches the game and makes you crouch. In PowerToys, under Always On Top, change the activation shortcut to one without Ctrl, for example <strong>Win + Shift + O</strong>.</li>
-      <li>Alt + Tab moves between the game and the overlay. Everything here is saved in your browser, so the page remembers your last values.</li>
-    </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
   </section>
 
-  <section data-tab="dash" class="dash" aria-labelledby="dash-h" hidden>
+  <section data-tab="dash" class="screen2" aria-labelledby="dash-h" hidden>
     <div class="dashmain">
-      <div class="dashtop"><h2 id="dash-h">MyVers</h2><div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span>
-        <div class="seg" role="group" aria-label="Layout"><button type="button" data-dashview="auto">Auto</button><button type="button" data-dashview="flight">Flight</button><button type="button" data-dashview="foot">On foot</button></div>
-        <button type="button" class="btn" data-dashside aria-pressed="false">Search panel</button><button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn" data-go="tools">Exit</button></div>
+      <div class="dashtop"><h2 id="dash-h">MyVers</h2>
+        <div class="tabs" role="group" aria-label="Layout"><button type="button" class="tab" data-dashview="auto">Auto</button><button type="button" class="tab" data-dashview="flight">Flight</button><button type="button" class="tab" data-dashview="foot">On foot</button></div>
+        <div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span>
+        <button type="button" class="btn" data-dashside aria-pressed="false">Search panel</button><button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-go="tools">Exit</button></div>
       <div class="dashfit"><div id="dash-live" aria-live="off"></div></div>
       <div id="dash-status" class="dashstatus"></div>
     </div>
@@ -983,9 +994,11 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 
   <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
     <h2 id="tl-h">Tools</h2>
-    <p class="res-note">Quick references to keep open while you play, shortcuts to the tools in MyVers, and other community sites worth knowing.</p>
-    <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="overlay">Open the in-game overlay</button> A small page to pin on top of Star Citizen: signature decoder, nearest refinery and your ore request. Open it in its own window at <code>#overlay</code>.</p>
-    <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="dash">Open the second screen</button> For a second monitor or touch screen: your ship and shields, speed, quantum trip, mission and vitals. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and <em>Search panel</em> opens the overlay beside it. <strong>start-second-screen.cmd</strong> opens it full size on your other monitor.</p>
+    <p class="res-note">The overlay, the second screen, your live game data, and community sites worth knowing.</p>
+    <ul class="tasks two" aria-label="Screens to use while you play">
+      <li><button type="button" class="task" data-go="overlay"><strong>Overlay</strong><span>A small page to pin on top of Star Citizen: signature decoder, guides, nearest refinery and your mining run. start-overlay.cmd opens it in its own window.</span></button></li>
+      <li><button type="button" class="task" data-go="dash"><strong>Second screen</strong><span>A cockpit for a second monitor or touch screen: your ship and its systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself. start-second-screen.cmd opens it full size.</span></button></li>
+    </ul>
 
     <h3 class="sub-h" id="tl-shard-h">Shard watch</h3>
     <p class="res-note" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
@@ -995,22 +1008,6 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
     <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC in the overlay, and follows where you are. It only reads; it never presses anything in the game.</p>
     <div id="tl-tel" aria-live="polite"></div>
 
-    <h3 class="sub-h" id="tl-sig-h">Signature matrix</h3>
-    <p class="res-note" style="margin:0">Type the number from your ping to see what the cluster is, or read it off the table. Click a cell for ore info.</p>
-    <div class="crbar"><div class="crsearch" style="flex:0 1 240px"><label class="label" for="tl-ping">Signature</label><input id="tl-ping" type="number" inputmode="numeric" min="0" step="5" placeholder="e.g. 6340"></div></div>
-    <div id="tl-ping-out" aria-live="polite"></div>
-    <div id="tl-sig"></div>
-
-    <h3 class="sub-h">In MyVers</h3>
-    <ul class="tasks" aria-label="MyVers tools">
-      <li><button type="button" class="task" data-go="rock"><span class="tk">Mine</span><strong>Rock check</strong><span>Can your laser, modules and gadgets break this rock?</span></button></li>
-      <li><button type="button" class="task" data-go="plan"><span class="tk">Mine</span><strong>Plan a mining run</strong><span>From where you are to the rock, the refinery and the best sell.</span></button></li>
-      <li><button type="button" class="task" data-go="playbook"><span class="tk">Mine</span><strong>Playbook</strong><span>Laser head and gadget per rock type, and a bring list.</span></button></li>
-      <li><button type="button" class="task" data-go="haul"><span class="tk">Sell</span><strong>My haul</strong><span>What to keep over your quality line and where each ore pays most.</span></button></li>
-      <li><button type="button" class="task" data-go="missions"><span class="tk">Craft</span><strong>Missions</strong><span>Which missions drop which blueprints, and the chance.</span></button></li>
-      <li><button type="button" class="task" data-go="shipyard"><span class="tk">Ships</span><strong>Shipyard</strong><span>Stock loadout and upgrades for any ship.</span></button></li>
-    </ul>
-
     <h3 class="sub-h">Other community sites</h3>
     <ul class="extlinks">
       <li><a href="https://www.erkul.games/" target="_blank" rel="noopener noreferrer"><strong>Erkul</strong><span>erkul.games</span></a><p>Ship loadout and DPS calculator. Try weapons, shields and components and see the numbers before you buy.</p></li>
@@ -1019,7 +1016,11 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
       <li><a href="https://www.spviewer.eu/" target="_blank" rel="noopener noreferrer"><strong>SPViewer</strong><span>spviewer.eu</span></a><p>Ship performance: speed, acceleration, fuel and components side by side.</p></li>
       <li><a href="https://starcitizen.tools/" target="_blank" rel="noopener noreferrer"><strong>Star Citizen Wiki</strong><span>starcitizen.tools</span></a><p>The community wiki: ships, items, locations, missions and lore.</p></li>
       <li><a href="https://status.robertsspaceindustries.com/" target="_blank" rel="noopener noreferrer"><strong>RSI server status</strong><span>status.robertsspaceindustries.com</span></a><p>Check here first when the game will not log in or acts up.</p></li>
-      <li><a href="https://support.robertsspaceindustries.com/hc/en-us/articles/360056254754-Star-Citizen-Alpha-4-10-3-Known-Issues" target="_blank" rel="noopener noreferrer"><strong>4.10.3 known issues</strong><span>support.robertsspaceindustries.com</span></a><p>RSI's list of bugs they know about in this patch. Look here before you report one.</p></li>
+      <li><a href="https://support.robertsspaceindustries.com/hc/en-us/articles/360056254754-Star-Citizen-Alpha-5-0-Known-Issues" target="_blank" rel="noopener noreferrer"><strong>5.0 known issues</strong><span>support.robertsspaceindustries.com</span></a><p>RSI's list of bugs they know about in this patch. Look here before you report one.</p></li>
+      <li><a href="https://issues.robertsspaceindustries.com/" target="_blank" rel="noopener noreferrer"><strong>Issue Council</strong><span>issues.robertsspaceindustries.com</span></a><p>Report a bug, or upvote one that hit you too.</p></li>
+      <li><a href="https://scmdb.net/?page=mine" target="_blank" rel="noopener noreferrer"><strong>SCMDB</strong><span>scmdb.net</span></a><p>Mining spawn odds and a signature identifier.</p></li>
+      <li><a href="https://haulerapp.space/" target="_blank" rel="noopener noreferrer"><strong>Hauler App</strong><span>haulerapp.space</span></a><p>Keep track of hauling contracts.</p></li>
+      <li><a href="https://gallog.co/" target="_blank" rel="noopener noreferrer"><strong>Galactic Logistics</strong><span>gallog.co</span></a><p>Cargo and logistics tools.</p></li>
     </ul>
     <p class="src">These sites are run by other people and open in a new tab. Regolith, the old mining work-order tracker, has shut down.</p>
   </section>
@@ -1161,9 +1162,37 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
   </section>
   <footer class="appfoot">
     <span>MyVers v1.3.0 (game data patch 4.10.3), a fan tool for Star Citizen. Not affiliated with Cloud Imperium Games. <a href="https://github.com/Axachi/MyVers/releases" target="_blank" rel="noopener">Download</a></span>
-    <span class="footlinks"><button type="button" class="linkbtn" data-go="about">About and sources</button><button type="button" class="linkbtn" data-go="here">At my location</button><button type="button" class="linkbtn" data-go="welcome">Home location</button></span>
+    <span class="footlinks"><button type="button" class="linkbtn" data-go="about">About and sources</button></span>
   </footer>
 </div>
+
+<dialog id="setdlg" aria-labelledby="set-h">
+  <div class="orehead"><h2 id="set-h">Settings</h2><button type="button" class="btn" data-setclose>Close</button></div>
+  <div class="setrow"><div><label class="label" for="sc-theme">Theme</label><select id="sc-theme">
+        <option value="">Verse</option>
+        <option value="hurston">Hurston</option>
+        <option value="microtech">microTech</option>
+        <option value="arccorp">ArcCorp</option>
+        <option value="crusader">Crusader</option>
+        <option value="pyro">Pyro</option>
+        <option value="nyx">Nyx</option>
+      </select></div>
+  <div><label class="label" for="sc-clock">Clock</label><select id="sc-clock" data-clockpick>
+        <option value="">Automatic</option>
+        <option value="24">24-hour</option>
+        <option value="12">12-hour</option>
+      </select></div></div>
+  <div id="ov-set"></div>
+    <details class="safetips"><summary>Keep this on top of the game</summary><ol>
+      <li>In Star Citizen, set Settings &rarr; Graphics &rarr; Window mode to <strong>Borderless</strong>.</li>
+      <li>Open this page in its own small browser window and drag it to a corner.</li>
+      <li>Pin or unpin it yourself with the <strong>Pin on top</strong> button in the overlay header, or press <strong>Win + Alt + P</strong> from anywhere, even in the game. <strong>Win + Alt + O</strong> hides the overlay and brings it back without leaving the game, for walking around stations or on foot. These need the MyVers helper running (the M icon by the clock). No PowerToys needed.</li>
+      <li>Opened with <strong>start-overlay.cmd</strong> or <em>Open overlay</em> on the M icon by the clock, the window pins itself on top of the game. If you still prefer PowerToys: install Microsoft PowerToys, click the window and press <strong>Win + Ctrl + T</strong> to pin it on top. Press it again to unpin. To lose the coloured frame around the pinned window, turn off <em>Show a border around the pinned window</em> under Always On Top in PowerToys.</li>
+      <li>Ctrl in the shortcut also reaches the game and makes you crouch. In PowerToys, under Always On Top, change the activation shortcut to one without Ctrl, for example <strong>Win + Shift + O</strong>.</li>
+      <li>Alt + Tab moves between the game and the overlay. Everything here is saved in your browser, so the page remembers your last values.</li>
+    </ol><p class="src" style="margin:0">This is a normal web page. It does not read or touch the game.</p></details>
+  <p class="note">Saved as you go, in this browser. To connect the game or your phone, open <button type="button" class="linkbtn" data-go="tools">Live game data on Tools</button>.</p>
+</dialog>
 
 <dialog id="oredlg" aria-labelledby="ore-h">
   <div class="orehead">
@@ -2341,7 +2370,7 @@ var LASERS = [
         "<td class='num'>" + (it.price ? fmt(line) : "<span class='dash'>-</span>") + "</td><td class='note' title='" + esc(it.src || it.where) + "'>" + whereCell(it) + "</td></tr>";
     }).join("");
     return "<div class='shoplist'><div class='shophead'><h4>Shopping list</h4><label class='own'><input type='checkbox' data-needship" + (st.shop.needShip ? " checked" : "") + "> I still need to buy the " + esc(s.name) + "</label></div>" +
-      (items.length ? "<div class='lbox'><table class='lstats'><thead><tr><th><span class='sr'>Bought</span></th><th>Item</th><th>Qty</th><th class='num'>Cost</th><th>Where</th></tr></thead><tbody>" + rows +
+      (items.length ? "<div class='lbox'><table class='lstats'><thead><tr><th><span class='sr-only'>Bought</span></th><th>Item</th><th>Qty</th><th class='num'>Cost</th><th>Where</th></tr></thead><tbody>" + rows +
         "</tbody><tfoot><tr><td></td><td colspan='2'><strong>Still to pay</strong></td><td class='num'><strong>" + fmt(total) + "</strong></td><td class='note'>aUEC, minus what you own and have ticked</td></tr></tfoot></table></div>"
         : "<p class='none'>Nothing to buy. The stock setup works for this run.</p>") +
       "<p class='src'>Prices from the wiki, patch 4.10.3. Gadgets are used up, so the list starts at 3. Change the numbers to fit your run.</p></div>";
@@ -3510,8 +3539,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
   window.partShops = function (c, open) {
     var b = (c && c.buy) || []; if (!b.length) return "<span class='note'>Not sold in shops (loot, crafting or pledge)</span>";
     var li = function (r) { return "<li>" + fmt(r[0]) + " aUEC · " + esc(r[1]) + "</li>"; }, n = open || 3;
-    return "<ul class='shoplist'>" + b.slice(0, n).map(li).join("") + "</ul>" +
-      (b.length > n ? "<details class='ovmore'><summary class='note'>" + (b.length - n) + " more shop" + (b.length - n === 1 ? "" : "s") + "</summary><ul class='shoplist'>" + b.slice(n).map(li).join("") + "</ul></details>" : "");
+    return "<ul class='buylist'>" + b.slice(0, n).map(li).join("") + "</ul>" +
+      (b.length > n ? "<details class='ovmore'><summary class='note'>" + (b.length - n) + " more shop" + (b.length - n === 1 ? "" : "s") + "</summary><ul class='buylist'>" + b.slice(n).map(li).join("") + "</ul></details>" : "");
   };
   // the mount at a hardpoint: pick another VariPuck, a fixed or dual mount, or a turret; then the guns it holds
   function mountCard(s, k, f, inner) {
@@ -3940,7 +3969,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var want = get("vmb-gbox", ""), rows = goodRows(h), li = function (r) { return "<li><strong>" + fmt(r[0]) + "</strong>/SCU · " + esc(r[1]) + " <span class='note'>· " + fmt(r[2]) + " SCU in stock · " + boxes(r) + " · " + r[4].slice(5) + "</span></li>"; };
     return "<div class='ovdet'><p><strong>" + esc(h.g) + "</strong> <span class='note'>commodity, sold at " + h.rows.length + " terminal" + (h.rows.length === 1 ? "" : "s") + "</span></p>" +
       "<p style='margin:2px 0'><label class='note' for='ov-gbox'>I need boxes of</label> <select id='ov-gbox'>" + [["", "any size"], ["1", "1 SCU"], ["2", "2 SCU"], ["4", "4 SCU"], ["8", "8 SCU"]].map(function (o) { return "<option value='" + o[0] + "'" + (o[0] === want ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></p>" +
-      (rows.length ? "<ul class='shoplist'>" + rows.slice(0, 6).map(li).join("") + "</ul>" + (rows.length > 6 ? "<details class='ovmore'><summary class='note'>" + (rows.length - 6) + " more</summary><ul class='shoplist'>" + rows.slice(6).map(li).join("") + "</ul></details>" : "")
+      (rows.length ? "<ul class='buylist'>" + rows.slice(0, 6).map(li).join("") + "</ul>" + (rows.length > 6 ? "<details class='ovmore'><summary class='note'>" + (rows.length - 6) + " more</summary><ul class='buylist'>" + rows.slice(6).map(li).join("") + "</ul></details>" : "")
         : "<p class='none'>No terminal sells " + esc(h.g) + " in " + want + " SCU boxes.</p>") +
       "<p class='src' style='margin:4px 0 0'>Prices, stock and box sizes reported to UEX Corp by players (" + esc(GD.date) + "). A delivery takes the whole box, so buy the box size the contract needs.</p></div>";
   }
@@ -3972,7 +4001,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var out = "<div class='ovdet'>" + row("Is", "Weapon mount, size " + mo.s + ", holds " + esc(gunsTxt(mo)) + " (guns one size smaller fit too)");
     out += row("Fits", ships.length ? (mine.length ? "<span class='good'>Your " + esc(mine.map(nm).join(", ")) + "</span> · " : "") + esc(ships.map(nm).join(", ")) : "<span class='note'>No ship in the data lists it.</span>");
     if (stock.length) out += row("Stock on", esc(stock.map(nm).join(", ")));
-    out += row("Buy", mo.buy && mo.buy.length ? "<ul class='shoplist'>" + mo.buy.map(function (x) { return "<li><strong>" + fmt(x[0]) + "</strong> · " + esc(x[1]) + "</li>"; }).join("") + "</ul><span class='note'>Shop reports from UEX via the wiki; check the terminal.</span>" : "<span class='note'>No shop known. Try CenterMass (Area 18, New Babbage) or Cousin Crow's (Orison).</span>");
+    out += row("Buy", mo.buy && mo.buy.length ? "<ul class='buylist'>" + mo.buy.map(function (x) { return "<li><strong>" + fmt(x[0]) + "</strong> · " + esc(x[1]) + "</li>"; }).join("") + "</ul><span class='note'>Shop reports from UEX via the wiki; check the terminal.</span>" : "<span class='note'>No shop known. Try CenterMass (Area 18, New Babbage) or Cousin Crow's (Orison).</span>");
     out += row("Fit", "<span class='note'>At the ship in your hangar; mobiGlas Vehicle Loadout can't attach mounts. Insurance doesn't list it, so after a claim the mount and its guns are gone. Take the guns off before you remove it.</span>");
     return out + noteRow(mo.n) + "</div>";
   }
@@ -4272,25 +4301,21 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var t = load() || {}, cs = getComputedStyle(document.documentElement);
     function cur(k) { return t[k] || (cs.getPropertyValue("--" + k) || "#000000").trim(); }
     var on = Object.keys(PRE).filter(function (k) { var p = PRE[k]; return t.bg === p.bg && t.surface === p.surface && t.fg === p.fg && t.accent === p.accent; })[0] || (t.bg ? "custom" : "");
-    box.innerHTML = "<span class='label'>Colours</span><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
+    function tick(attr, on, t) { return "<label class='own'><input type='checkbox' " + attr + (on ? " checked" : "") + "> " + t + "</label>"; }
+    box.innerHTML = "<h3 class='sub-h'>Show</h3><div class='setchk'>" + tick("data-perfpick", perfPref(), "Performance: FPS, CPU, GPU, ping and server") + tick("data-vitpick", vitPref(), "Vitals: health, oxygen, food, water and helmet") +
+      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow") + "</div>" +
+      "<label class='setsize'><span>Text size, overlay and second screen</span><input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label>" +
+      "<h3 class='sub-h'>Overlay colours</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
         return "<button type='button' class='ovsw' data-ovpre='" + k + "' aria-pressed='" + (on === k) + "' style='background:" + p.bg + ";color:" + p.fg + ";border-color:" + (on === k ? p.accent : p.surface) + "'>" +
           "<span class='ovdots'><i style='background:" + p.surface + "'></i><i style='background:" + p.fg + "'></i><i style='background:" + p.accent + "'></i></span>" +
           "<span>" + p.name + "</span><span class='ovtick' style='color:" + p.accent + "'>" + (on === k ? "\u2713" : "") + "</span></button>"; }).join("") + "</div>" +
-      "<p class='note' id='ov-setmsg' aria-live='polite' style='margin:0'>" + (on === "custom" ? "Using your own colours \u2713 Saved." : on ? "Using " + PRE[on].name + " \u2713 Saved." : "Using the site's colours.") + "</p>" +
-      "<div class='ovset'>" + KEYS.map(function (k) { return "<label>" + k[1] + "<input type='color' data-ovcol='" + k[0] + "' value='" + esc(/^#[0-9a-f]{6}$/i.test(cur(k[0])) ? cur(k[0]) : "#000000") + "'></label>"; }).join("") +
-      "<label>Text size <input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label></div>" +
-      "<label style='display:flex;gap:8px;align-items:center;font-size:.9rem'>Clock <select data-clockpick style='width:auto'>" + [["", "Automatic"], ["24", "24-hour"], ["12", "12-hour"]].map(function (o) { return "<option value='" + o[0] + "'" + (clockPref() === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" +
-      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-ovfit style='width:auto'" + (get("vmb-ovfit", "1") === "1" ? " checked" : "") + "> Shrink to fit when the window is narrow</label>" +
-      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-perfpick style='width:auto'" + (perfPref() ? " checked" : "") + "> Show performance: FPS, CPU, GPU, ping and server</label>" +
-      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-vitpick style='width:auto'" + (vitPref() ? " checked" : "") + "> Show vitals: health, oxygen, food, water and helmet</label>" +
-      "<label style='display:flex;gap:6px;align-items:center;font-size:.9rem'><input type='checkbox' data-saypick style='width:auto'" + (localStorage.getItem("vmb-say") !== "0" ? " checked" : "") + "> Say \u201cput on your helmet\u201d out loud</label>" +
-      "<p style='margin:0'><button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
+      "<div class='ovset'>" + KEYS.map(function (k) { return "<label>" + k[1] + "<input type='color' data-ovcol='" + k[0] + "' value='" + esc(/^#[0-9a-f]{6}$/i.test(cur(k[0])) ? cur(k[0]) : "#000000") + "'></label>"; }).join("") + "</div>" +
+      "<p class='note' aria-live='polite'><span id='ov-setmsg'>" + (on === "custom" ? "Using your own colours." : on ? "Using " + PRE[on].name + "." : "Using the site's colours.") + "</span> <button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
   }
   function setTab(k) {
     set("vmb-ovtab", k);
     document.querySelectorAll("[data-ovtab]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ovtab === k)); });
-    document.querySelectorAll(".ovl [data-ovp]").forEach(function (p) { var w = p.dataset.ovp; p.hidden = k === "all" ? w === "settings" : w !== k; });
-    if (k === "settings") drawSet();
+    document.querySelectorAll(".ovl [data-ovp]").forEach(function (p) { var w = p.dataset.ovp; p.hidden = k !== "all" && w !== k; });
     if (k === "search") { var q = $("ov-q"); if (q) q.focus(); }
   }
   document.addEventListener("click", function (e) {
@@ -4308,10 +4333,16 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (t.dataset.ovcol) th[t.dataset.ovcol] = t.value; else th.size = Number(t.value);
     set("vmb-ovtheme", JSON.stringify(th)); apply();
     if (!t.dataset.ovcol) return;
-    var m = $("ov-setmsg"); if (m) m.textContent = "Using your own colours \u2713 Saved.";
+    var m = $("ov-setmsg"); if (m) m.textContent = "Using your own colours.";
     document.querySelectorAll("[data-ovpre]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); var tk = b.querySelector(".ovtick"); if (tk) tk.textContent = ""; });
   });
-  apply(); setTab(get("vmb-ovtab", "all"));
+  apply(); if (get("vmb-ovtab", "all") === "settings") set("vmb-ovtab", "all"); setTab(get("vmb-ovtab", "all"));
+  // one Settings window for the site, the overlay and the second screen
+  document.addEventListener("click", function (e) {
+    var d = $("setdlg"), t = e.target; if (!t.closest) return;
+    if (t.closest("[data-setopen]")) { drawSet(); if (!d.open) d.showModal(); }
+    else if (d.open && (t === d || t.closest("[data-setclose]") || t.closest("#setdlg [data-go]"))) d.close();
+  });
 })();
 
 // ---------- Overlay server log: type in the shard/server you got and any error ----------
@@ -4495,7 +4526,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!snap || snap.status !== "live") { if (!box.hidden) box.hidden = true; return; }
     var s = snap, h = "", l = s.loc;
     h += "<div class='row'>" + item("here", "<strong>" + esc(l ? l.place : "Unknown") + "</strong>" + (l && l.body && l.body !== l.place ? " <span>" + esc(l.body) + "</span>" : "")) +
-      (l && l.jurisdiction ? item("law", esc(l.jurisdiction) + (l.armistice ? ", armistice" : ""), l.armistice ? "good" : "") : "") +
+      (l && l.jurisdiction ? item("law", l.armistice ? "Armistice zone" : esc(l.jurisdiction), l.armistice ? "good" : "") : "") +
       (s.crime ? item("crime", "CrimeStat " + s.crime, "bad") : "") +
       (s.uec != null ? item("uec", "<strong>" + num(s.uec) + "</strong> aUEC", "end") : "") + "</div>";
     if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + (s.ship.faces ? (s.ship.shields == null || shRest(s.ship) ? "" : "<span class='it" + (s.ship.shields < 25 ? " bad" : "") + "'>" + shieldView(s.ship, true) + "<span class='k'>Shields</span> <strong>" + s.ship.shields + "%</strong></span>") : shRest(s.ship) ? "" : bar("shield", "Shields", s.ship.shields)) +
@@ -4523,9 +4554,6 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (local && reach && cfg) {
       h += "<div class='rowf'><div><label class='label' for='tel-pass'>Game Telemetry passphrase</label><input id='tel-pass' type='password' autocomplete='off' spellcheck='false' placeholder='" + (cfg.hasPassphrase ? "Saved. Paste a new one to change it" : "From the game's options") + "' style='min-width:280px'></div><button type='button' class='btn primary' data-telpass>Save</button></div>";
       h += "<label class='own'><input type='checkbox' id='tel-follow'" + (get("vmb-tel-follow", "1") === "1" ? " checked" : "") + "> Set <em>I am at</em> from the game</label>";
-      h += "<label class='own'><input type='checkbox' data-perfpick" + (perfPref() ? " checked" : "") + "> Show performance: FPS, CPU, GPU, ping and server (needs Game Telemetry Debug Info)</label>";
-      h += "<label class='own'><input type='checkbox' data-vitpick" + (vitPref() ? " checked" : "") + "> Show vitals: health, oxygen, food, water and whether you need your helmet</label>";
-      h += "<label class='own'><input type='checkbox' data-saypick" + (localStorage.getItem("vmb-say") !== "0" ? " checked" : "") + "> Say \u201cput on your helmet\u201d out loud when your oxygen drops in bad air</label>";
       h += "<label class='own'><input type='checkbox' id='tel-lan'" + (cfg.lan ? " checked" : "") + "> Let my phone read it over home Wi-Fi</label>";
       if (cfg.lan) h += "<p class='res-note' style='margin:0'>In the MyVers app on the phone, open Tools and enter<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
         ((cfg.urls || []).length > 1 ? " <span class='note'>(or " + esc(cfg.urls.slice(1).join(", ")) + ")</span>" : "") + "<br>Pairing code <code class='big'>" + esc(cfg.pair) + "</code> <button type='button' class='btn' data-telnewpair>New code</button></p>" +
@@ -4556,21 +4584,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   // shields always drop in NAV mode: show them as resting, not as a red 0%
   function shRest(sh) { return sh.mode === "navigation" && !sh.shields; }
-  function shieldView(sh, mini) {
-    var rest = shRest(sh), all = rest ? null : sh.shields, f = (sh.faces || []).map(function (v) { return rest ? null : v; }), n = f.length, w = mini ? 7 : 5, r = mini ? 42 : 43, names = ["Front", "Back", "Left", "Right"], spans;
-    // angles clockwise from the nose; the game sends the faces as front, back, left, right
-    spans = n >= 4 ? [[-38, 38], [142, 218], [232, 308], [52, 128]] : n === 2 ? [[-84, 84], [96, 264]] : [];
-    var h = "<svg class='shv" + (mini ? " ic" : "") + "' viewBox='" + (mini ? "0 0 100 100" : "-12 -8 124 116") + "' aria-hidden='true'" + (mini ? " width='15' height='15'" : "") + ">";
-    if (!mini) h += "<circle cx='50' cy='50' r='33' fill='none' stroke='var(--line)' stroke-width='.6'/><circle cx='50' cy='50' r='22' fill='none' stroke='var(--line)' stroke-width='.6' stroke-dasharray='1 2.5'/>";
-    if (spans.length) spans.forEach(function (a, i) {
-      var v = f[i];
-      h += "<path d='" + arc(a[0], a[1], r) + "' fill='none' stroke='var(--bar-track)' stroke-width='" + w + "' stroke-linecap='round'/>" +
-        "<path class='shf' d='" + arc(a[0], a[1], r) + "' fill='none' stroke='" + lvlCol(v) + "' stroke-width='" + w + "' stroke-linecap='round' opacity='" + (v == null ? 1 : (0.25 + 0.75 * v / 100).toFixed(2)) + "'><title>" + names[i] + " " + (v == null ? "-" : v + "%") + "</title></path>";
-    });
-    else h += "<circle cx='50' cy='50' r='" + r + "' fill='none' stroke='" + lvlCol(all) + "' stroke-width='" + w + "' opacity='" + (all == null ? 1 : (0.25 + 0.75 * all / 100).toFixed(2)) + "'/>";
-    h += "<path d='M50 20L56 40 74 57v7l-18-4-1 12 7 6v3l-12-3-12 3v-3l7-6-1-12-18 4v-7l18-17z' fill='" + (mini ? "currentColor" : "var(--bg)") + "' stroke='" + lvlCol(sh.hull) + "' stroke-width='" + (mini ? 3 : 1.4) + "' stroke-linejoin='round'/>";
-    if (!mini && spans.length) h += (n === 2 ? [[50, -1, 0], [50, 107, 1]] : [[50, -1, 0], [50, 107, 1], [-5, 52.5, 2], [105, 52.5, 3]]).map(function (p) { return "<text x='" + p[0] + "' y='" + p[1] + "' text-anchor='middle' class='shn'>" + (f[p[2]] == null ? "" : f[p[2]]) + "</text>"; }).join("");
-    return h + "</svg>";
+  // where each shield face sits, in angles clockwise from the nose; the game sends them as front, back, left, right
+  function FACES(n) { return n >= 4 ? [[-38, 38], [142, 218], [232, 308], [52, 128]] : n === 2 ? [[-84, 84], [96, 264]] : []; }
+  // the small shield icon in the overlay's live bar
+  function shieldView(sh) {
+    var rest = shRest(sh), all = rest ? null : sh.shields, f = (sh.faces || []).map(function (v) { return rest ? null : v; }), sp = FACES(f.length);
+    function op(v) { return v == null ? 1 : (0.25 + 0.75 * v / 100).toFixed(2); }
+    return "<svg class='shv ic' viewBox='0 0 100 100' width='15' height='15' aria-hidden='true'>" + (sp.length ? sp.map(function (a, i) { return "<path d='" + arc(a[0], a[1], 42) + "' fill='none' stroke='" + lvlCol(f[i]) + "' stroke-width='7' opacity='" + op(f[i]) + "'/>"; }).join("")
+      : "<circle cx='50' cy='50' r='42' fill='none' stroke='" + lvlCol(all) + "' stroke-width='7' opacity='" + op(all) + "'/>") + "<path d='" + SHAPE.fighter + "' fill='currentColor' transform='translate(18 18) scale(.64)'/></svg>";
   }
   // ---- the second screen (#dash): a Flight and an On foot layout that switch by themselves, a red alert, and one
   // status line. Every panel is its own slot and is only redrawn when its own content changes, so the speed can
@@ -4578,7 +4599,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var VIEWS = { auto: "Auto", flight: "Flight", foot: "On foot" };
   function viewPref() { var v = get("vmb-dashview", "auto"); return VIEWS[v] ? v : "auto"; }
   function viewNow(s) { var p = viewPref(); return p !== "auto" ? p : s.ship ? "flight" : "foot"; }
-  function slot(k, cls) { return "<section class='hc" + (cls ? " " + cls : "") + "' data-s='" + k + "'></section>"; }
+  function slot(k, cls, tag) { return "<" + (tag || "section") + " class='" + (cls == null ? "panel" : cls) + "' data-s='" + k + "'></" + (tag || "section") + ">"; }
   function head(icon, t, right) { return "<div class='hk'>" + ic(icon) + "<span>" + esc(t) + "</span>" + (right ? "<b>" + right + "</b>" : "") + "</div>"; }
   // a level as twenty blocks
   function blocks(icon, label, v, low) { if (low == null) low = 25; var c = v == null ? "var(--line)" : v < low ? "var(--bad)" : low && v < 50 ? "var(--copper)" : "var(--accent)";
@@ -4588,7 +4609,70 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function dist(m) { return m == null ? ["-", ""] : Math.abs(m) >= 10000 ? [num(Math.round(m / 100) / 10), "km"] : [num(m), "m"]; }
   function spd(v) { return v == null ? ["-", ""] : v >= 10000 ? [num(Math.round(v / 1000)), "km/s"] : [num(v), "m/s"]; }
   function modeTxt(m) { return m === "scm" ? "SCM" : m === "navigation" ? "NAV" : m === "stealth" ? "Stealth" : ""; }
-  function compass(d) { return ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"][Math.round(d / 45) % 8]; }
+
+  // ---- the hologram: one outline drawn in eight layers, stacked in 3D by CSS. Our own simple shapes, no game models.
+  var SHAPE = {
+    fighter: "M50 3L54 22 56 40 62 46 90 64v8l-26-6-1 12 9 8v5l-15-3-3 6h-8l-3-6-15 3v-5l9-8-1-12-26 6v-8l28-18 6-6 2-18z",
+    heavy: "M40 14h20l6 12v16l16 6v20l-16 4v10l-8 6H42l-8-6V72l-16-4V48l16-6V26z",
+    rover: "M36 22h28l6 9v38l-6 9H36l-6-9V31zM22 30h6v14h-6zM72 30h6v14h-6zM22 56h6v14h-6zM72 56h6v14h-6z",
+    suit: "M50 6a9 10 0 0 1 9 10c0 5-2 8-4 10v4l15 5 7 30-3 26h-6l1-23-5-17-2 25 4 30-3 38 4 8H54l-1-9-3-42-3 42-1 9H33l4-8-3-38 4-30-2-25-5 17 1 23h-6l-3-26 7-30 15-5v-4c-2-2-4-5-4-10a9 10 0 0 1 9-10z"
+  };
+  function shapeOf(sh) { return sh.ground ? "rover" : /hull [a-e]|caterpillar|railen|hercules|starlifter|starlancer|raft|freelancer|carrack|reclaimer|ironclad|galaxy|liberator|hammerhead|polaris|idris|perseus|orion|mole|cutlass|corsair|constellation|400i|600i|890|merchantman|valkyrie|zeus/i.test(sh.name || "") ? "heavy" : "fighter"; }
+  function holo(shape, col, tall) { var h = ""; for (var i = 0; i < 8; i++) h += "<svg viewBox='0 0 100 " + (tall ? 172 : 100) + "' style='--i:" + i + "' aria-hidden='true'><path d='" + SHAPE[shape] + "' fill='" + col + "' fill-opacity='" + (i === 7 ? .16 : .05) + "' stroke='" + col + "' stroke-opacity='" + (i === 7 ? 1 : i === 0 ? .6 : .22) + "' stroke-width='" + (i === 7 ? 1 : .6) + "' stroke-linejoin='round'/></svg>"; return h; }
+  // the ground plane under the ship: range rings, ticks and one arc per shield face
+  function shieldPlane(sh) {
+    var rest = shRest(sh), f = (sh.faces || []).map(function (v) { return rest ? null : v; }), n = f.length, all = rest ? null : sh.shields, sp = FACES(n), h = "<svg viewBox='0 0 100 100' aria-hidden='true'>";
+    [24, 34].forEach(function (r) { h += "<circle cx='50' cy='50' r='" + r + "' fill='none' stroke='var(--accent)' stroke-opacity='.22' stroke-width='.4'/>"; });
+    h += "<circle cx='50' cy='50' r='48' fill='none' stroke='var(--accent)' stroke-opacity='.4' stroke-width='1.4' stroke-dasharray='.35 2.163'/>";
+    if (!sp.length) h += "<circle cx='50' cy='50' r='43' fill='none' stroke='" + lvlCol(all) + "' stroke-width='3.4'/>";
+    sp.forEach(function (a, i) { var v = f[i]; h += "<path d='" + arc(a[0], a[1], 43) + "' fill='none' stroke='" + lvlCol(v) + "' stroke-width='3.4' opacity='" + (v == null ? 1 : (.3 + .7 * v / 100).toFixed(2)) + "'/>"; });
+    return h + "</svg>";
+  }
+  function faceRow(sh) {
+    var f = sh.faces || [], nm = f.length === 2 ? ["Front", "Back"] : ["Front", "Back", "Left", "Right"];
+    if (shRest(sh)) return "<span class='mut'>Shields are down in NAV</span>";
+    return f.length < 2 ? "" : f.slice(0, 4).map(function (v, i) { return "<span>" + nm[i] + " <b style='color:" + lvlCol(v) + "'>" + v + "</b></span>"; }).join("");
+  }
+  // speed dial, against the fastest you have flown since this page opened
+  var topSpeed = 300;
+  function dial(v) {
+    if (v != null && v < 5000) topSpeed = Math.max(topSpeed, v);
+    var p = v == null ? 0 : Math.min(1, v / topSpeed);
+    return "<svg class='dial' viewBox='0 0 100 100' aria-hidden='true'><path d='" + arc(-130, 130, 46) + "' fill='none' stroke='var(--accent)' stroke-opacity='.45' stroke-width='3' stroke-dasharray='.5 3.67'/><path d='" + arc(-130, 130, 40) + "' fill='none' stroke='var(--bar-track)' stroke-width='4'/>" +
+      (p > .01 ? "<path d='" + arc(-130, -130 + 260 * p, 40) + "' fill='none' stroke='var(--accent)' stroke-width='4'/>" : "") + "</svg>";
+  }
+  function tape(d) {
+    if (d == null) return "";
+    var h = "<svg class='tape' viewBox='-50 0 100 20' aria-hidden='true'><path d='M0 0l2.5 4h-5z' fill='var(--accent)'/>", a = Math.ceil((d - 50) / 10) * 10, N = { 0: "N", 90: "E", 180: "S", 270: "W" };
+    for (; a <= d + 50; a += 10) { var m = ((a % 360) + 360) % 360, x = (a - d).toFixed(1); h += "<path d='M" + x + " 6v" + (m % 30 ? 3 : 5) + "' stroke='var(--muted)' stroke-width='.5'/>" + (m % 30 ? "" : "<text x='" + x + "' y='18.5' text-anchor='middle'>" + (N[m] || m) + "</text>"); }
+    return h + "</svg>";
+  }
+
+  // ---- the event log: what changed since the last reading. Kept in this window only.
+  var LOG = [], prevS = null;
+  function note(txt, cls) { LOG.unshift({ t: Date.now(), txt: txt, cls: cls || "" }); if (LOG.length > 40) LOG.pop(); }
+  function watch(s) {
+    var p = prevS; prevS = s; if (s.status !== "live") { prevS = null; return; }
+    if (!p) { note("Live data connected", "good"); return; }
+    var a = p.ship, b = s.ship, x, y;
+    if (!a && b) note("Took a seat in " + b.name); if (a && !b) note("Left " + a.name);
+    if (a && b && a.name === b.name) {
+      if (a.gear !== b.gear && /ed$/.test(b.gear || "")) note(gear(b)); if (!a.landed && b.landed) note("Landed", "good"); if (a.landed && !b.landed) note("Took off");
+      if (a.mode !== b.mode && modeTxt(b.mode)) note("Switched to " + modeTxt(b.mode));
+      (b.off || []).forEach(function (k) { if ((a.off || []).indexOf(k) < 0) note(OFFN[k] + " switched off", "warn"); }); (a.off || []).forEach(function (k) { if ((b.off || []).indexOf(k) < 0 && b.systems && b.systems[k] === "on") note(OFFN[k] + " back on", "good"); });
+      if (b.hull < 50 && a.hull >= 50 || b.hull < 25 && a.hull >= 25) note("Hull at " + b.hull + "%", "bad");
+      if (!shRest(b) && a.shields >= 25 && b.shields < 25) note("Shields at " + b.shields + "%", "bad");
+      x = a.lights && a.lights.misl; y = b.lights && b.lights.misl; if (/m[ai]/.test(y || "") && !/m[ai]/.test(x || "")) note("Incoming missile", "bad");
+    }
+    x = p.qt && p.qt.state; y = s.qt && s.qt.state; if (x !== "traveling" && y === "traveling") note("Quantum jump to " + (s.qt.to || "unknown")); if (x === "traveling" && y !== "traveling") note("Dropped out of quantum", "good");
+    if (p.loc && s.loc && p.loc.place !== s.loc.place) note("Arrived at " + s.loc.place); if (p.loc && s.loc && !p.loc.armistice && s.loc.armistice) note("Entered an armistice zone"); if (p.loc && s.loc && p.loc.armistice && !s.loc.armistice) note("Left the armistice zone", "warn");
+    if (p.uec != null && s.uec != null && p.uec !== s.uec) { x = s.uec - p.uec; note((x > 0 ? "Got " : "Paid ") + num(Math.abs(x)) + " aUEC", x > 0 ? "good" : ""); }
+    if (s.crime > p.crime) note("CrimeStat " + s.crime, "bad"); if (p.crime && !s.crime) note("CrimeStat cleared", "good");
+    if (p.me && s.me) { if (p.me.air && s.me.air === false) note("The air is bad here", "warn"); if (!noHelmet(p.me) && noHelmet(s.me)) note("Oxygen dropping: helmet off?", "bad"); }
+    x = p.contract; y = s.contract; if (y && (!x || x.title !== y.title)) note("Tracking " + y.title); else if (x && y && y.done > x.done) note("Objective done: " + y.done + " of " + y.total, "good");
+  }
+  function logHtml() { return head("clock", "Event log") + "<ul class='elog'>" + LOG.map(function (e) { return "<li" + (e.cls ? " class='l-" + e.cls + "'" : "") + "><time>" + hhmm(e.t) + "</time>" + esc(e.txt) + "</li>"; }).join("") + "</ul>"; }
+
   // the red alert, the most urgent first: [text, keeps flashing?]
   function alertNow(s) {
     var sh = s.ship, m = s.me;
@@ -4599,86 +4683,95 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (vitPref() && m && m.health != null && m.health < 25) return ["Your health is low: " + m.health + "%", false];
     return null;
   }
-  var LAMP = [["pwr", "Power"], ["thr", "Thrust"], ["wpn", "Guns"], ["shld", "Shields"], ["cool", "Cooling"], ["qdrv", "Quantum"], ["radr", "Radar"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]];
-  var LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
 
+  // ---- panels
   function tripHtml(q) {
-    if (q.state === "traveling") return head("qt", "Quantum to " + (q.to || "your destination")) + big(esc(eta(q.eta) || "-"), "", q.km != null ? num(q.km) + " km to go" : "", "hot");
-    return head("qt", q.to ? "Quantum to " + q.to : "Quantum drive") + big(q.state === "aligning" ? "Spooling" : q.state === "cooldown" ? "Cooling down" : esc(q.state), "", "") + (q.state === "aligning" ? blocks("qt", "Spool", q.spool || 0, 0) : "");
+    if (!q) return head("qt", "Quantum") + "<div class='ht mut'>No jump planned</div>";
+    if (q.state === "traveling") return head("qt", "Quantum", q.km != null ? num(q.km) + " km" : "") + big(esc(eta(q.eta) || "-"), "", "To " + esc(q.to || "your destination"), "hot");
+    return head("qt", "Quantum") + "<div class='ht'>" + esc(q.to || (q.state === "cooldown" ? "Cooling down" : "Spooling")) + "</div>" + (q.state === "aligning" ? blocks("qt", "Spooling", q.spool || 0, 0) : "<div class='hs'>Cooling down</div>");
   }
   function missionHtml(c) {
+    if (!c) return head("mission", "Mission") + "<div class='ht mut'>No mission tracked</div>";
     return head("mission", "Mission", c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "<div class='ht'>" + esc(c.title) + "</div>" +
-      (c.objective || c.total ? "<div class='hs'>" + (c.objective ? esc(c.objective) : "") + (c.total ? " <span class='mut'>(" + c.done + " of " + c.total + " done)</span>" : "") + "</div>" : "");
+      (c.objective ? "<div class='hs'>" + esc(c.objective) + "</div>" : "") + (c.total ? "<div class='pips'>" + Array.apply(null, Array(Math.min(12, c.total))).map(function (_, i) { return "<i" + (i < c.done ? " class='on'" : "") + "></i>"; }).join("") + "<span>" + c.done + " of " + c.total + " done</span></div>" : "");
   }
-  function airHtml(m) { var bad = airBad(m); return airTxt(m) ? "<div class='air " + (bad ? "bad" : m.air === false ? "warn" : "good") + "'>" + ic("helmet") + "<span>" + airTxt(m) + "</span></div>" : ""; }
-  function vitals(m) { return "<div class='lvs'>" + blocks("heart", "Health", m.health) + blocks("o2", "Oxygen", m.o2, 60) + blocks("food", "Food", m.food) + blocks("water", "Water", m.water) + "</div>"; }
+  function airHtml(m) { return airTxt(m) ? "<div class='air " + (airBad(m) ? "bad" : m.air === false ? "warn" : "good") + "'>" + ic("helmet") + "<span>" + airTxt(m) + "</span></div>" : ""; }
+  var SYS8 = [["powerplants", "Power plant", "power", "pwr"], ["engines", "Engines", "perf", "thr"], ["shield_generators", "Shields", "shield", "shld"], ["weapons", "Weapons", "mission", "wpn"], ["coolers", "Coolers", "fuel", "cool"], ["sensors", "Radar", "here", "radr"], ["life_support", "Life support", "o2"], ["gravity_generators", "Gravity", "grav"]];
+  function systemsHtml(sh) {
+    return head("power", "Ship systems", modeTxt(sh.mode)) + "<div class='sys'>" + SYS8.map(function (x) {
+      var on = sh.systems && sh.systems[x[0]], l = sh.lights && x[3] && sh.lights[x[3]], rest = x[0] === "shield_generators" && shRest(sh);
+      var st = rest ? ["", "Down in NAV"] : on === "off" ? ["bad", "Off"] : on !== "on" ? ["none", "Not seen"] : l === "major" ? ["bad", "Warning"] : l === "minor" ? ["warn", "Caution"] : ["good", "Online"];
+      return "<div class='" + st[0] + "'>" + ic(x[2]) + "<span>" + x[1] + "</span><b>" + st[1] + "</b></div>"; }).join("") + "</div>";
+  }
+  var AST = [["coupled", "Coupled"], ["gsafe", "G-safe"], ["gravcomp", "Gravity comp."], ["esp", "Aim assist"], ["cruise", "Cruise"], ["proximity", "Proximity"]];
+  function assistHtml(sh) {
+    var a = sh.assists || {}, l = [["Lights", sh.lamp], ["Doors locked", sh.locked]].concat(sh.vtol ? [["VTOL", sh.vtol === "deployed"]] : []).concat(AST.filter(function (x) { return a[x[0]] != null; }).map(function (x) { return [x[1], a[x[0]]]; }));
+    return head("gear", "Flight controls") + "<div class='tog'>" + l.map(function (x) { return "<div" + (x[1] ? " class='on'" : "") + "><span>" + x[0] + "</span><b>" + (x[1] ? "On" : "Off") + "</b></div>"; }).join("") + "</div>";
+  }
+  function gunsHtml(sh) {
+    return head("mission", "Weapons") + "<div class='trio'><div><b" + (sh.guns && sh.guns[0] < sh.guns[1] ? " class='mid'" : "") + ">" + (sh.guns ? sh.guns[0] + "/" + sh.guns[1] : "-") + "</b><span>Guns ready</span></div><div><b" + (sh.decoy != null && sh.decoy < 5 ? " class='bad'" : "") + ">" + (sh.decoy == null ? "-" : sh.decoy) + "</b><span>Decoys</span></div><div><b" + (sh.noise === 0 ? " class='bad'" : "") + ">" + (sh.noise == null ? "-" : sh.noise) + "</b><span>Noise</span></div></div>";
+  }
 
-  // which slots there are, and what goes in each
   function flightView(s) {
-    var sh = s.ship, me = vitPref() && s.me, go = s.qt && s.qt.state === "traveling", v = spd(sh.speed), alt = dist(sh.alt != null ? sh.alt : sh.radar), f = {};
-    f.shipname = head("ship", sh.maker || "Your ship", modeTxt(sh.mode)) + "<div class='ht big'>" + esc(sh.name || "Ship") + "</div>";
-    f.shipview = shieldView(sh) + "<div class='shcap'>" + (shRest(sh) ? "Shields are down in NAV" : sh.shields == null ? "" : "Shields <b" + (sh.shields < 25 ? " class='bad'" : "") + ">" + sh.shields + "%</b>") + "</div>";
-    f.shipbars = "<div class='lvs'>" + blocks("hull", "Hull", sh.hull) + blocks("fuel", "Hydrogen", sh.fuel) + blocks("qfuel", "Quantum fuel", sh.qfuel) + (sh.boost != null ? blocks("qt", "Boost", sh.boost) : "") + "</div>";
-    f.shipchips = (sh.landed ? chip("Landed", "good", "land") : "") + (gear(sh) ? "<span class='chip" + (sh.gear === "deployed" ? " good" : "") + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
-    f.lead = go ? tripHtml(s.qt) : head("perf", "Speed") + big(v[0], v[1], "");
-    f.alt = go ? head("perf", "Speed") + big(v[0], v[1], "") : head("land", "Altitude") + big(alt[0], alt[1], sh.radar != null && sh.alt != null ? dist(sh.radar).join(" ") + " above ground" : sh.alt == null && sh.radar == null ? "In open space" : "");
-    f.hdg = head("here", "Heading") + big(sh.hdg == null ? "-" : ("00" + sh.hdg).slice(-3), "°", sh.hdg == null ? "" : compass(sh.hdg));
+    var sh = s.ship, me = vitPref() && s.me, v = spd(sh.speed), alt = dist(sh.alt != null ? sh.alt : sh.radar), f = {};
+    f.shipname = "<div class='ht big'>" + esc(sh.name || "Ship") + "</div><div class='hs mut'>" + esc(sh.maker || "") + "</div>";
+    f.plane = shieldPlane(sh); f.body = holo(shapeOf(sh), lvlCol(sh.hull));
+    f.faces = faceRow(sh);
+    f.shipbars = blocks("hull", "Hull", sh.hull) + blocks("shield", "Shields", shRest(sh) ? null : sh.shields);
+    f.gear = (gear(sh) ? "<span class='chip" + (sh.gear === "deployed" ? " good" : sh.gear === "retracted" ? "" : " warn") + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + (sh.landed ? chip("Landed", "good", "land") : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
+    f.speed = head("perf", "Speed", sh.boosting ? "Boost" : "") + "<div class='spd' style='--n:" + v[0].length + "'>" + big(v[0], v[1], "") + dial(sh.speed) + "</div>" + (sh.boost != null ? blocks("qt", "Boost", sh.boost) : "");
+    f.alt = head("land", "Altitude") + big(alt[0], alt[1], sh.radar != null && sh.alt != null ? dist(sh.radar).join(" ") + " above ground" : sh.alt == null && sh.radar == null ? "Open space" : "Above ground");
+    f.hdg = head("here", "Heading") + big(sh.hdg == null ? "-" : ("00" + sh.hdg).slice(-3), "\u00b0", "", "deg") + tape(sh.hdg);
     f.vs = head("grav", "Climb rate") + big(sh.vs == null ? "-" : (sh.vs > 0 ? "+" : "") + sh.vs, "m/s", !sh.vs ? "Level" : sh.vs > 0 ? "Climbing" : "Descending");
-    f.gl = head("perf", "G-force") + big(sh.gl == null ? "-" : sh.gl.toFixed(1), "G", "", sh.gl >= 8 ? "bad" : "");
-    var right = "<div class='hnum'>" + slot("lead", "lead") + slot("alt") + slot("hdg") + slot("vs") + slot("gl") + "</div>", pair = "";
-    if (s.qt && !go) { f.trip = tripHtml(s.qt); pair += slot("trip"); }
-    if (s.contract) { f.mission = missionHtml(s.contract); pair += slot("mission"); }
-    if (pair) right += "<div class='hrow'>" + pair + "</div>";
-    pair = "";
-    if (me) { f.you = head("heart", "You", me.bpm ? me.bpm + " bpm" : "") + vitals(me) + airHtml(me); pair += slot("you", "grow"); }
-    if (sh.guns || sh.decoy != null || sh.noise != null) {
-      f.guns = head("mission", "Weapons") + "<div class='trio'>" + (sh.guns ? "<div><b" + (sh.guns[0] < sh.guns[1] ? " class='mid'" : "") + ">" + sh.guns[0] + "/" + sh.guns[1] + "</b><span>guns ready</span></div>" : "") +
-        (sh.decoy != null ? "<div><b" + (sh.decoy < 5 ? " class='bad'" : "") + ">" + sh.decoy + "</b><span>decoys</span></div>" : "") + (sh.noise != null ? "<div><b" + (sh.noise < 1 ? " class='bad'" : "") + ">" + sh.noise + "</b><span>noise</span></div>" : "") + "</div>";
-      pair += slot("guns"); }
-    if (pair) right += "<div class='hrow stretch'>" + pair + "</div>";
-    return { html: "<div class='hud flight'><div class='hship'>" + slot("shipname", "bare") + slot("shipview", "bare view") + slot("shipbars", "bare") + slot("shipchips", "bare chips") + "</div><div class='hright'>" + right + "</div></div>", f: f };
+    f.gl = head("perf", "G-force") + big(sh.gl == null ? "-" : sh.gl.toFixed(1), "G", "", sh.gl >= 8 ? "bad" : "") + "<div class='lv'><i style='--v:" + Math.min(100, Math.round((sh.gl || 0) / 12 * 20) * 5) + "%;--c:var(" + (sh.gl >= 8 ? "--bad" : "--accent") + ")'></i></div>";
+    f.systems = systemsHtml(sh); f.trip = tripHtml(s.qt); f.mission = missionHtml(s.contract); f.guns = gunsHtml(sh);
+    f.fuel = head("fuel", "Fuel") + "<div class='lvs'>" + blocks("fuel", "Hydrogen", sh.fuel) + blocks("qfuel", "Quantum", sh.qfuel) + "</div>"; f.assist = assistHtml(sh);
+    if (me) f.you = head("heart", "You", me.bpm ? me.bpm + " bpm" : "") + "<div class='lvs'>" + blocks("heart", "Health", me.health) + blocks("o2", "Oxygen", me.o2, 60) + blocks("food", "Food", me.food) + blocks("water", "Water", me.water) + "</div>" + airHtml(me);
+    f.log = logHtml();
+    return { f: f, html: "<div class='hud flight'><div class='panel left'>" + slot("shipname", "", "div") + "<div class='holo'><div class='stage'>" + slot("plane", "plane", "div") + slot("body", "layers", "div") + "</div></div>" + slot("faces", "faces", "div") + slot("shipbars", "lvs", "div") + slot("gear", "chips", "div") + "</div>" +
+      "<div class='midcol'>" + slot("speed", "panel wide") + slot("alt") + slot("hdg") + slot("vs") + slot("gl") + slot("systems", "panel full") + slot("trip", "panel half") + slot("mission", "panel half") + "</div>" +
+      "<div class='rightcol'>" + slot("fuel") + slot("assist") + slot("guns") + (me ? slot("you") : "") + slot("log", "panel grow") + "</div></div>" };
   }
   function footView(s) {
-    var me = vitPref() && s.me, l = s.loc || {}, f = {}, right = "";
-    f.place = head("here", "You are at", l.armistice ? "Armistice zone" : "") + "<div class='ht big'>" + esc(l.place || "Unknown") + "</div><div class='hs'>" + esc([l.body, l.system].filter(function (x, i, a) { return x && x !== l.place && a.indexOf(x) === i; }).join(", ")) + (l.jurisdiction ? " <span class='mut'>" + esc(l.jurisdiction) + " law</span>" : "") + "</div>";
-    right += "<div class='hrow'>" + slot("place") + "</div>";
+    var me = vitPref() && s.me, f = {}, mid = "";
     if (me) {
+      f.body = holo("suit", me.health == null ? "var(--accent)" : lvlCol(me.health), true); f.air = airHtml(me);
+      f.mood = me.drunk ? chip(["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)], me.drunk > 1 ? "bad" : "warn") : "";
+      [["health", "heart", "Health"], ["o2", "o2", "Oxygen", 60], ["food", "food", "Food"], ["water", "water", "Water"]].forEach(function (x) { f[x[0]] = blocks(x[1], x[2], me[x[0]], x[3]); mid += slot(x[0], "panel vit"); });
       f.g = head("grav", "Gravity") + big(me.g == null ? "-" : me.g < 0.05 ? "0" : me.g.toFixed(2), "G", me.g < 0.05 ? "Weightless" : "");
       f.atm = head("o2", "Pressure") + big(me.atm == null ? "-" : me.atm.toFixed(2), "atm", me.atm < 0.5 ? "Too low" : "", me.atm < 0.5 ? "bad" : "");
-      f.out = head("here", "Outside") + big(me.outside == null ? "-" : me.outside, "°C", "");
-      f.body = head("heart", "Body heat") + big(me.temp == null ? "-" : me.temp, "°C", "");
+      f.out = head("here", "Outside") + big(me.outside == null ? "-" : me.outside, "\u00b0C", "");
+      f.temp = head("heart", "Body heat") + big(me.temp == null ? "-" : me.temp, "\u00b0C", "");
       f.bpm = head("heart", "Pulse") + big(me.bpm || "-", "bpm", "");
-      f.rad = head("crime", "Radiation") + big(me.rad || 0, "rad/s", me.rad ? "Get out of here" : "None", me.rad ? "bad" : "");
-      right += "<div class='htiles'>" + ["g", "atm", "out", "body", "bpm", "rad"].map(function (k) { return slot(k); }).join("") + "</div>";
-      f.air = airHtml(me) || "<div class='air'>" + ic("helmet") + "<span>No air reading</span></div>";
-      f.vit = blocks("heart", "Health", me.health) + blocks("o2", "Oxygen", me.o2, 60) + blocks("food", "Food", me.food) + blocks("water", "Water", me.water);
-      f.mood = me.drunk ? chip(["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)], me.drunk > 1 ? "bad" : "warn") : "";
+      f.rad = head("crime", "Radiation") + big(me.rad || 0, "rad/s", me.rad ? "Get out of here" : "", me.rad ? "bad" : "");
+      mid += ["g", "atm", "out", "temp", "bpm", "rad"].map(function (k) { return slot(k); }).join("");
     }
-    if (s.contract) { f.mission = missionHtml(s.contract); right += "<div class='hrow'>" + slot("mission") + "</div>"; }
-    return { html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='hship you'>" + slot("air", "bare") + slot("vit", "bare lvbig") + slot("mood", "bare chips") + "</div>" : "") + "<div class='hright'>" + right + "</div></div>", f: f };
+    f.mission = missionHtml(s.contract); f.log = logHtml();
+    return { f: f, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'><div class='hk'>" + ic("helmet") + "<span>Your suit</span></div><div class='holo up'><div class='stage'>" + slot("body", "layers", "div") + "</div></div>" + slot("air", "", "div") + slot("mood", "chips", "div") + "</div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + slot("mission") + slot("log", "panel grow") + "</div></div>" };
   }
+  var LAMP = [["qdrv", "Quantum"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]], LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
   function statusHtml(s) {
-    var sh = s.ship, L = sh && sh.lights, h = "", a = alertNow(s), warn = L ? LAMP.filter(function (x) { return L[x[0]] === "major"; }).map(function (x) { return x[1]; }) : [];
-    h += a ? "<b class='st bad'>" + esc(a[0]) + "</b>" : warn.length ? "<b class='st bad'>Check: " + esc(warn.join(", ")) + "</b>" : sh && offList(sh).length ? "<b class='st warn'>Something is switched off</b>" : "<b class='st good'>No alarms</b>";
+    var sh = s.ship, L = sh && sh.lights, h = "", major = L && Object.keys(L).some(function (k) { return L[k] === "major"; });
+    h += alertNow(s) || major ? "<b class='st bad'>Warning</b>" : sh && offList(sh).length ? "<b class='st warn'>Caution</b>" : "<b class='st good'>All systems normal</b>";
     if (L) h += "<span class='lamps'>" + LAMP.filter(function (x) { return L[x[0]]; }).map(function (x) { return "<span class='lamp " + L[x[0]] + "' title='" + x[1] + ": " + LAMPT[L[x[0]]] + "'>" + x[1] + "</span>"; }).join("") + "</span>";
     if (perfPref() && s.perf) h += "<span class='pf'>" + perfList(s.perf).filter(function (x) { return x[2] || /^(FPS|CPU|GPU|Ping|Server FPS)$/.test(x[0]); }).map(function (x) { return "<span" + (x[2] ? " class='bad'" : "") + ">" + x[0] + " <b>" + esc(x[1]) + "</b></span>"; }).join("") + "</span>";
     return h;
   }
+  function msgView(icon, k, t, sub, btn) { return { f: {}, html: "<div class='hud wait'><section class='panel'>" + head(icon, k) + "<div class='ht big'>" + esc(t) + "</div><div class='hs'>" + sub + "</div>" + (btn || "") + "</section></div>" }; }
   function setHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; }
   function drawDash() {
     var box = $("dash-live"); if (!box || box.closest("section").hidden) return;
     var s = snap, live = s && s.status === "live", v, refit = false;
-    if (!live) v = { html: "<div class='hud wait'><section class='hc'>" + head("here", "Waiting for the game") + "<div class='ht big'>" + esc(blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status) + "</div>" +
-      "<div class='hs'>" + (reach ? "Start Star Citizen with Game Telemetry on. This screen fills in as soon as you are in the game." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.") + "</div>" +
-      "<p style='margin:0'><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p></section></div>", f: {} };
-    else if (viewNow(s) === "flight") v = s.ship ? flightView(s) : { html: "<div class='hud wait'><section class='hc'>" + head("ship", "Flight") + "<div class='ht big'>You are not in a ship</div><div class='hs'>Take a seat and this screen fills in. Pick Auto at the top to see your on foot screen until then.</div></section></div>", f: {} };
+    if (!live) v = msgView("here", "Live data", blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status,
+      reach ? "This screen fills in as soon as you are in the game with Game Telemetry on." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.", "<p><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p>");
+    else if (viewNow(s) === "flight") v = s.ship ? flightView(s) : msgView("ship", "Flight", "You are not in a ship", "Take a seat and this screen fills in, or pick Auto at the top.");
     else v = footView(s);
     if (setHtml(box, v.html)) refit = true;
     Object.keys(v.f).forEach(function (k) { setHtml(box.querySelector("[data-s='" + k + "']"), v.f[k]); });
     setHtml($("dash-status"), live ? statusHtml(s) : "");
     // the top line: where you are, or the alert in its place
     var a = live && alertNow(s), l = live && s.loc || {}, al = $("dash-alarm"), key = a ? a[0].replace(/\d+/g, "") : "";
-    setHtml($("dash-where"), a ? "<b class='alarmtxt'>" + ic("crime") + esc(a[0]) + "</b>" : live ? "<b>" + esc(l.place || "Unknown") + "</b>" + (l.body && l.body !== l.place ? "<span>" + esc(l.body) + "</span>" : "") + (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") + (s.uec != null ? "<span class='mono'>" + num(s.uec) + " aUEC</span>" : "") : "");
+    setHtml($("dash-where"), a ? "<b class='alarmtxt'>" + ic("crime") + esc(a[0]) + "</b>" : live ? "<b>" + esc(l.place || "Unknown") + "</b>" + (l.jurisdiction || l.body ? "<span" + (l.armistice ? " class='good'" : "") + ">" + esc(l.armistice ? "Armistice zone" : l.body && l.body !== l.place ? l.body : (l.jurisdiction || "")) + "</span>" : "") + (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") + (s.uec != null ? "<span>" + num(s.uec) + " aUEC</span>" : "") : "");
     if (al._k !== key) { al._k = key; al.className = "alarm" + (a ? a[1] ? " on loop" : " on" : ""); }
     [].forEach.call(document.querySelectorAll("[data-dashview]"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.dashview === viewPref())); });
     if (refit) fitDash();
@@ -4703,7 +4796,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitDash(); });
   // the search panel (the overlay page) is only loaded the first time you open it
   function sideDash() {
-    var on = get("vmb-dashside", "0") === "1", f = $("dash-side"), d = f && f.closest(".dash"); if (!f) return;
+    var on = get("vmb-dashside", "0") === "1", f = $("dash-side"), d = f && f.closest(".screen2"); if (!f) return;
     if (on && !f.src) f.src = "index.html?frame=1#overlay";
     f.hidden = !on; d.classList.toggle("withside", on);
     var b = document.querySelector("[data-dashside]"); if (b) b.setAttribute("aria-pressed", String(on));
@@ -4729,7 +4822,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function draw() { drawStrip(); drawTools(); drawDash(); sayHelmet(); }
 
   function onSnap(d) {
-    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d;
+    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d; watch(d);
     if (d.status === "live") follow(d.loc);
     if (d.status !== was && local) readCfg(); else draw();
   }
@@ -5137,11 +5230,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function priceRange(n) { var q = resByName(n); return q && q.range && !/^no /.test(q.range) ? q.range : ""; }
   function priceBox() { var o = SIGLOC.ore, x = o && SIGX.filter(function (y) { return rowName(y) === o; })[0]; if (!x) return "";
     var names = SIGLOC.gem ? [SIGLOC.gem] : SGEMS[x[2]] || [x[1]];
-    if (names.length > 1) return "<div class='sigprice'><strong>" + esc(o) + " sell for</strong><ul class='shoplist'>" + names.map(function (n) { var g = priceRange(n); return "<li>" + esc(n) + ": " + (g ? "<strong>" + esc(g) + "</strong> aUEC" : "<span class='note'>no price found</span>") + "</li>"; }).join("") + "</ul></div>";
+    if (names.length > 1) return "<div class='sigprice'><strong>" + esc(o) + " sell for</strong><ul class='buylist'>" + names.map(function (n) { var g = priceRange(n); return "<li>" + esc(n) + ": " + (g ? "<strong>" + esc(g) + "</strong> aUEC" : "<span class='note'>no price found</span>") + "</li>"; }).join("") + "</ul></div>";
     var r = resByName(names[0]), g = priceRange(names[0]); if (!g) return "<p class='src sigprice'>No price found for " + esc(names[0]) + ".</p>";
     var ship = r.kind === "Ship ore", sys = ["stanton", "pyro", "nyx"].sort(function (a, b) { return (b === SIGLOC.sys) - (a === SIGLOC.sys); });
     return "<div class='sigprice'><strong>" + esc(r.name) + " sells for " + esc(g) + " aUEC" + (r.kind === "Vehicle gem" ? "" : " per SCU") + "</strong>" + (ship && r.name !== "Raw Ice" ? " <span class='note'>refined</span>" : "") +
-      "<ul class='shoplist'>" + sys.map(function (k) { var l = (r.sys[k] || {}).sell || []; return l.length ? "<li>" + SYSNAME[k] + ": " + l.map(function (y) { return esc(y[0]) + " <strong>" + fmt(y[1]) + "</strong>"; }).join(" · ") + "</li>" : ""; }).join("") + "</ul></div>"; }
+      "<ul class='buylist'>" + sys.map(function (k) { var l = (r.sys[k] || {}).sell || []; return l.length ? "<li>" + SYSNAME[k] + ": " + l.map(function (y) { return esc(y[0]) + " <strong>" + fmt(y[1]) + "</strong>"; }).join(" · ") + "</li>" : ""; }).join("") + "</ul></div>"; }
   window.sigRefresh = function () { all(); draw(); };
   document.addEventListener("input", function (e) { var t = e.target; if (!t.hasAttribute || !t.hasAttribute("data-sigfind")) return;
     if (window.sigFind(t.value)) { var id = t.id; all(); draw(); var nb = document.getElementById(id); if (nb) nb.focus(); } });

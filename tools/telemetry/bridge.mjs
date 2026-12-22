@@ -71,6 +71,17 @@ function switchedOff(v, nav) {
   // shields always drop in NAV mode: that is not the pilot switching them off
   return SYSTEMS.filter((k) => !v.power[k] && seenOn.has(k) && !(nav && k.startsWith("shield_")));
 }
+// Every system as on, off, or null when this ship does not seem to have it (never seen on)
+function systems(v) {
+  if (!v.power) return null;
+  const out = {}; for (const k of SYSTEMS) out[k] = v.power[k] ? "on" : seenOn.has(k) ? "off" : null; return out;
+}
+// Flight assists the ship offers right now: true is active, false is off, left out when not available
+const ASSISTS = { coupled: "ifcs_coupled", gsafe: "ifcs_g_safe", esp: "ifcs_esp", gravcomp: "ifcs_gravity_compensation", cruise: "ifcs_cruise_mode", limiter: "ifcs_speed_limiter", proximity: "ifcs_proximity_assist" };
+function assists(s) {
+  if (!s) return null;
+  const out = {}; for (const k in ASSISTS) { const a = s[ASSISTS[k]]; if (a) out[k] = !!a.active; } return out;
+}
 // Warning panel lights: ok, off, minor or major
 const LIGHTS = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
 function lights(a) {
@@ -110,7 +121,7 @@ function summarize(f) {
     if (!tc) lastContract = null;
     else if (tc.details) lastContract = tc.details;
     const c = lastContract;
-    out.contract = c && c.title ?{ title: c.title, giver: c.giver_name || null, objective: c.current_objective?.text || null,
+    out.contract = c && c.title ?{ title: c.title, giver: c.giver_name || null, objective: (c.current_objective?.text || "").replace(/:?\s*%l?[sdif]\b/g, "").trim() || null,
       done: c.objectives_completed ?? null, total: c.objectives_total ?? null, endsAt: c.ends_at_unix_ms ? Number(c.ends_at_unix_ms) : null } : null;
   }
   // your character: vitals and the air around you (helmet needed or not)
@@ -136,6 +147,8 @@ function summarize(f) {
       fuel: ins ? pct(n0(ins.hydrogen_fuel)) : null, qfuel: ins ? pct(ins.quantum_fuel) : null, speed: ins ? Math.round(n0(ins.speed)) : null,
       alt: ins && ins.altitude != null ? Math.round(ins.altitude) : null, radar, vs: ins ? Math.round(n0(ins.vertical_speed_indicator)) : null,
       hdg: ins ? Math.round(n0(ins.heading)) % 360 : null, gl: ins?.g_meter ? r1(n0(ins.g_meter.current)) : null, boost: ins?.boost ? pct(n0(ins.boost.reserves)) : null,
+      boosting: !!ins?.boost?.engaged, systems: systems(v), assists: assists(v.flight?.settings), lamp: !!v.lights_enabled,
+      locked: v.doors ? v.doors.lock_state === "DOOR_LOCK_STATE_LOCKED" : null, vtol: enumName(v.flight?.state?.vtol, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), ground: v.type === "VEHICLE_TYPE_GROUND" || v.type === "VEHICLE_TYPE_GRAVLEV",
       lights: lights(v.annunciators), decoy: cm("DECOY"), noise: cm("NOISE"), guns: guns.length ? [guns.filter((w) => w.ready_to_fire).length, guns.length] : null,
       landed: !!v.flight?.state?.is_landed, gear: enumName(v.flight?.state?.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), mode };
     const qs = enumName(qt.state, "QUANTUM_TRAVEL_STATE_");

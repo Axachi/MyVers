@@ -11,7 +11,7 @@ A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It
 | **Sell** | **My haul** (refinery, what to keep over your quality line, where each ore pays most) · **Ore prices** (spawns, sell points and refining for every resource) · **At my location** (what the station sells and buys) |
 | **Craft** | **Blueprints** (recipes, minimum quality, which missions drop them) |
 | **Ships** | **Mining ships** (Golem, Prospector, MOLE, ROC, ATLS and their laser heads) · **Shipyard** (stock loadout, upgrades, and where to buy or rent each ship) |
-| **Tools** | **Tools** (signature matrix and community links) · **Overlay** (a small page to pin on top of the game: signature decoder, nearest refinery and your last ore request; open `myvers/#overlay` in its own window) |
+| **Tools** | **Tools** (shard watch, live game data and community links) · **Overlay** (a small page to pin on top of the game: signature decoder, nearest refinery and your last ore request; open `myvers/#overlay` in its own window) · **Second screen** (a cockpit for another monitor) · the **Settings** button holds theme, clock, text size, overlay colours and what the live data shows |
 
 Any ore name opens an ore card with where it spawns, sells and refines.
 
@@ -53,14 +53,14 @@ Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your s
 ### On a second monitor or touch screen
 
 1. Double-click **`start-second-screen.cmd`**, or right-click the M icon by the clock and pick *Open second screen*.
-2. MyVers opens full size on your other monitor, with big live cards and the overlay beside them. Tap **Full screen** to hide the window frame.
+2. MyVers opens full size on your other monitor, as a cockpit: your ship, its systems and an event log. Tap **Full screen** to hide the window frame.
 3. With more than two monitors, `start-second-screen.cmd 2` picks monitor 2.
 
 Also in the folder:
 
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
 - **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
-- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: your ship and shields, speed, quantum trip, mission and vitals. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
+- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: your ship with its shields and systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
 
 ## How it works
 
