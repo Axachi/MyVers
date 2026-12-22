@@ -13,6 +13,17 @@ const PORT = arg("--port", "2942"), PASS = arg("--passphrase", "test123"), SHIP 
 const def = protoLoader.loadSync("sc/game/telemetry/v1/api.proto", { includeDirs: [path.join(DIR, "proto")], keepCase: true, longs: String, enums: String, defaults: false, oneofs: true });
 const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
 
+// what the buttons changed: "v_lights_off" -> SET.lights = false
+const SET = {}, NAMES = { v_power_set: "all", v_power_set_thrusters: "engines", v_power_set_shields: "shields", v_power_set_weapons: "weapons", v_lights: "lights", v_ifcs_gsafe: "gsafe", v_ifcs_gravity_compensation: "gravcomp", v_ifcs_proximity_assist: "proximity", v_ifcs_vector_decoupling: "decoupled", v_vtol: "vtol" };
+const ACTIONS = Object.keys(NAMES).flatMap((n) => [n + "_on", n + "_off"]).concat("v_deploy_landing_system", "v_retract_landing_system", "v_lock_all_doors", "v_unlock_all_doors", "v_master_mode_set_nav", "v_master_mode_set_scm", "v_ifcs_toggle_esp", "v_flightready", "v_toggle_all_doors", "v_atc_request", "v_atc_loading_area_request", "v_light_amplification_toggle", "toggleEquipHelmet", "toggle_flashlight", "visor_wipe", "mobiglas", "v_starmap");
+const NOACT = process.argv.includes("--no-actions");
+function apply(f) {
+  const v = f.vehicle?.state; if (!v) return f; const s = v.flight.settings, is = (k, d) => (k in SET ? SET[k] : d);
+  v.power.engines = is("engines", v.power.engines); v.power.weapons = is("weapons", v.power.weapons); v.power.shield_generators = is("shields", v.power.shield_generators); if (SET.all === false) for (const k in v.power) v.power[k] = false;
+  v.lights_enabled = is("lights", true); s.ifcs_g_safe.active = is("gsafe", true); s.ifcs_gravity_compensation.active = is("gravcomp", true); s.ifcs_coupled.active = !is("decoupled", false);
+  if ("locked" in SET) v.doors.lock_state = SET.locked ? "DOOR_LOCK_STATE_LOCKED" : "DOOR_LOCK_STATE_UNLOCKED";
+  if ("gear" in SET) v.flight.state.gear = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_" + (SET.gear ? "DEPLOYED" : "RETRACTED"); return f;
+}
 const L = (id, display_name) => ({ id, display_name });
 let seq = 0;
 function frame(t, first) {
@@ -48,7 +59,7 @@ function frame(t, first) {
         ...(phase === 2 ? { radar_altitude: 3.4028234663852886e38 } : { altitude: 7452, radar_altitude: 820 }), g_meter: { current: 2.4, max: 12.5 }, boost: { reserves: 0.92 } } },
       master_mode: { mode: fight ? "VEHICLE_MASTER_MODE_SCM" : "VEHICLE_MASTER_MODE_NAVIGATION", spooled: true }, quantum_travel: qt } };
   }
-  return bare(f);
+  return bare(apply(f));
 }
 // Like the game: false and 0 are left out, except in fields marked optional in the proto files.
 const OPTIONAL = new Set(["altitude", "quantum_fuel", "eta_seconds", "remaining_distance_m"]);
@@ -68,8 +79,15 @@ server.addService(pkg.GameTelemetryService.service, {
     const iv = setInterval(() => { call.write(frame((Date.now() - t0) / 1000, first)); first = false; }, 50);
     call.on("cancelled", () => clearInterval(iv)); call.on("close", () => clearInterval(iv));
   },
-  TriggerGameAction(call, cb) { cb(null, { status: "TRIGGER_GAME_ACTION_STATUS_FILTERED", message: "mock" }); },
-  ListTriggerableActions(call, cb) { cb(null, { actions: [] }); },
+  TriggerGameAction(call, cb) {
+    const a = call.request.action_name, m = /^(.*)_(on|off)$/.exec(a); console.log("action", a);
+    if (NOACT) { cb({ code: grpc.status.PERMISSION_DENIED, details: "actions are off" }); return; }
+    if (!ACTIONS.includes(a)) { cb(null, { status: "TRIGGER_GAME_ACTION_STATUS_UNKNOWN_ACTION" }); return; }
+    if (a === "v_starmap") { cb(null, { status: "TRIGGER_GAME_ACTION_STATUS_FILTERED" }); return; } // to try a blocked one
+    if (m && NAMES[m[1]]) SET[NAMES[m[1]]] = m[2] === "on"; else if (/landing_system/.test(a)) SET.gear = /deploy/.test(a); else if (/lock_all/.test(a)) SET.locked = !/unlock/.test(a);
+    cb(null, { status: "TRIGGER_GAME_ACTION_STATUS_OK" });
+  },
+  ListTriggerableActions(call, cb) { cb(null, { actions: NOACT ? [] : ACTIONS.map((action_name) => ({ action_name })) }); },
 });
 server.bindAsync("127.0.0.1:" + PORT, grpc.ServerCredentials.createInsecure(), (e) => {
   if (e) { console.error(e.message); process.exit(1); }

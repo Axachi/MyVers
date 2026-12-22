@@ -435,12 +435,23 @@ html.dashmode .wrap { max-width: none; margin: 0; padding: 0; }
 .vit .lv { gap: 14px 8px; margin: auto 0; } .vit .lvk { font-size: 1.05rem; } .vit .lv b { font-size: 2.9rem; } .vit .lv i { height: 18px; }
 /* ship systems, flight controls, weapons, mission steps, event log */
 .sys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.sys div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 9px 8px; border: 1px solid var(--line); background: var(--field); --s: var(--muted); }
-.sys .ic { grid-row: span 2; width: 26px; height: 26px; color: var(--s); } .sys span { font: 600 .9rem var(--font-mono); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; } .sys b { font: 600 .95rem var(--font-mono); color: var(--s); }
+.sys > * { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 9px 8px; border: 1px solid var(--line); background: var(--field); --s: var(--muted); }
+.sys .ic { grid-row: span 2; width: 26px; height: 26px; color: var(--s); } .sys span { font: 600 .82rem var(--font-mono); letter-spacing: 0; text-transform: uppercase; white-space: nowrap; } .sys b { font: 600 .95rem var(--font-mono); color: var(--s); }
 .sys .good { --s: var(--good); } .sys .warn { --s: var(--copper); } .sys .bad { --s: var(--bad); } .sys .none { opacity: .5; }
 .sys .good, .sys .warn, .sys .bad { border-color: color-mix(in srgb, var(--s) 55%, transparent); background: color-mix(in srgb, var(--s) 11%, var(--surface)); color: var(--fg); }
 .tog { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.tog div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); font: 600 .92rem var(--font-mono); letter-spacing: .04em; white-space: nowrap; color: var(--muted); }
+.tog > * { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); font: 600 .92rem var(--font-mono); letter-spacing: .04em; white-space: nowrap; color: var(--muted); }
+/* the same tiles as buttons: a small bar shows that they can be tapped */
+.sys button, .tog button, .hud button.chip, .hk .modeb { border-radius: 0; text-align: left; cursor: pointer; position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sys button::after, .tog button::after, .hud button.chip::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: currentColor; opacity: .55; }
+.sys button:hover, .tog button:hover, .hud button.chip:hover, .hk .modeb:hover { filter: brightness(1.2); } .sys button:active, .tog button:active, .hud button.chip:active, .hk .modeb:active { transform: scale(.97); }
+.hud button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hud button.chip { cursor: pointer; } .hk .modeb { font: inherit; letter-spacing: inherit; color: var(--accent); background: transparent; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); padding: 3px 12px; }
+.hud .pend { animation: pend .7s ease-in-out infinite alternate; } @keyframes pend { to { opacity: .4; } } .hud .miss { outline: 2px solid var(--bad); outline-offset: -2px; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.acts button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0; background: transparent; color: var(--fg); font: 600 .88rem var(--font-mono); letter-spacing: .03em; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.acts .ic { color: var(--accent); } .acts button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); } .acts button:active, .acts .done { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+.hud .sure { outline: 2px solid var(--copper); outline-offset: -2px; } .hud .sure em { grid-column: 1 / -1; font: 600 .78rem var(--font-mono); color: var(--copper); }
 .tog .on { color: var(--fg); background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 60%, transparent); } .tog .on b { color: var(--accent); }
 .trio { display: flex; justify-content: space-between; gap: 14px; } .trio div { display: grid; } .trio b { font: 600 1.9rem/1.1 var(--font-mono); } .trio span { font: 500 .92rem var(--font-mono); color: var(--muted); white-space: nowrap; }
 .pips { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--muted); } .pips i { width: 22px; height: 9px; background: var(--bar-track); } .pips i.on { background: var(--good); } .pips span { margin-left: 8px; }
@@ -1011,7 +1022,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     <div id="tl-shard" aria-live="polite"></div>
 
     <h3 class="sub-h" id="tl-tel-h">Live game data</h3>
-    <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC in the overlay, and follows where you are. It only reads; it never presses anything in the game.</p>
+    <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC in the overlay, and follows where you are. It never does anything in the game by itself: only when you tap a button on the second screen.</p>
     <div id="tl-tel" aria-live="polite"></div>
 
     <h3 class="sub-h">Other community sites</h3>
@@ -4309,7 +4320,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var on = Object.keys(PRE).filter(function (k) { var p = PRE[k]; return t.bg === p.bg && t.surface === p.surface && t.fg === p.fg && t.accent === p.accent; })[0] || (t.bg ? "custom" : "");
     function tick(attr, on, t) { return "<label class='own'><input type='checkbox' " + attr + (on ? " checked" : "") + "> " + t + "</label>"; }
     box.innerHTML = "<h3 class='sub-h'>Show</h3><div class='setchk'>" + tick("data-perfpick", perfPref(), "Performance: FPS, CPU, GPU, ping and server") + tick("data-vitpick", vitPref(), "Vitals: health, oxygen, food, water and helmet") +
-      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow") + "</div>" +
+      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + tick("data-tappick", get("vmb-tap", "1") === "1", "Second screen buttons: a tap switches it in the game") + tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow") + "</div>" +
       "<label class='setsize'><span>Text size, overlay and second screen</span><input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label>" +
       "<h3 class='sub-h'>Overlay colours</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
         return "<button type='button' class='ovsw' data-ovpre='" + k + "' aria-pressed='" + (on === k) + "' style='background:" + p.bg + ";color:" + p.fg + ";border-color:" + (on === k ? p.accent : p.surface) + "'>" +
@@ -4332,6 +4343,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   });
   document.addEventListener("input", function (e) {
     var t = e.target; if (!t.dataset) return;
+    if (t.hasAttribute("data-tappick")) { if (window.setTap) window.setTap(t.checked); return; }
     if (t.hasAttribute("data-ovfit")) { set("vmb-ovfit", t.checked ? "1" : "0"); fit(); return; }
     if (!t.dataset.ovcol && !t.hasAttribute("data-ovsize")) return;
     var cs = getComputedStyle(document.documentElement), th = load() || {};
@@ -4433,7 +4445,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
 })();
 // ---------- Live game data: Star Citizen Game Telemetry via tools/telemetry/bridge.mjs (http://localhost:47801) ----------
 // On the PC the bridge runs next to Shard watch. On a phone (the MyVers Android app), the PC address and the
-// pairing code are saved in this browser. Read only: MyVers never sends game actions.
+// pairing code are saved in this browser. A game action is only sent when you tap a button.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var get = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
@@ -4465,7 +4477,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
 
   // small line icons (24x24, drawn with the text colour), one per item in the live strip
-  var ICO = {
+  var ICO = { eye: "<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z'/><circle cx='12' cy='12' r='3'/>",
     here: "<path d='M12 21s-6.5-6.1-6.5-11A6.5 6.5 0 0 1 18.5 10c0 4.9-6.5 11-6.5 11z'/><circle cx='12' cy='10' r='2.4'/>",
     law: "<path d='M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 19.3 5 15.4 5 11V6z'/><path d='M9 12l2 2 4-4'/>",
     crime: "<path d='M12 3l9.5 16.5h-19z'/><path d='M12 10v4'/><circle cx='12' cy='17' r='.6'/>",
@@ -4556,6 +4568,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var st = snap ? snap.status : null, h = "<div class='telgrid'>";
     h += "<p class='res-note' style='margin:0'><strong>" + (blocked ? "Blocked by the browser" : !reach ? "No connection to the MyVers telemetry helper" : esc(STATUS[st] || st)) + "</strong>" +
       (reach && snap && snap.detail ? " " + esc(snap.detail) : "") + (reach && st === "live" && snap.shard ? " Shard " + esc(snap.shard) + "." : "") + "</p>";
+    if (reach && st === "live") h += "<p class='note' style='margin:0'>" + (snap.acts ? "Second screen buttons are ready." : "Second screen buttons are off. To use them, set <strong>Game Telemetry Actions</strong> to Yes in the game, right below Game Telemetry.") + "</p>";
     if (blocked) h += "<p class='note' style='margin:0'>This page is on https, and browsers do not let it read the PC over plain http. Use the MyVers Android app or open MyVers from the PC.</p>";
     if (!reach && local) h += "<p class='note' style='margin:0'>Start MyVers with <strong>start-myvers.cmd</strong>. It starts the helper when Node.js is installed (nodejs.org, the LTS version). Or run <code>node tools/telemetry/bridge.mjs</code> in the MyVers folder.</p>";
     if (local && reach && cfg) {
@@ -4574,7 +4587,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
         "<p class='note' style='margin:6px 0 0'>On the PC, tick <em>Let my phone read it over home Wi-Fi</em> here on Tools to see the address and code.</p></details>";
     }
     h += "<details class='safetips'><summary>Turn on Game Telemetry in Star Citizen</summary><ol>" +
-      "<li>In the game, open Options, then <strong>Comms, FOIP, VR &amp; Head Tracking</strong>.</li><li>Set <strong>Game Telemetry</strong> to Yes. Leave <em>Game Telemetry Actions</em> off: MyVers does not need it.</li>" +
+      "<li>In the game, open Options, then <strong>Comms, FOIP, VR &amp; Head Tracking</strong>.</li><li>Set <strong>Game Telemetry</strong> to Yes. For the buttons on the second screen (power, gear, lights, doors, helmet), set <strong>Game Telemetry Actions</strong> to Yes as well.</li>" +
       "<li>Optional: set <strong>Game Telemetry Debug Info</strong> to Yes to get your shard name straight from the game.</li>" +
       "<li>Copy the <strong>Game Telemetry Passphrase</strong> and paste it above. It is saved on this PC only, in tools/telemetry/settings.json.</li></ol>" +
       "<p class='src' style='margin:0'>Telemetry is CIG's official API for companion apps. MyVers is an independent fan project, not endorsed by RSI or Cloud Imperium Games.</p></details>";
@@ -4743,17 +4756,48 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (c.objective ? "<div class='hs'>" + esc(c.objective) + "</div>" : "") + (c.total ? "<div class='pips'>" + Array.apply(null, Array(Math.min(12, c.total))).map(function (_, i) { return "<i" + (i < c.done ? " class='on'" : "") + "></i>"; }).join("") + "<span>" + c.done + " of " + c.total + " done</span></div>" : "");
   }
   function airHtml(m) { return airTxt(m) ? "<div class='air " + (airBad(m) ? "bad" : m.air === false ? "warn" : "good") + "'>" + ic("helmet") + "<span>" + airTxt(m) + "</span></div>" : ""; }
-  var SYS8 = [["powerplants", "Power plant", "power", "pwr"], ["engines", "Engines", "perf", "thr"], ["shield_generators", "Shields", "shield", "shld"], ["weapons", "Weapons", "mission", "wpn"], ["coolers", "Coolers", "fuel", "cool"], ["sensors", "Radar", "here", "radr"], ["life_support", "Life support", "o2"], ["gravity_generators", "Gravity", "grav"]];
+  var SYS8 = [["powerplants", "Power plant", "power", "pwr", "power"], ["engines", "Engines", "perf", "thr", "engines"], ["shield_generators", "Shields", "shield", "shld", "shields"], ["weapons", "Weapons", "mission", "wpn", "weapons"], ["coolers", "Coolers", "fuel", "cool"], ["sensors", "Radar", "here", "radr"], ["life_support", "Life support", "o2"], ["gravity_generators", "Gravity", "grav"]];
+  // ---- buttons: a tap asks the game itself to do it, through its official Telemetry (Game Telemetry Actions must be on).
+  // snap.acts lists what the game offers. PEND holds what waits for the game to answer, MISS what did not change, SURE what
+  // was tapped once and needs a second tap.
+  var PEND = {}, MISS = {}, SURE = {};
+  function canTap(d) { return !!(d && get("vmb-tap", "1") === "1" && snap && snap.status === "live" && snap.acts && snap.acts.indexOf(d) > -1); }
+  // a tile: a button when the game offers it, otherwise plain. now = what the game says at the moment, want = what a tap asks for
+  function tile(d, cls, now, want, html) {
+    if (PEND[d] && PEND[d].was !== String(now)) delete PEND[d];
+    if (!canTap(d)) return "<div" + (cls ? " class='" + cls + "'" : "") + ">" + html + "</div>";
+    return "<button type='button' data-press='" + d + "' data-want='" + (want ? 1 : 0) + "' data-now='" + esc(now) + "' class='" + cls + (PEND[d] ? " pend" : "") + (MISS[d] ? " miss" : "") + (SURE[d] ? " sure" : "") + "'>" + html + (SURE[d] ? "<em>Tap again to turn off</em>" : "") + "</button>";
+  }
+  // plain presses without a state of their own
+  var ACTS = { ready: ["Flight ready", "power"], landing: ["Request landing", "land"], cargo: ["Cargo loading", "hull"], doors: ["Open or close doors", "here"], dock: ["Docking", "land"], night: ["Night vision", "eye"],
+    helmet: ["Helmet", "helmet"], torch: ["Flashlight", "perf"], visor: ["Wipe visor", "water"], mobi: ["mobiGlas", "mission"], map: ["Star map", "qt"] };
+  function actRow(l) { l = l.filter(canTap); return l.length ? "<div class='acts'>" + l.map(function (d) { return "<button type='button' data-press='" + d + "' class='" + (MISS[d] ? "miss" : PEND[d] ? "done" : "") + "'>" + ic(ACTS[d][1]) + ACTS[d][0] + "</button>"; }).join("") + "</div>" : ""; }
+  var WHY = { off: "Turn on Game Telemetry Actions in the game's options", nogame: "The game is not running", map_inactive: "That does not work right now", filtered: "The game blocks that right now", rate_limited: "Too fast, try again", unknown_action: "This game version does not have that", refused: "MyVers refused that tap", pair: "Check the pairing code on Tools" };
+  function press(b) {
+    var d = b.dataset.press, plain = !!ACTS[d], want = b.dataset.want === "1"; if (!canTap(d) || PEND[d]) return; delete MISS[d];
+    // switching the whole ship or its engines off can drop you out of the sky: ask for a second tap
+    if ((d === "power" || d === "engines") && !want && !SURE[d]) { SURE[d] = 1; drawDash(); setTimeout(function () { if (SURE[d]) { delete SURE[d]; drawDash(); } }, 4000); return; }
+    delete SURE[d]; var m = PEND[d] = { was: plain ? "" : b.dataset.now }; drawDash();
+    function clear() { if (PEND[d] === m) delete PEND[d]; }
+    function fail(t) { clear(); MISS[d] = 1; note(t, "bad"); drawDash(); setTimeout(function () { delete MISS[d]; drawDash(); }, 2500); }
+    fetch(url("/telemetry/press"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: d, on: want }) }).then(function (r) { return r.json(); }).then(function (o) {
+      if (!o.ok) { fail(WHY[o.error] || "That did not work" + (o.detail ? ": " + o.detail : "")); return; }
+      setTimeout(function () { if (PEND[d] !== m) return; if (plain) { clear(); drawDash(); } else fail("The game did not change that"); }, plain ? 700 : d === "nav" ? 12000 : 6000);
+    }).catch(function () { fail("No answer from MyVers"); });
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-press]"); if (b) press(b); });
+  window.setTap = function (on) { put("vmb-tap", on ? "1" : "0"); drawDash(); };
+
   function systemsHtml(sh) {
-    return head("power", "Ship systems", modeTxt(sh.mode)) + "<div class='sys'>" + SYS8.map(function (x) {
+    return head("power", "Ship systems", modeTxt(sh.mode) && (canTap("nav") ? tile("nav", "modeb", sh.mode, sh.mode !== "navigation", modeTxt(sh.mode)) : modeTxt(sh.mode))) + "<div class='sys'>" + SYS8.map(function (x) {
       var on = sh.systems && sh.systems[x[0]], l = sh.lights && x[3] && sh.lights[x[3]], rest = x[0] === "shield_generators" && shRest(sh);
       var st = rest ? ["", "Down in NAV"] : on === "off" ? ["bad", "Off"] : on !== "on" ? ["none", "Not seen"] : l === "major" ? ["bad", "Warning"] : l === "minor" ? ["warn", "Caution"] : ["good", "Online"];
-      return "<div class='" + st[0] + "'>" + ic(x[2]) + "<span>" + x[1] + "</span><b>" + st[1] + "</b></div>"; }).join("") + "</div>";
+      return tile(rest ? "" : x[4], st[0], on, on !== "on", ic(x[2]) + "<span>" + x[1] + "</span><b>" + st[1] + "</b>"); }).join("") + "</div>";
   }
   var AST = [["coupled", "Coupled"], ["gsafe", "G-safe"], ["gravcomp", "Gravity comp."], ["esp", "Aim assist"], ["cruise", "Cruise"], ["proximity", "Proximity"]];
   function assistHtml(sh) {
-    var a = sh.assists || {}, l = [["Lights", sh.lamp], ["Doors locked", sh.locked]].concat(sh.vtol ? [["VTOL", sh.vtol === "deployed"]] : []).concat(AST.filter(function (x) { return a[x[0]] != null; }).map(function (x) { return [x[1], a[x[0]]]; }));
-    return head("gear", "Flight controls") + "<div class='tog'>" + l.map(function (x) { return "<div" + (x[1] ? " class='on'" : "") + "><span>" + x[0] + "</span><b>" + (x[1] ? "On" : "Off") + "</b></div>"; }).join("") + "</div>";
+    var a = sh.assists || {}, l = [["Lights", sh.lamp, "lights"], ["Doors locked", sh.locked, "locks"]].concat(sh.vtol ? [["VTOL", sh.vtol === "deployed", "vtol"]] : []).concat(AST.filter(function (x) { return a[x[0]] != null; }).map(function (x) { return [x[1], a[x[0]], x[0]]; }));
+    return head("gear", "Flight controls") + "<div class='tog'>" + l.map(function (x) { return tile(x[2], x[1] ? "on" : "", x[1], !x[1], "<span>" + x[0] + "</span><b>" + (x[1] ? "On" : "Off") + "</b>"); }).join("") + "</div>" + actRow(["ready", "landing", "cargo", "doors", "night"]);
   }
   function gunsHtml(sh) {
     return head("mission", "Weapons") + "<div class='trio'><div><b" + (sh.guns && sh.guns[0] < sh.guns[1] ? " class='mid'" : "") + ">" + (sh.guns ? sh.guns[0] + "/" + sh.guns[1] : "-") + "</b><span>Guns ready</span></div><div><b" + (sh.decoy != null && sh.decoy < 5 ? " class='bad'" : "") + ">" + (sh.decoy == null ? "-" : sh.decoy) + "</b><span>Decoys</span></div><div><b" + (sh.noise === 0 ? " class='bad'" : "") + ">" + (sh.noise == null ? "-" : sh.noise) + "</b><span>Noise</span></div></div>";
@@ -4768,7 +4812,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     else { f.plane = shieldPlane(sh); f.body = holo(FLAT[kind] || kind, lvlCol(sh.hull)); }
     f.faces = faceRow(sh);
     f.shipbars = blocks("hull", "Hull", sh.hull) + blocks("shield", "Shields", shRest(sh) ? null : sh.shields);
-    f.gear = (gear(sh) ? "<span class='chip" + (sh.gear === "deployed" ? " good" : sh.gear === "retracted" ? "" : " warn") + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + (sh.landed ? chip("Landed", "good", "land") : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
+    var gc = "chip" + (sh.gear === "deployed" ? " good" : sh.gear === "retracted" ? "" : " warn");
+    f.gear = (gear(sh) ? canTap("gear") ? tile("gear", gc, sh.gear, !/^deploy/.test(sh.gear), gearIc(sh) + gear(sh)) : "<span class='" + gc + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + (sh.landed ? chip("Landed", "good", "land") : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
     f.speed = head("perf", "Speed", sh.boosting ? "Boost" : "") + "<div class='spd' style='--n:" + v[0].length + "'>" + big(v[0], v[1], "") + dial(sh.speed) + "</div>" + (sh.boost != null ? blocks("qt", "Boost", sh.boost) : "");
     f.alt = head("land", "Altitude") + big(alt[0], alt[1], sh.radar != null && sh.alt != null ? dist(sh.radar).join(" ") + " above ground" : sh.alt == null && sh.radar == null ? "Open space" : "Above ground");
     f.hdg = head("here", "Heading") + big(sh.hdg == null ? "-" : ("00" + sh.hdg).slice(-3), "\u00b0", "", "deg") + tape(sh.hdg);
@@ -4788,7 +4833,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       if (three) h3 = h3cols({ kind: "suit", tint: tint, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {} });
       else f.body = holo("suit", tint, true);
       if (g) { f.gearl = gearLeft(g); f.gearr = gearRight(g, me); }
-      f.air = airHtml(me);
+      f.air = airHtml(me); f.acts = actRow(["helmet", "torch", "visor", "mobi", "map"]);
       f.mood = me.drunk ? chip(["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)], me.drunk > 1 ? "bad" : "warn") : "";
       [["health", "heart", "Health"], ["o2", "o2", "Oxygen", 60], ["food", "food", "Food"], ["water", "water", "Water"]].forEach(function (x) { f[x[0]] = blocks(x[1], x[2], me[x[0]], x[3]); mid += slot(x[0], "panel vit"); });
       f.g = head("grav", "Gravity") + big(me.g == null ? "-" : me.g < 0.05 ? "0" : me.g.toFixed(2), "G", me.g < 0.05 ? "Weightless" : "");
@@ -4800,7 +4845,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       mid += ["g", "atm", "out", "temp", "bpm", "rad"].map(function (k) { return slot(k); }).join("");
     }
     f.mission = missionHtml(s.contract); f.log = logHtml();
-    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'><div class='hk'>" + ic("helmet") + "<span>Your suit</span></div>" + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl l", "div") + slot("gearr", "gearl r", "div") : "") + "</div>" + slot("air", "", "div") + slot("mood", "chips", "div") + "</div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + slot("mission") + slot("log", "panel grow") + "</div></div>" };
+    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'><div class='hk'>" + ic("helmet") + "<span>Your suit</span></div>" + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl l", "div") + slot("gearr", "gearl r", "div") : "") + "</div>" + slot("air", "", "div") + slot("mood", "chips", "div") + slot("acts", "", "div") + "</div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + slot("mission") + slot("log", "panel grow") + "</div></div>" };
   }
   var LAMP = [["qdrv", "Quantum"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]], LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
   function statusHtml(s) {

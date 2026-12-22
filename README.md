@@ -37,7 +37,7 @@ Shows your location, ship, quantum trip, mission and aUEC in MyVers while you pl
 
 1. Install **[Node.js](https://nodejs.org)**: pick the **LTS** version and click through the installer with the normal choices. You only do this once.
 2. Quit MyVers (right-click the M icon by the clock, *Quit MyVers*) and start it again. The first start takes a little longer while it sets itself up.
-3. In Star Citizen, open **Options**, then **Comms, FOIP, VR & Head Tracking**, and set **Game Telemetry** to **Yes**. Leave *Game Telemetry Actions* off; MyVers only reads.
+3. In Star Citizen, open **Options**, then **Comms, FOIP, VR & Head Tracking**, and set **Game Telemetry** to **Yes**. To use the buttons on the second screen, also set **Game Telemetry Actions** to **Yes**.
 4. Copy the **Game Telemetry Passphrase** shown there.
 5. In MyVers, open **Tools**, scroll to **Live game data**, paste the passphrase and click **Save**. It should say **Live** within a few seconds.
 
@@ -61,6 +61,7 @@ Also in the folder:
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
 - **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
 - **`start-second-screen.cmd`** opens the second screen full size on your other monitor: a 3D hologram of your ship with its shields, or of your character with the armor, helmet and weapons you wear (read from Game.log), your ship's systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
+  - **Buttons:** set *Game Telemetry Actions* to **Yes** in the game (right below *Game Telemetry*) and the tiles become buttons: power, engines, shields, weapons, landing gear, lights, door locks, VTOL, SCM/NAV and the flight assists, plus Flight ready, Request landing, Cargo loading, doors and night vision. On foot: helmet, flashlight, visor, mobiGlas and star map. MyVers uses CIG's official Telemetry for this, so it needs no keybinds, and it only acts when you tap. Switching off the power or the engines takes two taps. The game offers no action for coolers, life support, gravity or radar. Turn the buttons off in Settings.
 
 ## How it works
 

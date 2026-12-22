@@ -1,6 +1,7 @@
 // MyVers telemetry bridge.
 // Reads Star Citizen's Game Telemetry stream (gRPC on 127.0.0.1:2942, Alpha 5.0 and later) and serves a
-// small live summary to MyVers on http://localhost:47801. Read only: it never triggers game actions.
+// small live summary to MyVers on http://localhost:47801. It triggers a game action only when you tap a button
+// (Game Telemetry Actions must be on in the game), one action per tap and never by itself, as the SDK licence asks.
 //
 //   node bridge.mjs            start (settings are kept in settings.json next to this file)
 //   node bridge.mjs --port N   serve on another port
@@ -10,6 +11,7 @@
 //   GET  /telemetry.json        the latest summary
 //   GET  /telemetry/stream      the same summary as Server-Sent Events, at most four times a second
 //   GET  /telemetry/config      settings status (the pairing code only to this PC)
+//   POST /telemetry/press       a tapped button: { do: "lights", on: true }. Only the buttons in PRESS below
 //   POST /telemetry/config      this PC only: { passphrase, lan, newPair }
 // With phone access on, the server also listens on the home network, and every request from another
 // device must carry the pairing code (?key=CODE or the X-MyVers-Key header).
@@ -94,6 +96,47 @@ function lights(a) {
   return out;
 }
 
+// ---------- the buttons: what each one triggers. [on, off] say what you want, so a tap can never do the opposite of what
+// the tile showed; one name is a plain press. Ejecting and self destruct are left out on purpose.
+const PRESS = {
+  power: ["v_power_set_on", "v_power_set_off"], engines: ["v_power_set_thrusters_on", "v_power_set_thrusters_off"],
+  shields: ["v_power_set_shields_on", "v_power_set_shields_off"], weapons: ["v_power_set_weapons_on", "v_power_set_weapons_off"],
+  gear: ["v_deploy_landing_system", "v_retract_landing_system"], lights: ["v_lights_on", "v_lights_off"], locks: ["v_lock_all_doors", "v_unlock_all_doors"],
+  vtol: ["v_vtol_on", "v_vtol_off"], coupled: ["v_ifcs_vector_decoupling_off", "v_ifcs_vector_decoupling_on"], gsafe: ["v_ifcs_gsafe_on", "v_ifcs_gsafe_off"],
+  gravcomp: ["v_ifcs_gravity_compensation_on", "v_ifcs_gravity_compensation_off"], proximity: ["v_ifcs_proximity_assist_on", "v_ifcs_proximity_assist_off"],
+  nav: ["v_master_mode_set_nav", "v_master_mode_set_scm"], esp: "v_ifcs_toggle_esp",
+  ready: "v_flightready", doors: "v_toggle_all_doors", landing: "v_atc_request", cargo: "v_atc_loading_area_request", night: "v_light_amplification_toggle", dock: "v_toggle_docking_request",
+  helmet: "toggleEquipHelmet", torch: "toggle_flashlight", visor: "visor_wipe", mobi: "mobiglas", map: "v_starmap",
+};
+let buttons = null; // the ones this game offers, or null while Game Telemetry Actions is off
+function meta() { const m = new grpc.Metadata(); m.set("authorization", "Bearer " + settings.passphrase); return m; }
+function readActions() {
+  if (!client || snap.status !== "live") return;
+  client.ListTriggerableActions({}, meta(), { deadline: Date.now() + 5000 }, (e, r) => {
+    const have = new Set(((!e && r && r.actions) || []).map((a) => a.action_name));
+    const out = Object.keys(PRESS).filter((k) => [].concat(PRESS[k]).every((a) => have.has(a)));
+    buttons = out.length ? out : null;
+  });
+}
+setInterval(readActions, 10000);
+const OFFCODES = new Set([grpc.status.PERMISSION_DENIED, grpc.status.FAILED_PRECONDITION, grpc.status.UNIMPLEMENTED]);
+function press(b) {
+  const a = Object.hasOwn(PRESS, b.do) ? PRESS[b.do] : null;
+  if (!a || (Array.isArray(a) && typeof b.on !== "boolean")) return Promise.resolve({ ok: false, error: "unknown" });
+  if (!client || snap.status !== "live") return Promise.resolve({ ok: false, error: "nogame" });
+  return new Promise((done) => client.TriggerGameAction({ action_name: Array.isArray(a) ? a[b.on ? 0 : 1] : a }, meta(), { deadline: Date.now() + 5000 }, (e, r) => {
+    if (e) return done({ ok: false, error: OFFCODES.has(e.code) ? "off" : "failed", detail: String(e.details || "").slice(0, 120) });
+    const s = String(r?.status || "").replace("TRIGGER_GAME_ACTION_STATUS_", "").toLowerCase();
+    done(s === "ok" ? { ok: true } : { ok: false, error: s || "failed", detail: String(r?.message || "").slice(0, 120) });
+  }));
+}
+// A website you have open could reach this PC's helper too. Browsers say which site a request comes from, so a press is only
+// taken from MyVers on this PC (or from a phone with the pairing code)
+function fromMyVers(req) {
+  const home = (h) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(h || "");
+  return home(req.headers.host) && (!req.headers.origin || home(req.headers.origin.replace(/^http:\/\//, "")));
+}
+
 let lastContract = null;
 function summarize(f) {
   const out = { status: "live", seq: Number(f.header?.sequence || 0) };
@@ -111,6 +154,7 @@ function summarize(f) {
     kin: dbg.network ? Math.round(Number(dbg.network.bits_per_second_in || 0) / 1000) : null, kout: dbg.network ? Math.round(Number(dbg.network.bits_per_second_out || 0) / 1000) : null,
     sfps: dbg.server ? r1(dbg.server.fps) : null, hitch: dbg.server ? Number(dbg.server.hitch_count || 0) : null } : null;
 
+  out.acts = buttons;
   const st = f.actor?.state;
   if (st) {
     const h = (st.location?.hierarchy || []).map(name).filter(Boolean);
@@ -183,7 +227,7 @@ function connect() {
     retry = 2000; lastFrameAt = Date.now();
     const seq = Number(f.header?.sequence || 0);
     if (seq === lastSeq) return; lastSeq = seq;
-    publish(summarize(f));
+    const was = snap.status; publish(summarize(f)); if (was !== "live" && snap.status === "live") readActions();
   });
   c.on("error", (e) => {
     if (c !== call) return; call = null;
@@ -253,6 +297,12 @@ async function handle(req, res) {
     listeners.add(res); req.on("close", () => { clearInterval(t); clearInterval(ping); listeners.delete(res); });
     return;
   }
+  if (url.pathname === "/telemetry/press") {
+    if (req.method !== "POST" || (local && !fromMyVers(req))) return send(res, 403, { ok: false, error: "refused" });
+    let b; try { b = JSON.parse((await readBody(req)) || "{}"); } catch { return send(res, 400, { ok: false, error: "bad json" }); }
+    return send(res, 200, await press(b || {}));
+  }
+  if (url.pathname === "/telemetry/config" && local && !fromMyVers(req)) return send(res, 403, { ok: false, error: "refused" }); // it holds the pairing code
   if (url.pathname === "/telemetry/config" && req.method === "GET") return send(res, 200, configView(local));
   if (url.pathname === "/telemetry/config" && req.method === "POST") {
     if (!local) return send(res, 403, { ok: false, error: "only on this PC" });
