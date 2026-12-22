@@ -23,7 +23,7 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 
 ## Download
 
-Current version: **v1.4.0** (game data from patch 4.10.3; live game data needs Alpha 5.0). Windows; Node.js is optional, for live game data. There is also an [Android app](https://github.com/Axachi/MyVers/releases/tag/android).
+Current version: **v1.5.0** (game data from patch 4.10.3; live game data needs Alpha 5.0). Windows; Node.js is optional, for live game data. There is also an [Android app](https://github.com/Axachi/MyVers/releases/tag/android).
 
 1. **[Download MyVers](https://github.com/Axachi/MyVers/archive/refs/heads/main.zip)** and unzip it: right-click the file and pick *Extract All*.
 2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens as an app in its own window (no browser tabs), and a round **M** icon appears by the clock. No window stays open.
