@@ -377,33 +377,93 @@ h2 { letter-spacing: -0.005em; }
 .crcard { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .crctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .crset { display: grid; gap: 6px; }
-/* second screen: a full-window touch dashboard on another monitor, live cards left and the overlay right */
+/* second screen: a full-window touch dashboard on another monitor. Flight and On foot layouts, a red alert, one status line, and the overlay as a side panel */
 html.dashmode .topbar, html.dashmode .appfoot, html.dashmode #themeline, html.dashmode #subtabs { display: none; }
-html.dashmode body { margin: 0; padding: 0; }
-html.dashmode .wrap { max-width: none; margin: 0; padding: 10px 12px; box-sizing: border-box; }
+html.dashmode body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
+html.dashmode .wrap { max-width: none; margin: 0; padding: 10px 14px; box-sizing: border-box; }
 @media (min-aspect-ratio: 1/1) { html.dashmode, html.dashmode body { height: 100%; overflow: hidden; } } /* one screen, no page scroll bar (the overlay scrolls inside its own frame) */
-html.dashmode body { background: var(--bg); color: var(--fg); }
-.dash { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr); gap: 12px; height: calc(100vh - 20px); }
-.dash[hidden] { display: none; }
-@media (max-aspect-ratio: 1/1) { .dash { grid-template-columns: 1fr; grid-template-rows: auto minmax(420px, 1fr); height: auto; min-height: calc(100vh - 20px); } }
-.dashmain { display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: auto; }
-.dashtop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.dashtop h2 { margin: 0; font-size: 1.3rem; }
-.dashtop .dashclock { margin-left: auto; font: 600 1.4rem var(--font-mono); }
-.dashtop .btn { min-height: 48px; padding: 0 18px; font-size: 1rem; }
+section.dash { color: var(--fg); }
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; height: calc(100vh - 20px); }
+.dash.withside { grid-template-columns: minmax(0, 1fr) minmax(360px, 32%); }
+.dash[hidden], .dashside[hidden] { display: none; }
+.dashmain { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; min-width: 0; min-height: 0; }
+.dashfit { min-width: 0; min-height: 0; overflow: hidden; }
+.dashtop { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.dashtop h2 { margin: 0; font-size: 1.2rem; }
+.dashwhere { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; color: var(--muted); min-width: 0; }
+.dashwhere > b { color: var(--fg); font: 700 1.25rem var(--font-display); }
+.dashwhere > b.alarmtxt { display: inline-flex; align-items: center; gap: 10px; color: var(--bad); font-size: 1.7rem; line-height: 1.1; }
+.alarmtxt .ic { width: 1.1em; height: 1.1em; }
+.dashwhere .bad { color: var(--bad); }
+.dashtop .dashclock { font: 600 1.4rem var(--font-mono); font-variant-numeric: tabular-nums; }
+.dashtop .btn, .dashtop .seg button { min-height: 44px; padding: 0 16px; font-size: 1rem; }
+.dashtop .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
 .dashside { width: 100%; height: 100%; min-height: 420px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
-#dash-live { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-content: start; }
-.dcard { display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; align-content: start; }
-.dcard.wide { grid-column: 1 / -1; }
-.dcard .dk { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 600 .85rem var(--font-body, inherit); text-transform: uppercase; letter-spacing: .06em; }
-.dcard .dk .ic { color: var(--accent); }
-.dcard .big { font: 700 clamp(1.5rem, 2.6vw, 2.4rem)/1.1 var(--font-display, inherit); }
-.dcard .huge { font: 700 clamp(2.4rem, 5vw, 4.4rem)/1 var(--font-mono); color: var(--copper); }
-.dcard .sub { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 1.05rem; }
-.dcard .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .95rem; }
-.dcard .chip.good { color: var(--good); border-color: var(--good); }
-.dcard .chip.warn { color: var(--copper); border-color: var(--copper); }
-.dcard .chip.bad { color: var(--bad); border-color: var(--bad); }
+@media (max-aspect-ratio: 1/1) { .dash, .dash.withside { grid-template-columns: minmax(0, 1fr); height: auto; min-height: calc(100vh - 20px); } .dashside { height: 70vh; } .dashfit { overflow: visible; } }
+/* the live area: laid out at a design size and scaled to the window by fitDash */
+#dash-live { overflow: hidden; }
+#dash-live.tall { overflow: visible; }
+.hud { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 14px; height: 100%; }
+.hud.one, .hud.wait { grid-template-columns: minmax(0, 1fr); }
+.hud.wait { align-content: center; justify-content: center; }
+.tall .hud { grid-template-columns: minmax(0, 1fr); height: auto; }
+.hship { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 18px 22px; border-radius: 18px; background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent) 13%, var(--surface)), var(--surface) 68%); }
+.hship.you { justify-content: space-evenly; }
+.hright { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
+.hc { min-width: 0; padding: 14px 18px; border-radius: 14px; background: var(--surface); }
+.hc.bare { padding: 0; background: none; }
+.hc.bare:empty { display: none; }
+.hc.view { flex: 1 1 260px; min-height: 220px; display: flex; flex-direction: column; align-items: center; }
+.hc.view svg { flex: 1 1 0; min-height: 0; width: 100%; }
+.tall .hc.view { flex: none; } .tall .hc.view svg { flex: none; height: 340px; }
+.shcap { font-size: 1.15rem; color: var(--muted); } .shcap b { color: var(--fg); font-family: var(--font-mono); font-size: 1.35em; }
+.hc.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.hud .chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px; font-size: 1.05rem; background: var(--bar-track); }
+.hud .chip.good { color: var(--good); } .hud .chip.warn { color: var(--copper); }
+.hud .chip.bad { color: var(--bg); background: var(--bad); font-weight: 600; }
+.hk { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 1.05rem; line-height: 1.3; }
+.hk .ic { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.hk b { margin-left: auto; color: var(--fg); font-weight: 600; }
+.ht { font: 600 1.4rem/1.2 var(--font-display); overflow-wrap: anywhere; } .ht.big { font-size: 2.1rem; }
+.hs { color: var(--fg); font-size: 1.1rem; line-height: 1.35; } .hs .mut { color: var(--muted); }
+.hv { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.hv b { font: 700 2.9rem/1.12 var(--font-mono); font-variant-numeric: tabular-nums; }
+.hv small { font-size: 1.15rem; color: var(--muted); }
+.hv.bad b, .hud b.bad { color: var(--bad); } .hv.hot b { color: var(--copper); } .hud b.mid { color: var(--copper); }
+.hnum { flex: 1.3 1 auto; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 14px; }
+.hnum .lead { grid-row: 1 / 3; display: flex; flex-direction: column; }
+.hnum .lead .hv { margin: auto 0; } .hnum .lead .hv b { font-size: 7.2rem; line-height: 1; } .hnum .lead .hv small { font-size: 2rem; }
+.hnum .lead .hv.hot b { font-size: 5.2rem; } .hnum .lead .hs { font-size: 1.5rem; }
+.tall .hnum { grid-template-columns: 1fr 1fr; grid-template-rows: none; } .tall .hnum .lead { grid-row: auto; grid-column: 1 / -1; }
+.hrow { display: flex; flex-wrap: wrap; gap: 14px; } .hrow > .hc { flex: 1 1 260px; } .hrow > .grow { flex: 2.2 1 420px; }
+.hrow.stretch { flex: 1 1 auto; align-items: stretch; }
+.htiles { flex: 1 1 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .tall .htiles { grid-template-columns: 1fr 1fr; }
+.htiles .hc, .hnum .hc, .hrow.stretch > .hc { display: flex; flex-direction: column; } .htiles .hv, .hnum .hv { margin-top: auto; } .htiles .hs, .hnum .hs { min-height: 1.35em; } .htiles .hc > :last-child, .hnum .hc:not(.lead) > :last-child { margin-bottom: auto; }
+.htiles .hv b { font-size: 3.8rem; } .hrow.stretch .lvs, .hrow.stretch .trio, .hrow.stretch .air { margin-block: auto; }
+.lvs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 26px; } .hc > .lvs { margin-top: 8px; }
+.lv { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 8px; }
+.lvk { display: flex; align-items: center; gap: 7px; font-size: 1.05rem; color: var(--muted); white-space: nowrap; } .lvk .ic { width: 17px; height: 17px; flex: none; }
+.lv b { font: 700 1.35rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.lv i { grid-column: 1 / -1; height: 12px; background: linear-gradient(var(--c), var(--c)) 0 0 / calc(var(--v) - 3px) 100% no-repeat, var(--bar-track); transition: background-size .3s;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%); mask: repeating-linear-gradient(90deg, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%); }
+.lvbig { display: grid; gap: 22px; } .lvbig .lvk { font-size: 1.35rem; } .lvbig .lvk .ic { width: 24px; height: 24px; } .lvbig .lv b { font-size: 2.2rem; } .lvbig .lv i { height: 20px; }
+.air { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 1.15rem; font-weight: 600; } .air .ic { width: 24px; height: 24px; flex: none; }
+.air.good { color: var(--good); } .air.warn { color: var(--copper); } .air.bad { color: var(--bad); }
+.you .air { margin: 0; gap: 16px; font: 600 1.8rem/1.2 var(--font-display); } .you .air .ic { width: 58px; height: 58px; }
+.trio { display: flex; justify-content: space-between; gap: 14px; margin-top: 8px; } .trio div { display: grid; } .trio b { font: 700 2.1rem/1.1 var(--font-mono); } .trio span { color: var(--muted); white-space: nowrap; }
+/* the status line */
+.dashstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 30px; font-size: .95rem; color: var(--muted); }
+.dashstatus .st { font: 600 1.05rem var(--font-display); } .dashstatus .good { color: var(--good); } .dashstatus .warn { color: var(--copper); } .dashstatus .bad { color: var(--bad); }
+.lamps { display: flex; flex-wrap: wrap; gap: 5px; }
+.lamp { padding: 2px 9px; border-radius: 6px; font: 600 .85rem var(--font-mono); background: var(--bar-track); color: var(--fg); }
+.lamp.off { background: none; color: var(--muted); } .lamp.minor { background: var(--copper); color: var(--bg); } .lamp.major { background: var(--bad); color: var(--bg); }
+.pf { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; font-variant-numeric: tabular-nums; } .pf b { color: var(--fg); font-family: var(--font-mono); } .pf .bad b { color: inherit; }
+/* the red alert: a red glow over the whole screen. It pulses for a missile, a missing helmet or low oxygen, and settles for the rest */
+.alarm { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--bad) 12%, transparent) 35%, color-mix(in srgb, var(--bad) 62%, transparent)); box-shadow: inset 0 0 0 5px var(--bad); }
+.alarm.on { opacity: .45; animation: alarm 1.1s ease-in-out 5; } .alarm.on.loop { animation-iteration-count: infinite; }
+@keyframes alarm { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .alarm.on { animation: none; opacity: .7; } }
+.dcard { display: grid; gap: 10px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; align-content: start; } /* saved spots */
 /* landing gear icon: legs fold up into the hull, and swing while the gear moves */
 .gearic .gleg { transform-box: view-box; transition: transform .6s ease-in-out; }
 .gearic .gl1 { transform-origin: 6px 8px; } .gearic .gl2 { transform-origin: 14px 8px; }
@@ -414,27 +474,13 @@ html.dashmode body { background: var(--bg); color: var(--fg); }
 .gearic .gground { opacity: 0; transition: opacity .4s; } .gearic.g-landed .gground { opacity: 1; }
 @keyframes gearswing { 0%, 10% { transform: rotate(-90deg); } 75%, 100% { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { .gearic .gleg { animation: none !important; transition: none; } }
-.dcard .chip .gearic { width: 24px; height: 24px; }
-.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px 16px; }
-.pgrid div { display: grid; gap: 2px; }
-.pgrid b { font: 700 1.5rem/1.1 var(--font-mono); }
-.pgrid span { color: var(--muted); font-size: .85rem; }
-.pgrid .bad b { color: var(--bad); }
-.rings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.ring { display: grid; justify-items: center; gap: 4px; text-align: center; font-size: .9rem; color: var(--muted); }
-.ring > svg { width: min(100%, 120px); height: auto; }
-.shring > svg.shv { width: min(100%, 120px); height: auto; overflow: visible; }
-.shv .shn { font: 700 9px var(--font-mono); fill: var(--fg); }
+.hud .chip .gearic { width: 24px; height: 24px; }
+.shv .shn { font: 700 8px var(--font-mono); fill: var(--fg); }
 @keyframes airblink { 50% { opacity: .35; } }
 .blink { animation: airblink 1s steps(2, start) infinite; }
 @media (prefers-reduced-motion: reduce) { .blink { animation: none; } }
 .shv .shf { transition: stroke .4s, opacity .4s; }
 .ovlive .it svg.shv.ic { width: 18px; height: 18px; }
-.ring span .ic { width: 1.25em; height: 1.25em; vertical-align: -.25em; }
-.ring .val { font: 700 1.1rem var(--font-mono); fill: var(--fg); }
-.dbar { height: 12px; border-radius: 999px; background: var(--bar-track); overflow: hidden; }
-.dbar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .4s; }
-.dwait { font-size: 1.1rem; }
 /* touch screens: bigger buttons everywhere */
 @media (pointer: coarse) { .btn, .ovmenu button, .subtab { min-height: 44px; } .ovmenu button { padding: 10px 12px; font-size: .95rem; } }
 /* the overlay inside the second screen: no window buttons and no live strip (the cards show it) */
@@ -925,18 +971,21 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 
   <section data-tab="dash" class="dash" aria-labelledby="dash-h" hidden>
     <div class="dashmain">
-      <div class="dashtop"><h2 id="dash-h">MyVers</h2><span id="dash-clock" class="dashclock"></span>
-        <button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn" data-go="tools">Exit</button></div>
-      <div id="dash-live" aria-live="off"></div>
+      <div class="dashtop"><h2 id="dash-h">MyVers</h2><div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span>
+        <div class="seg" role="group" aria-label="Layout"><button type="button" data-dashview="auto">Auto</button><button type="button" data-dashview="flight">Flight</button><button type="button" data-dashview="foot">On foot</button></div>
+        <button type="button" class="btn" data-dashside aria-pressed="false">Search panel</button><button type="button" class="btn" data-dashfull>Full screen</button><button type="button" class="btn" data-go="tools">Exit</button></div>
+      <div class="dashfit"><div id="dash-live" aria-live="off"></div></div>
+      <div id="dash-status" class="dashstatus"></div>
     </div>
-    <iframe class="dashside" id="dash-side" allow="clipboard-read; clipboard-write" title="MyVers overlay: search, guide, refinery and mining run"></iframe>
+    <iframe class="dashside" id="dash-side" hidden allow="clipboard-read; clipboard-write" title="MyVers overlay: search, guide, refinery and mining run"></iframe>
+    <div id="dash-alarm" class="alarm" aria-hidden="true"></div>
   </section>
 
   <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
     <h2 id="tl-h">Tools</h2>
     <p class="res-note">Quick references to keep open while you play, shortcuts to the tools in MyVers, and other community sites worth knowing.</p>
     <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="overlay">Open the in-game overlay</button> A small page to pin on top of Star Citizen: signature decoder, nearest refinery and your ore request. Open it in its own window at <code>#overlay</code>.</p>
-    <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="dash">Open the second screen</button> For a second monitor or touch screen: big live cards for your ship, quantum trip and mission, with the overlay beside them. <strong>start-second-screen.cmd</strong> opens it full size on your other monitor.</p>
+    <p class="res-note" style="margin:0"><button type="button" class="btn primary" data-go="dash">Open the second screen</button> For a second monitor or touch screen: your ship and shields, speed, quantum trip, mission and vitals. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and <em>Search panel</em> opens the overlay beside it. <strong>start-second-screen.cmd</strong> opens it full size on your other monitor.</p>
 
     <h3 class="sub-h" id="tl-shard-h">Shard watch</h3>
     <p class="res-note" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
@@ -4449,7 +4498,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (l && l.jurisdiction ? item("law", esc(l.jurisdiction) + (l.armistice ? ", armistice" : ""), l.armistice ? "good" : "") : "") +
       (s.crime ? item("crime", "CrimeStat " + s.crime, "bad") : "") +
       (s.uec != null ? item("uec", "<strong>" + num(s.uec) + "</strong> aUEC", "end") : "") + "</div>";
-    if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + (s.ship.faces ? (s.ship.shields == null ? "" : "<span class='it" + (s.ship.shields < 25 ? " bad" : "") + "'>" + shieldView(s.ship, true) + "<span class='k'>Shields</span> <strong>" + s.ship.shields + "%</strong></span>") : bar("shield", "Shields", s.ship.shields)) +
+    if (s.ship) h += "<div class='row'>" + item("ship", "<strong>" + esc(s.ship.name) + "</strong>") + bar("hull", "Hull", s.ship.hull) + (s.ship.faces ? (s.ship.shields == null || shRest(s.ship) ? "" : "<span class='it" + (s.ship.shields < 25 ? " bad" : "") + "'>" + shieldView(s.ship, true) + "<span class='k'>Shields</span> <strong>" + s.ship.shields + "%</strong></span>") : shRest(s.ship) ? "" : bar("shield", "Shields", s.ship.shields)) +
       bar("fuel", "H2", s.ship.fuel) + bar("qfuel", "QT", s.ship.qfuel) + (s.ship.landed ? item("land", "landed") : "") + (gear(s.ship) ? "<span class='it" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + "</div>" +
       (offList(s.ship).length ? "<div class='row'>" + offList(s.ship).map(function (t) { return item("power", "<strong>" + esc(t) + "</strong>", "bad"); }).join("") + "</div>" : "");
     if (s.qt) h += "<div class='row'>" + item("qt", "<strong>" + esc(s.qt.to || (s.qt.state === "traveling" ? "In quantum travel" : s.qt.state === "cooldown" ? "Cooling down" : "Spooling")) + "</strong>", "qt") +
@@ -4499,91 +4548,170 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (box._h === h || (document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.activeElement.type !== "checkbox")) return;
     box._h = h; box.innerHTML = h;
   }
-  // ---- the second screen (#dash): big touch cards with the same live data
-  function ring(label, v, n) {
-    var C = 2 * Math.PI * 34, f = v == null ? 0 : Math.max(0, Math.min(100, v)) / 100, col = v == null ? "var(--line)" : v < 25 ? "var(--bad)" : v < 50 ? "var(--copper)" : "var(--accent)";
-    return "<div class='ring'><svg viewBox='0 0 80 80' aria-hidden='true'><circle cx='40' cy='40' r='34' fill='none' stroke='var(--bar-track)' stroke-width='8'/>" +
-      "<circle cx='40' cy='40' r='34' fill='none' stroke='" + col + "' stroke-width='8' stroke-linecap='round' stroke-dasharray='" + (C * f).toFixed(1) + " " + C.toFixed(1) + "' transform='rotate(-90 40 40)'/>" +
-      "<text x='40' y='45' text-anchor='middle' class='val'>" + (v == null ? "-" : v + "%") + "</text></svg>" +
-      "<span>" + ic(n) + " " + label + "</span></div>";
-  }
   // the cockpit shield display: the ship from above, with one arc per shield face (front, back, left, right)
   function lvlCol(v) { return v == null ? "var(--line)" : v < 25 ? "var(--bad)" : v < 50 ? "var(--copper)" : "var(--accent)"; }
   function arc(a0, a1, r) {
     function pt(a) { var t = (a - 90) * Math.PI / 180; return (50 + r * Math.cos(t)).toFixed(1) + " " + (50 + r * Math.sin(t)).toFixed(1); }
     return "M" + pt(a0) + "A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + pt(a1);
   }
+  // shields always drop in NAV mode: show them as resting, not as a red 0%
+  function shRest(sh) { return sh.mode === "navigation" && !sh.shields; }
   function shieldView(sh, mini) {
-    var f = sh.faces || [], n = f.length, w = mini ? 7 : 7, r = mini ? 42 : 40, names = ["Front", "Back", "Left", "Right"], spans;
+    var rest = shRest(sh), all = rest ? null : sh.shields, f = (sh.faces || []).map(function (v) { return rest ? null : v; }), n = f.length, w = mini ? 7 : 5, r = mini ? 42 : 43, names = ["Front", "Back", "Left", "Right"], spans;
     // angles clockwise from the nose; the game sends the faces as front, back, left, right
     spans = n >= 4 ? [[-38, 38], [142, 218], [232, 308], [52, 128]] : n === 2 ? [[-84, 84], [96, 264]] : [];
-    var h = "<svg class='shv" + (mini ? " ic" : "") + "' viewBox='0 0 100 100' aria-hidden='true'" + (mini ? " width='15' height='15'" : "") + ">";
+    var h = "<svg class='shv" + (mini ? " ic" : "") + "' viewBox='" + (mini ? "0 0 100 100" : "-12 -8 124 116") + "' aria-hidden='true'" + (mini ? " width='15' height='15'" : "") + ">";
+    if (!mini) h += "<circle cx='50' cy='50' r='33' fill='none' stroke='var(--line)' stroke-width='.6'/><circle cx='50' cy='50' r='22' fill='none' stroke='var(--line)' stroke-width='.6' stroke-dasharray='1 2.5'/>";
     if (spans.length) spans.forEach(function (a, i) {
       var v = f[i];
       h += "<path d='" + arc(a[0], a[1], r) + "' fill='none' stroke='var(--bar-track)' stroke-width='" + w + "' stroke-linecap='round'/>" +
-        "<path class='shf' d='" + arc(a[0], a[1], r) + "' fill='none' stroke='" + lvlCol(v) + "' stroke-width='" + w + "' stroke-linecap='round' opacity='" + (v == null ? 1 : (0.25 + 0.75 * v / 100).toFixed(2)) + "'><title>" + (n === 2 && i === 1 ? "Back" : names[i]) + " " + (v == null ? "-" : v + "%") + "</title></path>";
+        "<path class='shf' d='" + arc(a[0], a[1], r) + "' fill='none' stroke='" + lvlCol(v) + "' stroke-width='" + w + "' stroke-linecap='round' opacity='" + (v == null ? 1 : (0.25 + 0.75 * v / 100).toFixed(2)) + "'><title>" + names[i] + " " + (v == null ? "-" : v + "%") + "</title></path>";
     });
-    else h += "<circle cx='50' cy='50' r='" + r + "' fill='none' stroke='" + lvlCol(sh.shields) + "' stroke-width='" + w + "' opacity='" + (sh.shields == null ? 1 : (0.25 + 0.75 * sh.shields / 100).toFixed(2)) + "'/>";
-    h += "<path d='M50 20L56 40 74 57v7l-18-4-1 12 7 6v3l-12-3-12 3v-3l7-6-1-12-18 4v-7l18-17z' fill='" + (mini ? "currentColor" : "var(--surface)") + "' stroke='" + lvlCol(sh.hull) + "' stroke-width='" + (mini ? 3 : 2.2) + "' stroke-linejoin='round'/>";
-    if (!mini && spans.length === 4) h += [[50, 3, 0], [50, 104, 1], [0, 53, 2], [100, 53, 3]].map(function (p) { return "<text x='" + p[0] + "' y='" + p[1] + "' text-anchor='middle' class='shn'>" + (f[p[2]] == null ? "" : f[p[2]]) + "</text>"; }).join("");
+    else h += "<circle cx='50' cy='50' r='" + r + "' fill='none' stroke='" + lvlCol(all) + "' stroke-width='" + w + "' opacity='" + (all == null ? 1 : (0.25 + 0.75 * all / 100).toFixed(2)) + "'/>";
+    h += "<path d='M50 20L56 40 74 57v7l-18-4-1 12 7 6v3l-12-3-12 3v-3l7-6-1-12-18 4v-7l18-17z' fill='" + (mini ? "currentColor" : "var(--bg)") + "' stroke='" + lvlCol(sh.hull) + "' stroke-width='" + (mini ? 3 : 1.4) + "' stroke-linejoin='round'/>";
+    if (!mini && spans.length) h += (n === 2 ? [[50, -1, 0], [50, 107, 1]] : [[50, -1, 0], [50, 107, 1], [-5, 52.5, 2], [105, 52.5, 3]]).map(function (p) { return "<text x='" + p[0] + "' y='" + p[1] + "' text-anchor='middle' class='shn'>" + (f[p[2]] == null ? "" : f[p[2]]) + "</text>"; }).join("");
     return h + "</svg>";
   }
-  function shieldRing(sh) {
-    return "<div class='ring shring'>" + shieldView(sh) + "<span>" + ic("shield") + " Shields " + (sh.shields == null ? "-" : sh.shields + "%") + "</span></div>";
+  // ---- the second screen (#dash): a Flight and an On foot layout that switch by themselves, a red alert, and one
+  // status line. Every panel is its own slot and is only redrawn when its own content changes, so the speed can
+  // tick without restarting the animations next to it.
+  var VIEWS = { auto: "Auto", flight: "Flight", foot: "On foot" };
+  function viewPref() { var v = get("vmb-dashview", "auto"); return VIEWS[v] ? v : "auto"; }
+  function viewNow(s) { var p = viewPref(); return p !== "auto" ? p : s.ship ? "flight" : "foot"; }
+  function slot(k, cls) { return "<section class='hc" + (cls ? " " + cls : "") + "' data-s='" + k + "'></section>"; }
+  function head(icon, t, right) { return "<div class='hk'>" + ic(icon) + "<span>" + esc(t) + "</span>" + (right ? "<b>" + right + "</b>" : "") + "</div>"; }
+  // a level as twenty blocks
+  function blocks(icon, label, v, low) { if (low == null) low = 25; var c = v == null ? "var(--line)" : v < low ? "var(--bad)" : low && v < 50 ? "var(--copper)" : "var(--accent)";
+    return "<div class='lv'><span class='lvk'>" + ic(icon) + label + "</span><b" + (v != null && v < low ? " class='bad'" : "") + ">" + (v == null ? "-" : v + "%") + "</b><i style='--v:" + (v == null ? 0 : v > 0 ? Math.max(5, Math.round(v / 5) * 5) : 0) + "%;--c:" + c + "'></i></div>"; }
+  function chip(html, cls, n) { return "<span class='chip" + (cls ? " " + cls : "") + "'>" + (n ? ic(n) : "") + html + "</span>"; }
+  function big(v, unit, sub, cls) { return "<div class='hv" + (cls ? " " + cls : "") + "'><b>" + v + "</b>" + (unit ? "<small>" + unit + "</small>" : "") + "</div>" + (sub ? "<div class='hs'>" + sub + "</div>" : ""); }
+  function dist(m) { return m == null ? ["-", ""] : Math.abs(m) >= 10000 ? [num(Math.round(m / 100) / 10), "km"] : [num(m), "m"]; }
+  function spd(v) { return v == null ? ["-", ""] : v >= 10000 ? [num(Math.round(v / 1000)), "km/s"] : [num(v), "m/s"]; }
+  function modeTxt(m) { return m === "scm" ? "SCM" : m === "navigation" ? "NAV" : m === "stealth" ? "Stealth" : ""; }
+  function compass(d) { return ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"][Math.round(d / 45) % 8]; }
+  // the red alert, the most urgent first: [text, keeps flashing?]
+  function alertNow(s) {
+    var sh = s.ship, m = s.me;
+    if (sh && sh.lights && /major|minor/.test(sh.lights.misl || "")) return ["Incoming missile", true];
+    if (vitPref() && m && noHelmet(m)) return ["Put on your helmet: Alt+H", true];
+    if (sh && sh.hull != null && sh.hull < 25) return ["Hull critical: " + sh.hull + "%", false];
+    if (vitPref() && m && m.o2 != null && m.o2 < 60) return ["Low oxygen: " + m.o2 + "%", true];
+    if (vitPref() && m && m.health != null && m.health < 25) return ["Your health is low: " + m.health + "%", false];
+    return null;
   }
-  function card(icon, title, body, cls) { return "<section class='dcard" + (cls ? " " + cls : "") + "'><div class='dk'>" + ic(icon) + esc(title) + "</div>" + body + "</section>"; }
+  var LAMP = [["pwr", "Power"], ["thr", "Thrust"], ["wpn", "Guns"], ["shld", "Shields"], ["cool", "Cooling"], ["qdrv", "Quantum"], ["radr", "Radar"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]];
+  var LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
+
+  function tripHtml(q) {
+    if (q.state === "traveling") return head("qt", "Quantum to " + (q.to || "your destination")) + big(esc(eta(q.eta) || "-"), "", q.km != null ? num(q.km) + " km to go" : "", "hot");
+    return head("qt", q.to ? "Quantum to " + q.to : "Quantum drive") + big(q.state === "aligning" ? "Spooling" : q.state === "cooldown" ? "Cooling down" : esc(q.state), "", "") + (q.state === "aligning" ? blocks("qt", "Spool", q.spool || 0, 0) : "");
+  }
+  function missionHtml(c) {
+    return head("mission", "Mission", c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "<div class='ht'>" + esc(c.title) + "</div>" +
+      (c.objective || c.total ? "<div class='hs'>" + (c.objective ? esc(c.objective) : "") + (c.total ? " <span class='mut'>(" + c.done + " of " + c.total + " done)</span>" : "") + "</div>" : "");
+  }
+  function airHtml(m) { var bad = airBad(m); return airTxt(m) ? "<div class='air " + (bad ? "bad" : m.air === false ? "warn" : "good") + "'>" + ic("helmet") + "<span>" + airTxt(m) + "</span></div>" : ""; }
+  function vitals(m) { return "<div class='lvs'>" + blocks("heart", "Health", m.health) + blocks("o2", "Oxygen", m.o2, 60) + blocks("food", "Food", m.food) + blocks("water", "Water", m.water) + "</div>"; }
+
+  // which slots there are, and what goes in each
+  function flightView(s) {
+    var sh = s.ship, me = vitPref() && s.me, go = s.qt && s.qt.state === "traveling", v = spd(sh.speed), alt = dist(sh.alt != null ? sh.alt : sh.radar), f = {};
+    f.shipname = head("ship", sh.maker || "Your ship", modeTxt(sh.mode)) + "<div class='ht big'>" + esc(sh.name || "Ship") + "</div>";
+    f.shipview = shieldView(sh) + "<div class='shcap'>" + (shRest(sh) ? "Shields are down in NAV" : sh.shields == null ? "" : "Shields <b" + (sh.shields < 25 ? " class='bad'" : "") + ">" + sh.shields + "%</b>") + "</div>";
+    f.shipbars = "<div class='lvs'>" + blocks("hull", "Hull", sh.hull) + blocks("fuel", "Hydrogen", sh.fuel) + blocks("qfuel", "Quantum fuel", sh.qfuel) + (sh.boost != null ? blocks("qt", "Boost", sh.boost) : "") + "</div>";
+    f.shipchips = (sh.landed ? chip("Landed", "good", "land") : "") + (gear(sh) ? "<span class='chip" + (sh.gear === "deployed" ? " good" : "") + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
+    f.lead = go ? tripHtml(s.qt) : head("perf", "Speed") + big(v[0], v[1], "");
+    f.alt = go ? head("perf", "Speed") + big(v[0], v[1], "") : head("land", "Altitude") + big(alt[0], alt[1], sh.radar != null && sh.alt != null ? dist(sh.radar).join(" ") + " above ground" : sh.alt == null && sh.radar == null ? "In open space" : "");
+    f.hdg = head("here", "Heading") + big(sh.hdg == null ? "-" : ("00" + sh.hdg).slice(-3), "°", sh.hdg == null ? "" : compass(sh.hdg));
+    f.vs = head("grav", "Climb rate") + big(sh.vs == null ? "-" : (sh.vs > 0 ? "+" : "") + sh.vs, "m/s", !sh.vs ? "Level" : sh.vs > 0 ? "Climbing" : "Descending");
+    f.gl = head("perf", "G-force") + big(sh.gl == null ? "-" : sh.gl.toFixed(1), "G", "", sh.gl >= 8 ? "bad" : "");
+    var right = "<div class='hnum'>" + slot("lead", "lead") + slot("alt") + slot("hdg") + slot("vs") + slot("gl") + "</div>", pair = "";
+    if (s.qt && !go) { f.trip = tripHtml(s.qt); pair += slot("trip"); }
+    if (s.contract) { f.mission = missionHtml(s.contract); pair += slot("mission"); }
+    if (pair) right += "<div class='hrow'>" + pair + "</div>";
+    pair = "";
+    if (me) { f.you = head("heart", "You", me.bpm ? me.bpm + " bpm" : "") + vitals(me) + airHtml(me); pair += slot("you", "grow"); }
+    if (sh.guns || sh.decoy != null || sh.noise != null) {
+      f.guns = head("mission", "Weapons") + "<div class='trio'>" + (sh.guns ? "<div><b" + (sh.guns[0] < sh.guns[1] ? " class='mid'" : "") + ">" + sh.guns[0] + "/" + sh.guns[1] + "</b><span>guns ready</span></div>" : "") +
+        (sh.decoy != null ? "<div><b" + (sh.decoy < 5 ? " class='bad'" : "") + ">" + sh.decoy + "</b><span>decoys</span></div>" : "") + (sh.noise != null ? "<div><b" + (sh.noise < 1 ? " class='bad'" : "") + ">" + sh.noise + "</b><span>noise</span></div>" : "") + "</div>";
+      pair += slot("guns"); }
+    if (pair) right += "<div class='hrow stretch'>" + pair + "</div>";
+    return { html: "<div class='hud flight'><div class='hship'>" + slot("shipname", "bare") + slot("shipview", "bare view") + slot("shipbars", "bare") + slot("shipchips", "bare chips") + "</div><div class='hright'>" + right + "</div></div>", f: f };
+  }
+  function footView(s) {
+    var me = vitPref() && s.me, l = s.loc || {}, f = {}, right = "";
+    f.place = head("here", "You are at", l.armistice ? "Armistice zone" : "") + "<div class='ht big'>" + esc(l.place || "Unknown") + "</div><div class='hs'>" + esc([l.body, l.system].filter(function (x, i, a) { return x && x !== l.place && a.indexOf(x) === i; }).join(", ")) + (l.jurisdiction ? " <span class='mut'>" + esc(l.jurisdiction) + " law</span>" : "") + "</div>";
+    right += "<div class='hrow'>" + slot("place") + "</div>";
+    if (me) {
+      f.g = head("grav", "Gravity") + big(me.g == null ? "-" : me.g < 0.05 ? "0" : me.g.toFixed(2), "G", me.g < 0.05 ? "Weightless" : "");
+      f.atm = head("o2", "Pressure") + big(me.atm == null ? "-" : me.atm.toFixed(2), "atm", me.atm < 0.5 ? "Too low" : "", me.atm < 0.5 ? "bad" : "");
+      f.out = head("here", "Outside") + big(me.outside == null ? "-" : me.outside, "°C", "");
+      f.body = head("heart", "Body heat") + big(me.temp == null ? "-" : me.temp, "°C", "");
+      f.bpm = head("heart", "Pulse") + big(me.bpm || "-", "bpm", "");
+      f.rad = head("crime", "Radiation") + big(me.rad || 0, "rad/s", me.rad ? "Get out of here" : "None", me.rad ? "bad" : "");
+      right += "<div class='htiles'>" + ["g", "atm", "out", "body", "bpm", "rad"].map(function (k) { return slot(k); }).join("") + "</div>";
+      f.air = airHtml(me) || "<div class='air'>" + ic("helmet") + "<span>No air reading</span></div>";
+      f.vit = blocks("heart", "Health", me.health) + blocks("o2", "Oxygen", me.o2, 60) + blocks("food", "Food", me.food) + blocks("water", "Water", me.water);
+      f.mood = me.drunk ? chip(["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)], me.drunk > 1 ? "bad" : "warn") : "";
+    }
+    if (s.contract) { f.mission = missionHtml(s.contract); right += "<div class='hrow'>" + slot("mission") + "</div>"; }
+    return { html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='hship you'>" + slot("air", "bare") + slot("vit", "bare lvbig") + slot("mood", "bare chips") + "</div>" : "") + "<div class='hright'>" + right + "</div></div>", f: f };
+  }
+  function statusHtml(s) {
+    var sh = s.ship, L = sh && sh.lights, h = "", a = alertNow(s), warn = L ? LAMP.filter(function (x) { return L[x[0]] === "major"; }).map(function (x) { return x[1]; }) : [];
+    h += a ? "<b class='st bad'>" + esc(a[0]) + "</b>" : warn.length ? "<b class='st bad'>Check: " + esc(warn.join(", ")) + "</b>" : sh && offList(sh).length ? "<b class='st warn'>Something is switched off</b>" : "<b class='st good'>No alarms</b>";
+    if (L) h += "<span class='lamps'>" + LAMP.filter(function (x) { return L[x[0]]; }).map(function (x) { return "<span class='lamp " + L[x[0]] + "' title='" + x[1] + ": " + LAMPT[L[x[0]]] + "'>" + x[1] + "</span>"; }).join("") + "</span>";
+    if (perfPref() && s.perf) h += "<span class='pf'>" + perfList(s.perf).filter(function (x) { return x[2] || /^(FPS|CPU|GPU|Ping|Server FPS)$/.test(x[0]); }).map(function (x) { return "<span" + (x[2] ? " class='bad'" : "") + ">" + x[0] + " <b>" + esc(x[1]) + "</b></span>"; }).join("") + "</span>";
+    return h;
+  }
+  function setHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; }
   function drawDash() {
     var box = $("dash-live"); if (!box || box.closest("section").hidden) return;
-    var s = snap, h = "";
-    if (!s || s.status !== "live") {
-      h = card("here", "Waiting for the game", "<p class='big' style='margin:0'>" + esc(blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status) + "</p>" +
-        "<p class='dwait' style='margin:0'>" + (reach ? "Start Star Citizen with Game Telemetry on. The cards fill in as soon as you are in the game." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.") + "</p>" +
-        "<p style='margin:0'><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p>", "wide");
-    } else {
-      var l = s.loc || {};
-      h += card("here", "Location", "<div class='big'>" + esc(l.place || "Unknown") + "</div><div class='sub'>" + (l.body && l.body !== l.place ? "<span>" + esc(l.body) + "</span>" : "") + (l.system && l.system !== l.place ? "<span>" + esc(l.system) + "</span>" : "") + "</div>" +
-        "<div class='sub'>" + (l.jurisdiction ? "<span class='chip" + (l.armistice ? " good" : "") + "'>" + ic("law") + esc(l.jurisdiction) + (l.armistice ? ", armistice" : "") + "</span>" : "") +
-        (s.crime ? "<span class='chip bad'>" + ic("crime") + "CrimeStat " + s.crime + "</span>" : "") + (s.shard ? "<span class='chip'>Shard " + esc(String(s.shard).replace(/^pub_/, "")) + "</span>" : "") + "</div>");
-      h += card("uec", "Wallet", "<div class='big'>" + num(s.uec) + " <span style='font-size:.55em'>aUEC</span></div>");
-      if (s.ship) h += card("ship", s.ship.name || "Ship", "<div class='rings'>" + ring("Hull", s.ship.hull, "hull") + (s.ship.faces || s.ship.shields != null ? shieldRing(s.ship) : ring("Shields", s.ship.shields, "shield")) + ring("H2", s.ship.fuel, "fuel") + ring("QT fuel", s.ship.qfuel, "qfuel") + "</div>" +
-        "<div class='sub'>" + (s.ship.landed ? "<span class='chip'>" + ic("land") + "Landed</span>" : s.ship.speed != null ? "<span class='chip'>" + num(s.ship.speed) + " m/s</span>" : "") + (gear(s.ship) ? "<span class='chip" + (s.ship.gear === "deployed" ? " good" : "") + "'>" + gearIc(s.ship) + gear(s.ship) + "</span>" : "") + (s.ship.mode ? "<span class='chip'>" + esc(s.ship.mode === "scm" ? "SCM" : s.ship.mode === "navigation" ? "NAV" : s.ship.mode) + "</span>" : "") +
-        offList(s.ship).map(function (t) { return "<span class='chip bad'>" + ic("power") + esc(t) + "</span>"; }).join("") + "</div>", "wide");
-      if (s.qt) h += card("qt", s.qt.to ? "Quantum to " + s.qt.to : s.qt.state === "traveling" ? "In quantum travel" : "Quantum drive",
-        s.qt.state === "traveling" ? "<div class='huge'>" + esc(eta(s.qt.eta) || "-") + "</div><div class='sub'><span>" + (s.qt.km != null ? num(s.qt.km) + " km to go" : "") + "</span></div>"
-          : "<div class='big'>" + esc(s.qt.state === "aligning" ? "Spooling" : s.qt.state === "cooldown" ? "Cooling down" : s.qt.state) + "</div><div class='dbar'><span style='width:" + (s.qt.spool || 0) + "%'></span></div>", "wide");
-      if (s.contract) { var c = s.contract, pc = c.total ? Math.round(100 * c.done / c.total) : 0;
-        h += card("mission", "Mission", "<div class='big'>" + esc(c.title) + "</div>" + (c.objective ? "<div class='sub'>" + ic("obj") + "<span>" + esc(c.objective) + "</span></div>" : "") +
-          (c.total ? "<div class='dbar'><span style='width:" + pc + "%'></span></div><div class='sub'><span>" + c.done + " of " + c.total + " objectives</span>" + (c.endsAt ? "<span data-dashleft='" + c.endsAt + "'>" + eta(Math.round((c.endsAt - Date.now()) / 1000)) + " left</span>" : "") + "</div>" : ""), "wide"); }
-      if (vitPref() && s.me) { var me = s.me;
-        h += card("heart", "You", "<div class='rings'>" + ring("Health", me.health, "heart") + ring("Oxygen", me.o2, "o2") + ring("Food", me.food, "food") + ring("Water", me.water, "water") + "</div>" +
-          "<div class='sub'>" + (airTxt(me) ? "<span class='chip " + airCls(me) + "'>" + ic("helmet") + airTxt(me) + "</span>" : "") +
-          (me.temp != null ? "<span class='chip'>Body " + me.temp + " °C</span>" : "") + (me.bpm ? "<span class='chip'>" + me.bpm + " bpm</span>" : "") +
-          (me.outside != null ? "<span class='chip'>Outside " + me.outside + " °C</span>" : "") +
-          (gTxt(me) ? "<span class='chip'>" + ic("grav") + "Gravity " + gTxt(me) + "</span>" : "") + (me.atm != null ? "<span class='chip" + (me.atm < 0.5 ? " bad" : "") + "'>Pressure " + me.atm.toFixed(2) + " atm</span>" : "") + (me.rad ? "<span class='chip bad'>Radiation " + me.rad + "</span>" : "") +
-          (me.drunk ? "<span class='chip" + (me.drunk > 1 ? " bad" : "") + "'>" + ["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)] + "</span>" : "") + "</div>", "wide"); }
-      if (perfPref() && s.perf) h += card("perf", "Performance", "<div class='pgrid'>" + perfList(s.perf).map(function (x) { return "<div" + (x[2] ? " class='bad'" : "") + "><b>" + esc(x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</div>", "wide");
-    }
-    if (box._h !== h) { box._h = h; box.innerHTML = h; fitDash(); }
+    var s = snap, live = s && s.status === "live", v, refit = false;
+    if (!live) v = { html: "<div class='hud wait'><section class='hc'>" + head("here", "Waiting for the game") + "<div class='ht big'>" + esc(blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status) + "</div>" +
+      "<div class='hs'>" + (reach ? "Start Star Citizen with Game Telemetry on. This screen fills in as soon as you are in the game." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.") + "</div>" +
+      "<p style='margin:0'><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p></section></div>", f: {} };
+    else if (viewNow(s) === "flight") v = s.ship ? flightView(s) : { html: "<div class='hud wait'><section class='hc'>" + head("ship", "Flight") + "<div class='ht big'>You are not in a ship</div><div class='hs'>Take a seat and this screen fills in. Pick Auto at the top to see your on foot screen until then.</div></section></div>", f: {} };
+    else v = footView(s);
+    if (setHtml(box, v.html)) refit = true;
+    Object.keys(v.f).forEach(function (k) { setHtml(box.querySelector("[data-s='" + k + "']"), v.f[k]); });
+    setHtml($("dash-status"), live ? statusHtml(s) : "");
+    // the top line: where you are, or the alert in its place
+    var a = live && alertNow(s), l = live && s.loc || {}, al = $("dash-alarm"), key = a ? a[0].replace(/\d+/g, "") : "";
+    setHtml($("dash-where"), a ? "<b class='alarmtxt'>" + ic("crime") + esc(a[0]) + "</b>" : live ? "<b>" + esc(l.place || "Unknown") + "</b>" + (l.body && l.body !== l.place ? "<span>" + esc(l.body) + "</span>" : "") + (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") + (s.uec != null ? "<span class='mono'>" + num(s.uec) + " aUEC</span>" : "") : "");
+    if (al._k !== key) { al._k = key; al.className = "alarm" + (a ? a[1] ? " on loop" : " on" : ""); }
+    [].forEach.call(document.querySelectorAll("[data-dashview]"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.dashview === viewPref())); });
+    if (refit) fitDash();
   }
-  // Text size from the overlay settings scales the whole card area (icons, rings, cards), and it shrinks to fit the screen
+  // The layout is drawn at a fixed design size and scaled to the window, so it fills any screen. Text size from the
+  // overlay settings scales it further, as far as everything still fits.
   function fitDash() {
-    var box = $("dash-live"), main = box && box.closest(".dashmain"); if (!main || box.closest("section").hidden) return;
-    var size = 1; try { size = ((JSON.parse(localStorage.getItem("vmb-ovtheme") || "null") || {}).size || 100) / 100; } catch (e) {}
-    var top = main.querySelector(".dashtop"), avail = main.clientHeight - (top ? top.offsetHeight + 12 : 0), f = size;
-    box.style.zoom = String(f);
-    for (var i = 0; i < 4; i++) {
-      var h = box.getBoundingClientRect().height; if (h <= avail + 1) break;
-      f = Math.max(0.5, f * avail / h); box.style.zoom = String(Math.round(f * 1000) / 1000); if (f === 0.5) break;
+    var box = $("dash-live"), main = box && box.parentElement; if (!main || box.closest("section").hidden) return;
+    var W = main.clientWidth, H = main.clientHeight, tall = W < H * 0.95, size = 1;
+    try { size = ((JSON.parse(localStorage.getItem("vmb-ovtheme") || "null") || {}).size || 100) / 100; } catch (e) {}
+    box.classList.toggle("tall", tall);
+    var f = size * (tall ? Math.min(1.5, W / 640) : Math.min(W / 1320, H / 740));
+    for (var i = 0; i < 6; i++) {
+      box.style.zoom = String(Math.round(f * 1000) / 1000); box.style.height = tall ? "auto" : Math.floor(H / f) + "px";
+      var over = tall ? box.scrollWidth / box.clientWidth : Math.max(box.scrollHeight / box.clientHeight, box.scrollWidth / box.clientWidth);
+      if (over <= 1.004 || f < 0.35) break;
+      f = f / over * 0.995;
     }
   }
   window.addEventListener("resize", function () { fitDash(); });
   window.addEventListener("storage", function (e) { if (e.key === "vmb-ovtheme") fitDash(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitDash(); });
+  // the search panel (the overlay page) is only loaded the first time you open it
+  function sideDash() {
+    var on = get("vmb-dashside", "0") === "1", f = $("dash-side"), d = f && f.closest(".dash"); if (!f) return;
+    if (on && !f.src) f.src = "index.html?frame=1#overlay";
+    f.hidden = !on; d.classList.toggle("withside", on);
+    var b = document.querySelector("[data-dashside]"); if (b) b.setAttribute("aria-pressed", String(on));
+    fitDash();
+  }
   var wake = null;
   function keepAwake() { if (navigator.wakeLock && !wake && document.visibilityState === "visible") navigator.wakeLock.request("screen").then(function (w) { wake = w; w.addEventListener("release", function () { wake = null; }); }, function () {}); }
-  window.showDash = function () {
-    var f = $("dash-side"); if (f && !f.src) f.src = "index.html?frame=1#overlay";
-    keepAwake(); drawDash(); tickDash();
-  };
+  window.showDash = function () { keepAwake(); drawDash(); sideDash(); tickDash(); };
   function tickDash() {
     var c = $("dash-clock"); if (!c || c.closest("section").hidden) return;
     c.textContent = hhmm(Date.now());
@@ -4592,6 +4720,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
   setInterval(tickDash, 1000);
   document.addEventListener("visibilitychange", function () { if (/dash/.test(location.hash)) keepAwake(); });
   document.addEventListener("click", function (e) {
+    var v = e.target.closest("[data-dashview]"); if (v) { put("vmb-dashview", v.dataset.dashview); drawDash(); return; }
+    if (e.target.closest("[data-dashside]")) { put("vmb-dashside", get("vmb-dashside", "0") === "1" ? "0" : "1"); sideDash(); return; }
     if (!e.target.closest("[data-dashfull]")) return;
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
   });

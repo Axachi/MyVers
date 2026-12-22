@@ -60,7 +60,7 @@ Also in the folder:
 
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
 - **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
-- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: big live cards for your ship, quantum trip and mission, with the overlay beside them. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
+- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: your ship and shields, speed, quantum trip, mission and vitals. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
 
 ## How it works
 

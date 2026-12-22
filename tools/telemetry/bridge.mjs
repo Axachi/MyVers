@@ -7,7 +7,7 @@
 //
 // Endpoints (CORS open, so the MyVers page on :47800 can read them):
 //   GET  /telemetry.json        the latest summary
-//   GET  /telemetry/stream      the same summary as Server-Sent Events, at most twice a second
+//   GET  /telemetry/stream      the same summary as Server-Sent Events, at most four times a second
 //   GET  /telemetry/config      settings status (the pairing code only to this PC)
 //   POST /telemetry/config      this PC only: { passphrase, lan, newPair }
 // With phone access on, the server also listens on the home network, and every request from another
@@ -58,6 +58,28 @@ const pct = (v) => (typeof v === "number" && isFinite(v) ? Math.round(Math.max(0
 const name = (l) => (l && (l.display_name || l.id)) || null;
 const enumName = (v, prefix) => (typeof v === "string" ? v.replace(prefix, "").toLowerCase() : null);
 
+// The game leaves out every false and every 0 (proto3), so a missing number in a section it did send means 0.
+const n0 = (v) => (typeof v === "number" && isFinite(v) ? v : 0);
+// Ship systems. A ship without, say, gravity generators also reports them as missing, so a system only
+// counts as switched off once it has been seen on in this ship.
+const SYSTEMS = ["powerplants", "engines", "weapons", "coolers", "life_support", "gravity_generators", "sensors", "shield_generators", "shield_emitters"];
+let seenShip = null, seenOn = new Set();
+function switchedOff(v, nav) {
+  if (!v.power) return null;
+  if (seenShip !== v.class_name) { seenShip = v.class_name; seenOn = new Set(); }
+  for (const k of SYSTEMS) if (v.power[k]) seenOn.add(k);
+  // shields always drop in NAV mode: that is not the pilot switching them off
+  return SYSTEMS.filter((k) => !v.power[k] && seenOn.has(k) && !(nav && k.startsWith("shield_")));
+}
+// Warning panel lights: ok, off, minor or major
+const LIGHTS = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
+function lights(a) {
+  if (!a) return null;
+  const out = {};
+  for (const k of LIGHTS) { const s = String(a[k] || ""); out[k] = /MAJOR/.test(s) ? "major" : /MINOR/.test(s) ? "minor" : /_OFF$/.test(s) ? "off" : /NOMINAL/.test(s) ? "ok" : null; }
+  return out;
+}
+
 let lastContract = null;
 function summarize(f) {
   const out = { status: "live", seq: Number(f.header?.sequence || 0) };
@@ -93,21 +115,29 @@ function summarize(f) {
   }
   // your character: vitals and the air around you (helmet needed or not)
   const vt = f.actor?.vitals, en = f.actor?.environment;
-  const gauge = (x) => (x && x.max ? pct(x.current / x.max) : null);
+  const gauge = (x) => (x && x.max ? pct(n0(x.current) / x.max) : null);
   out.me = vt || en ? { health: gauge(vt?.health), o2: gauge(vt?.oxygen), food: gauge(vt?.hunger), water: gauge(vt?.thirst),
     temp: vt?.body_temperature?.current != null ? r1(vt.body_temperature.current) : null, bpm: vt?.heart_rate ? Math.round(vt.heart_rate) : null,
     drunk: vt?.intoxication_level || 0, air: en ? !!en.breathable_atmosphere : null,
-    outside: en?.external_temperature != null ? Math.round(en.external_temperature) : null, rad: en?.ambient_radiation_rate ? r1(en.ambient_radiation_rate) : 0,
-    g: typeof vt?.gravity === "number" ? Math.round(vt.gravity * 100) / 100 : null, atm: typeof vt?.pressure === "number" ? Math.round(vt.pressure * 100) / 100 : null } : null;
+    outside: en ? Math.round(n0(en.external_temperature)) : null, rad: en?.ambient_radiation_rate ? r1(en.ambient_radiation_rate) : 0,
+    g: vt ? Math.round(n0(vt.gravity) * 100) / 100 : null, atm: vt ? Math.round(n0(vt.pressure) * 100) / 100 : null } : null;
   const v = f.vehicle?.state;
   if (v && (v.name || v.class_name)) {
-    const ins = v.flight?.instruments || {}, qt = v.quantum_travel || {};
-    out.ship = { name: v.name || v.class_name, maker: v.manufacturer || null, hull: pct(v.health), shields: v.shields ? pct(v.shields.level) : null,
+    const ins = v.flight?.instruments || null, qt = v.quantum_travel || {};
+    const mode = enumName(v.master_mode?.mode, "VEHICLE_MASTER_MODE_");
+    const guns = f.weapons?.weapons || [], cms = f.weapons?.countermeasures || [];
+    const cm = (t) => { const x = cms.filter((c) => c.type === "COUNTERMEASURE_TYPE_" + t); return x.length ? x.reduce((n, c) => n + n0(c.amount), 0) : null; };
+    // no ground below: the radar altitude is the largest float
+    const radar = ins && n0(ins.radar_altitude) < 1e7 ? Math.round(n0(ins.radar_altitude)) : null;
+    out.ship = { name: v.name || v.class_name, maker: v.manufacturer || null, hull: pct(v.health), shields: v.shields ? pct(n0(v.shields.level)) : null,
       // ship systems switched off: powerplants, engines, weapons, coolers, life_support, gravity_generators, sensors, shield_generators, shield_emitters
-      off: v.power ? Object.keys(v.power).filter((k) => v.power[k] === false) : null,
+      off: switchedOff(v, mode === "navigation"),
       faces: v.shields && Array.isArray(v.shields.faces) && v.shields.faces.length ? v.shields.faces.map(pct) : null, // front, back, left, right
-      fuel: pct(ins.hydrogen_fuel), qfuel: pct(ins.quantum_fuel), speed: ins.speed != null ? Math.round(ins.speed) : null,
-      landed: !!v.flight?.state?.is_landed, gear: enumName(v.flight?.state?.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), mode: enumName(v.master_mode?.mode, "VEHICLE_MASTER_MODE_") };
+      fuel: ins ? pct(n0(ins.hydrogen_fuel)) : null, qfuel: ins ? pct(ins.quantum_fuel) : null, speed: ins ? Math.round(n0(ins.speed)) : null,
+      alt: ins && ins.altitude != null ? Math.round(ins.altitude) : null, radar, vs: ins ? Math.round(n0(ins.vertical_speed_indicator)) : null,
+      hdg: ins ? Math.round(n0(ins.heading)) % 360 : null, gl: ins?.g_meter ? r1(n0(ins.g_meter.current)) : null, boost: ins?.boost ? pct(n0(ins.boost.reserves)) : null,
+      lights: lights(v.annunciators), decoy: cm("DECOY"), noise: cm("NOISE"), guns: guns.length ? [guns.filter((w) => w.ready_to_fire).length, guns.length] : null,
+      landed: !!v.flight?.state?.is_landed, gear: enumName(v.flight?.state?.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), mode };
     const qs = enumName(qt.state, "QUANTUM_TRAVEL_STATE_");
     out.qt = qs && qs !== "off" && qs !== "idle" ? { state: qs, to: name(qt.destination), eta: qt.eta_seconds != null ? Math.round(qt.eta_seconds) : null,
       km: qt.remaining_distance_m != null ? Math.round(Number(qt.remaining_distance_m) / 1000) : null, spool: pct(qt.spool_ratio) } : null;
@@ -199,7 +229,7 @@ async function handle(req, res) {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true", Connection: "keep-alive" });
     let seen = -1;
     const tick = () => { if (seen !== version) { seen = version; res.write("data: " + JSON.stringify(snap) + "\n\n"); } };
-    tick(); const t = setInterval(tick, 500), ping = setInterval(() => res.write(": ping\n\n"), 15000);
+    tick(); const t = setInterval(tick, 250), ping = setInterval(() => res.write(": ping\n\n"), 15000);
     listeners.add(res); req.on("close", () => { clearInterval(t); clearInterval(ping); listeners.delete(res); });
     return;
   }

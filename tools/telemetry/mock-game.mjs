@@ -1,6 +1,6 @@
 // A fake Star Citizen telemetry server, for testing the MyVers bridge without the game.
 //   node mock-game.mjs [--port 2942] [--passphrase test123]
-// It plays a short loop: on foot at Port Tressler, then in an M80 aligning and in quantum to New Babbage.
+// It plays a short loop: on foot at Port Tressler, then in an M80 aligning and in quantum to New Babbage, then a fight with a missile inbound.
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,7 @@ const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
 const L = (id, display_name) => ({ id, display_name });
 let seq = 0;
 function frame(t, first) {
-  const phase = Math.floor(t / 10) % 3; // 10 s on foot, 10 s aligning, 10 s traveling
+  const phase = Math.floor(t / 10) % 4, fight = phase === 3; // 10 s each: on foot, aligning, traveling, fighting
   const f = {
     header: { sequence: String(++seq), game_time_unix_ms: String(Date.now()) },
     game: { state: "GAME_STATE_IN_GAME", menu_open: false, game_mode: "PU", debug: { fps: 58 + 6 * Math.sin(t), frame_time_ms: 16.8, main_thread_ms: 14.2, render_thread_ms: 9.6, gpu_ms: 12.1,
@@ -34,15 +34,26 @@ function frame(t, first) {
       environment: { external_temperature: phase === 2 ? -140 : 21, ambient_radiation_rate: 0, breathable_atmosphere: phase !== 2 } },
   };
   if (phase) {
-    const qt = phase === 1
+    const s = t % 10, missile = fight && s > 2 && s < 7, N = "ANNUNCIATOR_STATE_NOMINAL";
+    f.weapons = { weapons: [1, 2, 3, 4].map((i) => ({ name: "gun" + i, is_powered: true, ready_to_fire: i !== 4 })), countermeasures: [{ type: "COUNTERMEASURE_TYPE_DECOY", amount: 48 }, { type: "COUNTERMEASURE_TYPE_NOISE", amount: 5 }] };
+    const qt = fight ? { state: "QUANTUM_TRAVEL_STATE_IDLE" } : phase === 1
       ? { state: "QUANTUM_TRAVEL_STATE_ALIGNING", spool_ratio: (t % 10) / 10, calibration_ratio: 0.5, destination: L("NewBabbage", "New Babbage") }
       : { state: "QUANTUM_TRAVEL_STATE_TRAVELING", spool_ratio: 1, destination: L("NewBabbage", "New Babbage"), eta_seconds: 10 - (t % 10), remaining_distance_m: (10 - (t % 10)) * 25000000 };
-    f.vehicle = { state: { name: "Origin M80", class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: 0.92, shields: { level: 0.75, faces: [0.9, 0.2 + 0.2 * Math.sin(t), 0.6, 0.45] },
-      power: { powerplants: true, engines: true, weapons: true, coolers: true, life_support: phase !== 2, gravity_generators: phase !== 2, sensors: true, shield_generators: true, shield_emitters: true },
-      flight: { state: { is_landed: false, gear: ["VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"][Math.floor(t / 2.5) % 4] }, instruments: { speed: 210, hydrogen_fuel: 0.64, quantum_fuel: 0.88 } },
-      master_mode: { mode: "VEHICLE_MASTER_MODE_NAVIGATION", spooled: true }, quantum_travel: qt } };
+    f.vehicle = { state: { name: "Origin M80", class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: fight ? 0.2 : 0.92, shields: phase === 2 ? { level: 0, faces: [0, 0, 0, 0] } : { level: 0.54, faces: [0.9, 0.2 + 0.2 * Math.sin(t), 0.6, 0.45] },
+      annunciators: { pwr: N, wpn: N, thr: N, shld: phase === 2 ? "ANNUNCIATOR_STATE_OFF" : N, cool: fight ? "ANNUNCIATOR_STATE_MINOR_ON" : N, qdrv: N, radr: N, prox: N, hit: fight ? "ANNUNCIATOR_STATE_MAJOR_ON" : N, misl: missile ? "ANNUNCIATOR_STATE_MAJOR_FLASHING" : N },
+      power: { powerplants: true, engines: true, weapons: true, coolers: true, life_support: phase !== 2, gravity_generators: phase !== 2, sensors: true, shield_generators: phase !== 2, shield_emitters: phase !== 2 },
+      flight: { state: { is_landed: false, gear: ["VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTING", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_RETRACTED", "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"][Math.floor(t / 2.5) % 4] }, instruments: { speed: phase === 2 ? 60000000 : 210 + 20 * Math.sin(t), hydrogen_fuel: 0.64, quantum_fuel: 0.88, heading: (t * 6) % 360, vertical_speed_indicator: phase === 2 ? 0 : -6.2,
+        ...(phase === 2 ? { radar_altitude: 3.4028234663852886e38 } : { altitude: 7452, radar_altitude: 820 }), g_meter: { current: 2.4, max: 12.5 }, boost: { reserves: 0.92 } } },
+      master_mode: { mode: fight ? "VEHICLE_MASTER_MODE_SCM" : "VEHICLE_MASTER_MODE_NAVIGATION", spooled: true }, quantum_travel: qt } };
   }
-  return f;
+  return bare(f);
+}
+// Like the game: false and 0 are left out, except in fields marked optional in the proto files.
+const OPTIONAL = new Set(["altitude", "quantum_fuel", "eta_seconds", "remaining_distance_m"]);
+function bare(o) {
+  if (Array.isArray(o)) { o.forEach((x) => x && typeof x === "object" && bare(x)); return o; }
+  for (const k of Object.keys(o)) { const v = o[k]; if (v && typeof v === "object") bare(v); else if ((v === 0 || v === false) && !OPTIONAL.has(k)) delete o[k]; }
+  return o;
 }
 
 const server = new grpc.Server();
