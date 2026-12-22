@@ -461,6 +461,12 @@ html.dashmode .wrap { max-width: none; margin: 0; padding: 0; }
 @keyframes sway { from { transform: translateY(-4%) rotateX(56deg) rotateZ(-24deg); } to { transform: translateY(-4%) rotateX(56deg) rotateZ(24deg); } }
 @keyframes swayup { from { transform: rotateY(-32deg); } to { transform: rotateY(32deg); } }
 @media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
+/* the 3D hologram (holo.js) */
+.holo.h3 { display: block; position: relative; perspective: none; touch-action: pan-y; } .tall .holo.h3 { min-height: 440px; } .h3d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; } .h3d:active { cursor: grabbing; }
+.gearl { position: absolute; top: 4px; bottom: 4px; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 31%; pointer-events: none; text-shadow: 0 0 5px var(--surface), 0 0 5px var(--surface), 0 0 9px var(--surface); } .gearl.l { left: 16px; } .gearl.r { right: 16px; text-align: right; }
+.gearl div { padding: 0 0 0 9px; border-left: 2px solid var(--accent); } .gearl.r div { padding: 0 9px 0 0; border-left: 0; border-right: 2px solid var(--accent); }
+.gearl span { display: block; font: 600 .78rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); } .gearl b { font: 600 1.02rem/1.15 var(--font-mono); overflow-wrap: anywhere; }
+.gearl .no { border-color: var(--line); opacity: .55; } .gearl .hot { border-color: var(--copper); } .gearl .hot b { color: var(--copper); } .gearl .bad { border-color: var(--bad); } .gearl .bad b { color: var(--bad); }
 /* the status line */
 .dashstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 36px; padding: 4px 14px; font: 500 .95rem var(--font-mono); color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
 .dashstatus .st { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; } .dashstatus .st::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
@@ -4495,8 +4501,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var OFFN = { powerplants: "Power plant", engines: "Engines", weapons: "Weapons", coolers: "Coolers", life_support: "Life support", gravity_generators: "Gravity", sensors: "Radar", shield_generators: "Shields", shield_emitters: "Shield emitters" };
   function offList(sh) { var o = (sh && sh.off) || []; if (o.indexOf("shield_generators") > -1) o = o.filter(function (k) { return k !== "shield_emitters"; }); return o.map(function (k) { return (OFFN[k] || k.replace(/_/g, " ")) + " OFF"; }); }
   function gTxt(m) { return m.g == null ? "" : (m.g < 0.05 ? "0" : m.g.toFixed(2)) + " G"; }
-  // The game does not say if your helmet is on. In bad air your blood oxygen stays full with a helmet and drops without one.
-  function noHelmet(m) { return m.air === false && m.o2 != null && m.o2 < 95; }
+  // Is your helmet off in bad air? On foot the game's log says where the helmet is (m.helm, see gear.mjs). Without that,
+  // and in a seat, go by your blood oxygen: it stays full with a helmet and drops without one.
+  function noHelmet(m) { return m.air === false && (m.helm && !m.seated ? m.helm !== "head" : m.o2 != null && m.o2 < 95); }
   function airTxt(m) { return m.air == null ? "" : m.air ? (m.o2 != null && m.o2 < 60 ? "Low oxygen" : "Air OK, no helmet needed") : noHelmet(m) ? "Put on your helmet: Alt+H" : "Bad air, keep your helmet on"; }
   function airBad(m) { return noHelmet(m) || (m.o2 != null && m.o2 < 60); }
   function airCls(m) { return airBad(m) ? "bad blink" : m.air === false ? "warn" : "good"; }
@@ -4617,7 +4624,13 @@ document.getElementById("systems").addEventListener("click", function (e) {
     rover: "M36 22h28l6 9v38l-6 9H36l-6-9V31zM22 30h6v14h-6zM72 30h6v14h-6zM22 56h6v14h-6zM72 56h6v14h-6z",
     suit: "M50 6a9 10 0 0 1 9 10c0 5-2 8-4 10v4l15 5 7 30-3 26h-6l1-23-5-17-2 25 4 30-3 38 4 8H54l-1-9-3-42-3 42-1 9H33l4-8-3-38 4-30-2-25-5 17 1 23h-6l-3-26 7-30 15-5v-4c-2-2-4-5-4-10a9 10 0 0 1 9-10z"
   };
-  function shapeOf(sh) { return sh.ground ? "rover" : /hull [a-e]|caterpillar|railen|hercules|starlifter|starlancer|raft|freelancer|carrack|reclaimer|ironclad|galaxy|liberator|hammerhead|polaris|idris|perseus|orion|mole|cutlass|corsair|constellation|400i|600i|890|merchantman|valkyrie|zeus/i.test(sh.name || "") ? "heavy" : "fighter"; }
+  // which hologram a ship gets, by name. Anything not listed is drawn as a fighter
+  var KINDS = [["hornet", /hornet/i], ["mech", /\batls\b/i], ["bike", /dragonfly|\bnox\b|\bx1\b|\bpulse\b|hoverquad/i], ["rover", /\bursa\b|\blynx\b|cyclone|tumbril|ballista|centurion|spartan|\broc\b|\bptv\b|\bstv\b|\butv\b|\bmule\b|\bmdc\b|\bmtc\b|\bcsv\b/i],
+    ["capital", /hammerhead|polaris|idris|javelin|kraken|perseus|carrack|\b890\b|reclaimer|galaxy|nautilus|\borion\b|merchantman|endeavor|pioneer|odyssey|arrastra|ironclad|liberator|bengal|mauler/i],
+    ["hauler", /\bhull [a-e]\b|caterpillar|railen|hercules|starlifter|starlancer|\braft\b|freelancer|\bmole\b|\bmoth\b|\bsrv\b|hermes/i],
+    ["heavy", /cutlass|corsair|constellation|\b[46]00i\b|valkyrie|zeus|redeemer|retaliator|vanguard|paladin|asgard|starfarer|mercury|spirit|prowler|clipper|apollo|cutter|nomad|\bares\b|vulture|prospector|golem|salvation|hyun|tyilui|syulen|tiburon|command module|mpuv/i]];
+  function shapeOf(sh) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i][1].test(sh.name || "") || (KINDS[i][0] === "rover" && sh.ground)) return KINDS[i][0]; return "fighter"; }
+  var FLAT = { hornet: "fighter", hauler: "heavy", capital: "heavy", bike: "rover", mech: "rover" }; // the flat drawings, for a browser without WebGL2
   function holo(shape, col, tall) { var h = ""; for (var i = 0; i < 8; i++) h += "<svg viewBox='0 0 100 " + (tall ? 172 : 100) + "' style='--i:" + i + "' aria-hidden='true'><path d='" + SHAPE[shape] + "' fill='" + col + "' fill-opacity='" + (i === 7 ? .16 : .05) + "' stroke='" + col + "' stroke-opacity='" + (i === 7 ? 1 : i === 0 ? .6 : .22) + "' stroke-width='" + (i === 7 ? 1 : .6) + "' stroke-linejoin='round'/></svg>"; return h; }
   // the ground plane under the ship: range rings, ticks and one arc per shield face
   function shieldPlane(sh) {
@@ -4627,6 +4640,39 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!sp.length) h += "<circle cx='50' cy='50' r='43' fill='none' stroke='" + lvlCol(all) + "' stroke-width='3.4'/>";
     sp.forEach(function (a, i) { var v = f[i]; h += "<path d='" + arc(a[0], a[1], 43) + "' fill='none' stroke='" + lvlCol(v) + "' stroke-width='3.4' opacity='" + (v == null ? 1 : (.3 + .7 * v / 100).toFixed(2)) + "'/>"; });
     return h + "</svg>";
+  }
+  // ---- the 3D hologram, drawn by holo.js. Without WebGL2 the flat one above stays.
+  var h3state = 0, GEAR = null;
+  function h3load() {
+    if (h3state) return; h3state = 1;
+    function js(u, then) { var x = document.createElement("script"); x.src = u; x.onload = then; x.onerror = then; document.head.appendChild(x); }
+    js("hulls.js", function () { js("suits.js", function () { js("holo.js", function () { if (!window.MVHolo) return; h3state = 2; window.MVHolo.onlost = function () { drawDash(); }; drawDash(); }); }); }); // the ship and armor shapes first, then the drawing
+    fetch("gear.json").then(function (r) { return r.json(); }).then(function (g) { GEAR = g; drawDash(); }).catch(function () {});
+  }
+  function h3can(kind) { h3load(); return h3state === 2 && window.MVHolo.has(kind) && window.MVHolo.ok(); }
+  function h3cols(x) { // the page's own colours, so every theme fits
+    var c = getComputedStyle($("dash-live")), o = {}; function v(n) { var m = /--[\w-]+/.exec(n); return m ? c.getPropertyValue(m[0]).trim() : n; }
+    var bg = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(v("--surface")); o.light = !!bg && parseInt(bg[1], 16) + parseInt(bg[2], 16) + parseInt(bg[3], 16) > 380;
+    o.accent = v("--accent"); o.bad = v("--bad"); o.warn = v("--copper"); for (var k in x) o[k] = k === "tint" ? v(x[k]) : k === "faceCol" ? x[k] && x[k].map(v) : x[k]; return o;
+  }
+  // "rsi_deckcrew_armor_light_core_01_01_01" -> "MacFlex Core". A colour we do not know gets the name of the plain one
+  function gearName(c) {
+    if (!c) return "Unknown item"; var k = c.toLowerCase(), g = GEAR || {}, t = k; if (g[k]) return g[k];
+    while ((t = t.replace(/_[^_]*$/, "")).indexOf("_") > 0) { if (g[t]) return g[t]; if (g[t + "_01"]) return g[t + "_01"]; }
+    return c.replace(/^[a-z]{3,4}_/, "").replace(/(_\d+)+$/, "").replace(/_/g, " ").replace(/^./, function (x) { return x.toUpperCase(); });
+  }
+  function isGun(c) { return /rifle|sniper|smg|lmg|shotgun|launcher|railgun|pistol|multitool|medgun|tractor/i.test(c || ""); }
+  var HELM = { head: "On your head", left: "In your left hand", hand: "In your hand", hook: "On your belt", off: "Not worn" };
+  function gearCol(l) { return l.map(function (x) { return "<div" + (x[2] ? " class='" + x[2] + "'" : "") + "><span>" + x[0] + "</span><b>" + esc(x[1]) + "</b></div>"; }).join(""); }
+  function gearLeft(g) {
+    var l = []; if (isGun(g.hand)) l.push(["In hand", gearName(g.hand), "hot"]);
+    [["gun1", "Weapon 1"], ["gun2", "Weapon 2"], ["sidearm", "Sidearm"], ["util1", "Tool 1"], ["util2", "Tool 2"]].forEach(function (x) { if (g[x[0]] != null) l.push([x[1], gearName(g[x[0]])]); });
+    return gearCol(l.length ? l : [["Weapons", "None", "no"]]);
+  }
+  function gearRight(g, m) {
+    var h = g.helmet, l = [["Helmet" + (h.at === "head" ? "" : ": " + HELM[h.at].toLowerCase()), h.name ? gearName(h.name) : HELM[h.at], h.at === "head" ? "" : noHelmet(m) ? "bad" : "hot"]];
+    [["torso", "Core"], ["arms", "Arms"], ["legs", "Legs"], ["pack", "Backpack"], ["suit", "Undersuit"]].forEach(function (x) { var one = g[x[0]] == null && (x[0] === "arms" || x[0] === "legs") && /_suit_/.test(g.torso || ""); l.push([x[1], one ? "Part of the suit" : g[x[0]] == null ? "None" : gearName(g[x[0]]), g[x[0]] == null ? "no" : ""]); });
+    return gearCol(l);
   }
   function faceRow(sh) {
     var f = sh.faces || [], nm = f.length === 2 ? ["Front", "Back"] : ["Front", "Back", "Left", "Right"];
@@ -4668,7 +4714,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (p.loc && s.loc && p.loc.place !== s.loc.place) note("Arrived at " + s.loc.place); if (p.loc && s.loc && !p.loc.armistice && s.loc.armistice) note("Entered an armistice zone"); if (p.loc && s.loc && p.loc.armistice && !s.loc.armistice) note("Left the armistice zone", "warn");
     if (p.uec != null && s.uec != null && p.uec !== s.uec) { x = s.uec - p.uec; note((x > 0 ? "Got " : "Paid ") + num(Math.abs(x)) + " aUEC", x > 0 ? "good" : ""); }
     if (s.crime > p.crime) note("CrimeStat " + s.crime, "bad"); if (p.crime && !s.crime) note("CrimeStat cleared", "good");
-    if (p.me && s.me) { if (p.me.air && s.me.air === false) note("The air is bad here", "warn"); if (!noHelmet(p.me) && noHelmet(s.me)) note("Oxygen dropping: helmet off?", "bad"); }
+    if (p.gear && s.gear && p.gear.helmet.at !== s.gear.helmet.at) note(s.gear.helmet.at === "head" ? "Helmet on" : p.gear.helmet.at === "head" ? "Helmet off" : "Helmet: " + HELM[s.gear.helmet.at].toLowerCase(), s.gear.helmet.at === "head" ? "good" : "");
+    if (p.me && s.me) { if (p.me.air && s.me.air === false) note("The air is bad here", "warn"); if (!noHelmet(p.me) && noHelmet(s.me)) note(s.me.helm && !s.me.seated ? "Helmet off in bad air" : "Oxygen dropping: helmet off?", "bad"); }
     x = p.contract; y = s.contract; if (y && (!x || x.title !== y.title)) note("Tracking " + y.title); else if (x && y && y.done > x.done) note("Objective done: " + y.done + " of " + y.total, "good");
   }
   function logHtml() { return head("clock", "Event log") + "<ul class='elog'>" + LOG.map(function (e) { return "<li" + (e.cls ? " class='l-" + e.cls + "'" : "") + "><time>" + hhmm(e.t) + "</time>" + esc(e.txt) + "</li>"; }).join("") + "</ul>"; }
@@ -4715,7 +4762,10 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function flightView(s) {
     var sh = s.ship, me = vitPref() && s.me, v = spd(sh.speed), alt = dist(sh.alt != null ? sh.alt : sh.radar), f = {};
     f.shipname = "<div class='ht big'>" + esc(sh.name || "Ship") + "</div><div class='hs mut'>" + esc(sh.maker || "") + "</div>";
-    f.plane = shieldPlane(sh); f.body = holo(shapeOf(sh), lvlCol(sh.hull));
+    var kind = shapeOf(sh), three = h3can(kind), rest = shRest(sh), h3 = null;
+    if (three) h3 = h3cols({ kind: kind, name: sh.name || "", tint: lvlCol(sh.hull), faces: rest ? null : sh.faces, shields: rest ? null : sh.shields, faceCol: rest ? null : (sh.faces || [sh.shields]).map(lvlCol), hdg: sh.hdg, vs: sh.vs, speed: sh.speed, boost: sh.boosting,
+      gear3: sh.gear === "deployed" || sh.gear === "deploying" ? 1 : 0, quantum: !!s.qt && s.qt.state === "traveling" });
+    else { f.plane = shieldPlane(sh); f.body = holo(FLAT[kind] || kind, lvlCol(sh.hull)); }
     f.faces = faceRow(sh);
     f.shipbars = blocks("hull", "Hull", sh.hull) + blocks("shield", "Shields", shRest(sh) ? null : sh.shields);
     f.gear = (gear(sh) ? "<span class='chip" + (sh.gear === "deployed" ? " good" : sh.gear === "retracted" ? "" : " warn") + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + (sh.landed ? chip("Landed", "good", "land") : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
@@ -4728,14 +4778,17 @@ document.getElementById("systems").addEventListener("click", function (e) {
     f.fuel = head("fuel", "Fuel") + "<div class='lvs'>" + blocks("fuel", "Hydrogen", sh.fuel) + blocks("qfuel", "Quantum", sh.qfuel) + "</div>"; f.assist = assistHtml(sh);
     if (me) f.you = head("heart", "You", me.bpm ? me.bpm + " bpm" : "") + "<div class='lvs'>" + blocks("heart", "Health", me.health) + blocks("o2", "Oxygen", me.o2, 60) + blocks("food", "Food", me.food) + blocks("water", "Water", me.water) + "</div>" + airHtml(me);
     f.log = logHtml();
-    return { f: f, html: "<div class='hud flight'><div class='panel left'>" + slot("shipname", "", "div") + "<div class='holo'><div class='stage'>" + slot("plane", "plane", "div") + slot("body", "layers", "div") + "</div></div>" + slot("faces", "faces", "div") + slot("shipbars", "lvs", "div") + slot("gear", "chips", "div") + "</div>" +
+    return { f: f, h3: h3, html: "<div class='hud flight'><div class='panel left'>" + slot("shipname", "", "div") + (three ? "<div class='holo h3' data-h3d></div>" : "<div class='holo'><div class='stage'>" + slot("plane", "plane", "div") + slot("body", "layers", "div") + "</div></div>") + slot("faces", "faces", "div") + slot("shipbars", "lvs", "div") + slot("gear", "chips", "div") + "</div>" +
       "<div class='midcol'>" + slot("speed", "panel wide") + slot("alt") + slot("hdg") + slot("vs") + slot("gl") + slot("systems", "panel full") + slot("trip", "panel half") + slot("mission", "panel half") + "</div>" +
       "<div class='rightcol'>" + slot("fuel") + slot("assist") + slot("guns") + (me ? slot("you") : "") + slot("log", "panel grow") + "</div></div>" };
   }
   function footView(s) {
-    var me = vitPref() && s.me, f = {}, mid = "";
+    var me = vitPref() && s.me, f = {}, mid = "", g = s.gear, three = me && h3can("suit"), h3 = null, tint = me && (me.health == null ? "var(--accent)" : lvlCol(me.health));
     if (me) {
-      f.body = holo("suit", me.health == null ? "var(--accent)" : lvlCol(me.health), true); f.air = airHtml(me);
+      if (three) h3 = h3cols({ kind: "suit", tint: tint, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {} });
+      else f.body = holo("suit", tint, true);
+      if (g) { f.gearl = gearLeft(g); f.gearr = gearRight(g, me); }
+      f.air = airHtml(me);
       f.mood = me.drunk ? chip(["", "Mildly intoxicated", "Intoxicated", "Overdosed"][Math.min(3, me.drunk)], me.drunk > 1 ? "bad" : "warn") : "";
       [["health", "heart", "Health"], ["o2", "o2", "Oxygen", 60], ["food", "food", "Food"], ["water", "water", "Water"]].forEach(function (x) { f[x[0]] = blocks(x[1], x[2], me[x[0]], x[3]); mid += slot(x[0], "panel vit"); });
       f.g = head("grav", "Gravity") + big(me.g == null ? "-" : me.g < 0.05 ? "0" : me.g.toFixed(2), "G", me.g < 0.05 ? "Weightless" : "");
@@ -4747,7 +4800,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       mid += ["g", "atm", "out", "temp", "bpm", "rad"].map(function (k) { return slot(k); }).join("");
     }
     f.mission = missionHtml(s.contract); f.log = logHtml();
-    return { f: f, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'><div class='hk'>" + ic("helmet") + "<span>Your suit</span></div><div class='holo up'><div class='stage'>" + slot("body", "layers", "div") + "</div></div>" + slot("air", "", "div") + slot("mood", "chips", "div") + "</div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + slot("mission") + slot("log", "panel grow") + "</div></div>" };
+    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'><div class='hk'>" + ic("helmet") + "<span>Your suit</span></div>" + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl l", "div") + slot("gearr", "gearl r", "div") : "") + "</div>" + slot("air", "", "div") + slot("mood", "chips", "div") + "</div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + slot("mission") + slot("log", "panel grow") + "</div></div>" };
   }
   var LAMP = [["qdrv", "Quantum"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]], LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
   function statusHtml(s) {
@@ -4768,6 +4821,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     else v = footView(s);
     if (setHtml(box, v.html)) refit = true;
     Object.keys(v.f).forEach(function (k) { setHtml(box.querySelector("[data-s='" + k + "']"), v.f[k]); });
+    if (v.h3) window.MVHolo.show(box.querySelector("[data-h3d]"), v.h3); else if (window.MVHolo) window.MVHolo.stop();
     setHtml($("dash-status"), live ? statusHtml(s) : "");
     // the top line: where you are, or the alert in its place
     var a = live && alertNow(s), l = live && s.loc || {}, al = $("dash-alarm"), key = a ? a[0].replace(/\d+/g, "") : "";
@@ -4822,7 +4876,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function draw() { drawStrip(); drawTools(); drawDash(); sayHelmet(); }
 
   function onSnap(d) {
-    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d; watch(d);
+    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d; if (d.me) { d.me.helm = d.gear ? d.gear.helmet.at : null; d.me.seated = !!d.ship; } watch(d);
     if (d.status === "live") follow(d.loc);
     if (d.status !== was && local) readCfg(); else draw();
   }

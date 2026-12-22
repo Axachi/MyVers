@@ -1,5 +1,5 @@
 // A fake Star Citizen telemetry server, for testing the MyVers bridge without the game.
-//   node mock-game.mjs [--port 2942] [--passphrase test123]
+//   node mock-game.mjs [--port 2942] [--passphrase test123] [--ship "Drake Caterpillar"]
 // It plays a short loop: on foot at Port Tressler, then in an M80 aligning and in quantum to New Babbage, then a fight with a missile inbound.
 
 import path from "node:path";
@@ -9,7 +9,7 @@ import protoLoader from "@grpc/proto-loader";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 ? process.argv[i + 1] : d; };
-const PORT = arg("--port", "2942"), PASS = arg("--passphrase", "test123");
+const PORT = arg("--port", "2942"), PASS = arg("--passphrase", "test123"), SHIP = arg("--ship", "Origin M80");
 const def = protoLoader.loadSync("sc/game/telemetry/v1/api.proto", { includeDirs: [path.join(DIR, "proto")], keepCase: true, longs: String, enums: String, defaults: false, oneofs: true });
 const pkg = grpc.loadPackageDefinition(def).sc.game.telemetry.v1;
 
@@ -39,7 +39,7 @@ function frame(t, first) {
     const qt = fight ? { state: "QUANTUM_TRAVEL_STATE_IDLE" } : phase === 1
       ? { state: "QUANTUM_TRAVEL_STATE_ALIGNING", spool_ratio: (t % 10) / 10, calibration_ratio: 0.5, destination: L("NewBabbage", "New Babbage") }
       : { state: "QUANTUM_TRAVEL_STATE_TRAVELING", spool_ratio: 1, destination: L("NewBabbage", "New Babbage"), eta_seconds: 10 - (t % 10), remaining_distance_m: (10 - (t % 10)) * 25000000 };
-    f.vehicle = { state: { name: "Origin M80", class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: fight ? 0.2 : 0.92, shields: phase === 2 ? { level: 0, faces: [0, 0, 0, 0] } : { level: 0.54, faces: [0.9, 0.2 + 0.2 * Math.sin(t), 0.6, 0.45] },
+    f.vehicle = { state: { name: SHIP, class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: fight ? 0.2 : 0.92, shields: phase === 2 ? { level: 0, faces: [0, 0, 0, 0] } : { level: 0.54, faces: [0.9, 0.2 + 0.2 * Math.sin(t), 0.6, 0.45] },
       annunciators: { pwr: N, wpn: N, thr: N, shld: phase === 2 ? "ANNUNCIATOR_STATE_OFF" : N, cool: fight ? "ANNUNCIATOR_STATE_MINOR_ON" : N, qdrv: N, radr: N, prox: N, hit: fight ? "ANNUNCIATOR_STATE_MAJOR_ON" : N, misl: missile ? "ANNUNCIATOR_STATE_MAJOR_FLASHING" : N },
       power: { powerplants: true, engines: true, weapons: true, coolers: true, life_support: phase !== 2, gravity_generators: phase !== 2, sensors: true, shield_generators: phase !== 2, shield_emitters: phase !== 2 },
       lights_enabled: true, type: "VEHICLE_TYPE_SPACESHIP", doors: { open_state: "DOOR_OPEN_STATE_CLOSED", lock_state: "DOOR_LOCK_STATE_LOCKED" },

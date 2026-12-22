@@ -4,6 +4,7 @@
 //
 //   node bridge.mjs            start (settings are kept in settings.json next to this file)
 //   node bridge.mjs --port N   serve on another port
+//   node bridge.mjs --log F    read your gear from this Game.log (found by itself otherwise)
 //
 // Endpoints (CORS open, so the MyVers page on :47800 can read them):
 //   GET  /telemetry.json        the latest summary
@@ -21,6 +22,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
+import { findLog, followGear } from "./gear.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : dflt; };
@@ -42,6 +44,7 @@ saveSettings();
 
 // ---------- the summary MyVers reads
 let snap = { ok: true, status: settings.passphrase ? "connecting" : "no-passphrase", updated: null };
+let gear = null; // worn and carried, from Game.log (gear.mjs)
 let lastFrameAt = 0, lastSeq = -1, shardFromLog = null, version = 0;
 const listeners = new Set();
 function publish(next) {
@@ -122,7 +125,7 @@ function summarize(f) {
     else if (tc.details) lastContract = tc.details;
     const c = lastContract;
     out.contract = c && c.title ?{ title: c.title, giver: c.giver_name || null, objective: (c.current_objective?.text || "").replace(/:?\s*%l?[sdif]\b/g, "").trim() || null,
-      done: c.objectives_completed ?? null, total: c.objectives_total ?? null, endsAt: c.ends_at_unix_ms ? Number(c.ends_at_unix_ms) : null } : null;
+      done: c.objectives_total ? n0(c.objectives_completed) : null, total: c.objectives_total ?? null, endsAt: c.ends_at_unix_ms ? Number(c.ends_at_unix_ms) : null } : null;
   }
   // your character: vitals and the air around you (helmet needed or not)
   const vt = f.actor?.vitals, en = f.actor?.environment;
@@ -132,6 +135,7 @@ function summarize(f) {
     drunk: vt?.intoxication_level || 0, air: en ? !!en.breathable_atmosphere : null,
     outside: en ? Math.round(n0(en.external_temperature)) : null, rad: en?.ambient_radiation_rate ? r1(en.ambient_radiation_rate) : 0,
     g: vt ? Math.round(n0(vt.gravity) * 100) / 100 : null, atm: vt ? Math.round(n0(vt.pressure) * 100) / 100 : null } : null;
+  out.gear = gear;
   const v = f.vehicle?.state;
   if (v && (v.name || v.class_name)) {
     const ins = v.flight?.instruments || null, qt = v.quantum_travel || {};
@@ -207,6 +211,9 @@ async function readShard() {
   } catch { shardFromLog = null; }
 }
 readShard(); setInterval(readShard, 10000);
+
+const LOG = arg("--log", null) || findLog();
+if (LOG) followGear(LOG, (g) => { gear = g; });
 
 // ---------- the HTTP side
 function lanAddresses() {

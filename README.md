@@ -26,7 +26,7 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 Current version: **v1.3.0** (game data from patch 4.10.3; live game data needs Alpha 5.0). Windows; Node.js is optional, for live game data. There is also an [Android app](https://github.com/Axachi/MyVers/releases/tag/android).
 
 1. **[Download MyVers](https://github.com/Axachi/MyVers/archive/refs/heads/main.zip)** and unzip it: right-click the file and pick *Extract All*.
-2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens in your browser, and a round **M** icon appears by the clock. No window stays open.
+2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens as an app in its own window (no browser tabs), and a round **M** icon appears by the clock. No window stays open.
 3. Next time, start **MyVers** from the Start menu or the desktop (added on the first start). To stop it, right-click the M icon and pick *Quit MyVers*.
 
 If Windows says it protected your PC, click *More info*, then *Run anyway*.
@@ -60,7 +60,7 @@ Also in the folder:
 
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
 - **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
-- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: your ship with its shields and systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
+- **`start-second-screen.cmd`** opens the second screen full size on your other monitor: a 3D hologram of your ship with its shields, or of your character with the armor, helmet and weapons you wear (read from Game.log), your ship's systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
 
 ## How it works
 
@@ -88,7 +88,11 @@ myvers/ships.json      ships, their components, and buy/rent prices
 tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
 tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
-tools/telemetry/       live game data helper (Node.js) and the Telemetry protocol files from CIG's SDK
+tools/gear-names.py    refreshes the armor and weapon names in gear.json from the Star Citizen Wiki API (run after a patch)
+myvers/holo.js         draws the 3D hologram: our own shapes, made from formulas, no game models
+myvers/hulls.js        the hull of every ship and vehicle for the hologram, one short recipe each
+myvers/suits.js        the armor sets and helmet types for the hologram, picked from what you wear
+tools/telemetry/       live game data helper (Node.js; gear.mjs reads your worn gear from Game.log) and the Telemetry protocol files from CIG's SDK
 android/               the Android app: MyVers in a WebView, built by .github/workflows/android.yml
 ```
 

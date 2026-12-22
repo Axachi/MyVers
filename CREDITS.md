@@ -7,6 +7,7 @@ MyVers is built on the work of the Star Citizen community. Thank you to everyone
 | What | Source | Licence or terms |
 |---|---|---|
 | Ore, gem and salvage data, spawn rates, refining, mining modules, gadgets and laser heads | [Star Citizen Wiki (starcitizen.tools)](https://starcitizen.tools) | Text is CC BY-SA 4.0; see the wiki's copyright page |
+| Armor and weapon names | [Star Citizen Wiki API](https://api.star-citizen.wiki), via `tools/gear-names.py` | See the API terms |
 | Ship and component stats | [scunpacked-data](https://github.com/StarCitizenWiki/scunpacked-data) by the Star Citizen Wiki, and the [Star Citizen Wiki API](https://api.star-citizen.wiki) | See the repository and API terms |
 | Blueprints and crafting recipes | The Forge crafting calculator by seeknd | Used with credit; ask the author before reuse |
 | Spawn odds and signature values | Strata by seeknd | Used with credit; ask the author before reuse |
@@ -19,6 +20,7 @@ MyVers is built on the work of the Star Citizen community. Thank you to everyone
 ## Images
 
 Ship pictures are loaded from the Star Citizen Wiki and show ships © Cloud Imperium Games. They are not stored in this repository.
+The hologram shapes (`holo.js`, `hulls.js`, `suits.js`) are our own, made from formulas after how the ships and armor look in the wiki's pictures. They hold no game models or textures.
 
 ## Fonts
 

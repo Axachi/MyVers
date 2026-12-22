@@ -2,7 +2,7 @@
 # and serves MyVers plus the live shard data on http://localhost:47800/ (no Python needed).
 # Usually started by start-myvers.cmd or start-shard-watch.cmd; you do not need to run this by hand.
 #   -Site <folder>   also serve the MyVers app from this folder (start-myvers.cmd passes myvers\)
-#   -Open <path>     open this page in the browser once the helper runs, e.g. / or /#overlay
+#   -Open <path>     open this page in its own app window once the helper runs, e.g. / or /#overlay
 #   -Live <folder>   Star Citizen LIVE folder, if it is not found by itself
 #   -NoWatch         only list today's shards
 #   -Days <n>        how many days of shard history to read from the game's log backups (default 14)
@@ -153,11 +153,35 @@ function Send-Reply($ctx) {
   try { $r.OutputStream.Write($b, 0, $b.Length) } catch {} finally { $r.Close() }
 }
 
+# ---- MyVers opens as an app: its own window without tabs or address bar. It uses your default browser when that
+# can do it (Vivaldi, Chrome, Edge, Brave), so your saved settings stay the same; otherwise Edge, otherwise a normal page.
+function Open-App([string]$Path = "/") {
+  Add-Type -ErrorAction SilentlyContinue -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class MvApp {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static bool Front() { var h = FindWindow("Chrome_WidgetWin_1", "MyVers"); if (h == IntPtr.Zero) return false; if (IsIconic(h)) ShowWindow(h, 9); SetForegroundWindow(h); return true; }
+}
+"@
+  if ($Path -eq "/" -and [MvApp]::Front()) { return }   # already open: bring that window to the front
+  $exe = $null
+  try {
+    $id = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice" -ErrorAction Stop).ProgId
+    $cmd = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$id\shell\open\command" -ErrorAction Stop).'(default)'
+    if ($cmd -match '^"?(?<e>.+?\\(vivaldi|chrome|msedge|brave)\.exe)' -and (Test-Path $Matches.e)) { $exe = $Matches.e }
+  } catch {}
+  if (-not $exe) { $exe = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+  if ($exe) { Start-Process $exe -ArgumentList "--app=$base$Path" } else { Start-Process "$base$Path" }
+}
+
 # ---- start the helper; if it already runs (MyVers opened twice), just open the page
 $http = New-Object Net.HttpListener; $http.Prefixes.Add("$base/")
 try { $http.Start() } catch {
   Write-Host "MyVers is already running on $base." -ForegroundColor Cyan
-  if ($Open) { Start-Process "$base$Open" }
+  if ($Open) { Open-App $Open }
   return
 }
 $pending = $http.GetContextAsync()
@@ -173,12 +197,13 @@ if (-not $NoTelemetry) {
       $npm = Join-Path (Split-Path $node.Source) "npm.cmd"
       if (Test-Path $npm) { Start-Process $npm -ArgumentList "install", "--omit=dev", "--no-audit", "--no-fund" -WorkingDirectory $tdir -WindowStyle Hidden -Wait }
     }
+    if ($Live) { $env:MYVERS_LIVE = $Live }   # the helper reads what you wear from the same Game.log
     $bridge = Start-Process $node.Source -ArgumentList "bridge.mjs" -WorkingDirectory $tdir -WindowStyle Hidden -PassThru
     Write-Host "Live game data helper started on http://localhost:47801." -ForegroundColor Green
   }
 }
 Write-Host "MyVers helper running on $base. Leave this window open while you play; close it to stop." -ForegroundColor Green
-if ($Open) { Start-Process "$base$Open" }
+if ($Open) { Open-App $Open }
 # ---- tray icon: no window, just an icon by the clock with Open, Overlay and Quit
 $ni = $null; $quit = $false
 if ($Tray) {
@@ -195,7 +220,7 @@ if ($Tray) {
   $ni = New-Object Windows.Forms.NotifyIcon
   $ni.Icon = New-Object Drawing.Icon $ico; $ni.Text = "MyVers"; $ni.Visible = $true
   $menu = New-Object Windows.Forms.ContextMenuStrip
-  [void]$menu.Items.Add("Open MyVers", $null, { Start-Process "$base/" })
+  [void]$menu.Items.Add("Open MyVers", $null, { Open-App })
   $ovcmd = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"   # small window pinned on top of the game
   [void]$menu.Items.Add("Open overlay", $null, { if (Test-Path $ovcmd) { Start-Process cmd.exe -ArgumentList "/c", "`"$ovcmd`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } })
   $sscmd = Join-Path $PSScriptRoot "second-screen.ps1"   # big live cards, full size on the other monitor
@@ -216,11 +241,11 @@ public class MvHot : System.Windows.Forms.NativeWindow {
   if ($hot.Ok) { $hotkeyText = "Win+Alt+P" }; if ($hot.HideOk) { $hidekeyText = "Win+Alt+O" }
   [void]$menu.Items.Add("Hide or show overlay" + $(if ($hidekeyText) { " ($hidekeyText)" } else { "" }), $null, { [void](Set-Pin "" "t") })
   [void]$menu.Items.Add("Pin or unpin overlay" + $(if ($hotkeyText) { " ($hotkeyText)" } else { "" }), $null, { [void](Set-Pin "t") })
-  [void]$menu.Items.Add("Shard watch", $null, { Start-Process "$base/#tools" })
+  [void]$menu.Items.Add("Shard watch", $null, { Open-App "/#tools" })
   [void]$menu.Items.Add("-")
   [void]$menu.Items.Add("Quit MyVers", $null, { $script:quit = $true })
   $ni.ContextMenuStrip = $menu
-  $ni.add_DoubleClick({ Start-Process "$base/" })
+  $ni.add_DoubleClick({ Open-App })
   $ni.ShowBalloonTip(4000, "MyVers is running", "Right-click the MyVers icon by the clock to open it or quit.", 'Info')
 }
 # ---- first run in tray mode: add "MyVers" to the Start menu and the desktop, started without a window
