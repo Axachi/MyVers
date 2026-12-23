@@ -2,7 +2,7 @@
 # and serves MyVers plus the live shard data on http://localhost:47800/ (no Python needed).
 # Usually started by start-myvers.cmd or start-shard-watch.cmd; you do not need to run this by hand.
 #   -Site <folder>   also serve the MyVers app from this folder (start-myvers.cmd passes myvers\)
-#   -Open <path>     open this page in its own app window once the helper runs, e.g. / or /#overlay
+#   -Open <path>     open this page in its own app window once the helper runs, e.g. /#overlay; with / it asks what to open
 #   -Live <folder>   Star Citizen LIVE folder, if it is not found by itself
 #   -NoWatch         only list today's shards
 #   -Days <n>        how many days of shard history to read from the game's log backups (default 14)
@@ -53,9 +53,16 @@ function Read-Joins([string[]]$lines, $list) {
   }
 }
 
+# the text of a log file; keeps the last one, because joins and work orders are read from the same file
+$script:logPath = ""; $script:logText = ""
+function Get-LogText([string]$path) {
+  if ($script:logPath -ne $path) { $script:logPath = ""; $fs = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite,Delete'); try { $script:logText = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() }; $script:logPath = $path }
+  $script:logText
+}
+
 # only the join and disconnect lines of a log file; reading the raw text is much faster than Get-Content
 function Get-JoinLines([string]$path) {
-  try { $fs = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite,Delete'); try { $t = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() } } catch { return @() }
+  try { $t = Get-LogText $path } catch { return @() }
   if ($t.IndexOf('<Join PU>', [StringComparison]::Ordinal) -lt 0) { return @() }
   $hits = New-Object 'System.Collections.Generic.SortedDictionary[int,string]'
   foreach ($m in '<Join PU>', '<Channel Disconnected>') {
@@ -75,20 +82,68 @@ $orders = [ordered]@{}
 function Read-Orders([string[]]$lines) { foreach ($l in $lines) { if ($l -match $rxOrder) { $at = $Matches.at.Trim(); $t = Get-LocalTime $Matches.t
   if ($script:orders.Contains($at)) { if ($t -gt $script:orders[$at].Last) { $script:orders[$at].Last = $t } } else { $script:orders[$at] = [pscustomobject]@{ First = $t; Last = $t } } } } }
 function Get-OrderLines([string]$path) {
-  try { $fs = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite,Delete'); try { $t = (New-Object IO.StreamReader($fs)).ReadToEnd() } finally { $fs.Dispose() } } catch { return @() }
+  try { $t = Get-LogText $path } catch { return @() }
   @([regex]::Matches($t, '(?m)^<[^>]+> \[Notice\] <SHUDEvent_OnNotification> Added notification "A Refinery Work Order[^\r\n]*') | ForEach-Object { $_.Value })
 }
 # a join with no disconnect line ended when the game closed: use the time the log was last written
 function Close-Open($list, [DateTime]$at) { if ($list.Count -and -not $list[$list.Count - 1].Left) { $list[$list.Count - 1].Left = $at } }
+
+# ---- MyVers opens as an app: its own window without tabs or address bar. It uses your default browser when that
+# can do it (Vivaldi, Chrome, Edge, Brave), so your saved settings stay the same; otherwise Edge, otherwise a normal page.
+function Open-App([string]$Path = "/") {
+  Add-Type -ErrorAction SilentlyContinue -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class MvApp {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  public static bool Front() { var h = FindWindow("Chrome_WidgetWin_1", "MyVers"); if (h == IntPtr.Zero) return false; if (IsIconic(h)) ShowWindow(h, 9); SetForegroundWindow(h); return true; }
+}
+"@
+  if ($Path -eq "/" -and [MvApp]::Front()) { return }   # already open: bring that window to the front
+  $exe = $null
+  try {
+    $id = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice" -ErrorAction Stop).ProgId
+    $cmd = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$id\shell\open\command" -ErrorAction Stop).'(default)'
+    if ($cmd -match '^"?(?<e>.+?\\(vivaldi|chrome|msedge|brave)\.exe)' -and (Test-Path $Matches.e)) { $exe = $Matches.e }
+  } catch {}
+  if (-not $exe) { $exe = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+  if ($exe) { Start-Process $exe -ArgumentList "--app=$base$Path" } else { Start-Process "$base$Path" }
+}
+
+# ---- the question at startup: second screen, overlay or the full app
+. (Join-Path $PSScriptRoot "start-choice.ps1")
+function Open-Overlay { $c = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"; if (Test-Path $c) { Start-Process cmd.exe -ArgumentList "/c", "`"$c`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } }
+function Open-Second { Start-Process powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$PSScriptRoot\second-screen.ps1`"", "-Port", $Port -WindowStyle Hidden }
+function Open-Pick([string]$w) { if ($w -eq "second") { Open-Second } elseif ($w -eq "overlay") { Open-Overlay } elseif ($w -eq "app") { Open-App } }
+$startForm = $null
+function Show-StartForm { if ($script:startForm -and -not $script:startForm.IsDisposed) { $script:startForm.Activate(); return }; $script:startForm = New-StartForm; $script:startForm.Show(); $script:startForm.Activate() }
+
+if (-not $NoWatch) {
+# ---- start the helper; if it already runs (MyVers opened twice), just open the page
+$http = New-Object Net.HttpListener; $http.Prefixes.Add("$base/")
+try { $http.Start() } catch {
+  Write-Host "MyVers is already running on $base." -ForegroundColor Cyan
+  if ($Open -eq "/") { $w = Get-StartChoice; if (-not $w) { [void](New-StartForm).ShowDialog(); $w = $script:startPick }; Open-Pick $w }
+  elseif ($Open) { Open-App $Open }
+  return
+}
+# open or ask right away: pages wait for the few seconds the logs take
+if ($Open -eq "/" -and $Tray) { $w = Get-StartChoice; if ($w) { Open-Pick $w } else { Show-StartForm } }   # Step-Start opens the answer
+elseif ($Open) { Open-App $Open }
+}
+function Step-Start { if ($script:startForm) { [Windows.Forms.Application]::DoEvents() }; if ($script:startPick) { $w = $script:startPick; $script:startPick = ""; Open-Pick $w } }
 
 # ---- the last days' shards from the log backups and Game.log
 $all = New-Object System.Collections.ArrayList
 if ($Live) {
   $since = Get-Since
   $files = @(Get-ChildItem (Join-Path $Live "logbackups\*.log") -ErrorAction SilentlyContinue | Where-Object LastWriteTime -ge $since | Sort-Object LastWriteTime)
-  foreach ($f in $files) { Read-Orders (Get-OrderLines $f.FullName); Read-Joins (Get-JoinLines $f.FullName) $all; Close-Open $all $f.LastWriteTime }
+  foreach ($f in $files) { Step-Start; Read-Orders (Get-OrderLines $f.FullName); Read-Joins (Get-JoinLines $f.FullName) $all; Close-Open $all $f.LastWriteTime }
   $gl = Get-Item (Join-Path $Live "Game.log") -ErrorAction SilentlyContinue
   if ($gl) { Read-Orders (Get-OrderLines $gl.FullName); Read-Joins (Get-JoinLines $gl.FullName) $all; if (-not (Get-Process StarCitizen -ErrorAction SilentlyContinue)) { Close-Open $all $gl.LastWriteTime } }
+  $script:logPath = ""; $script:logText = ""
   $keep = @($all | Where-Object { $_.Time -ge $since } | Sort-Object Time); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) }
   $tj = @($all | Where-Object { $_.Time -ge $today })
   Write-Host "Shards joined today ($($today.ToString('yyyy-MM-dd'))): $($tj.Count) joins ($($all.Count) in the last $Days days)" -ForegroundColor Cyan
@@ -198,37 +253,6 @@ function Send-Reply($ctx) {
   try { $r.OutputStream.Write($b, 0, $b.Length) } catch {} finally { $r.Close() }
 }
 
-# ---- MyVers opens as an app: its own window without tabs or address bar. It uses your default browser when that
-# can do it (Vivaldi, Chrome, Edge, Brave), so your saved settings stay the same; otherwise Edge, otherwise a normal page.
-function Open-App([string]$Path = "/") {
-  Add-Type -ErrorAction SilentlyContinue -TypeDefinition @"
-using System; using System.Runtime.InteropServices;
-public static class MvApp {
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
-  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
-  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
-  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
-  public static bool Front() { var h = FindWindow("Chrome_WidgetWin_1", "MyVers"); if (h == IntPtr.Zero) return false; if (IsIconic(h)) ShowWindow(h, 9); SetForegroundWindow(h); return true; }
-}
-"@
-  if ($Path -eq "/" -and [MvApp]::Front()) { return }   # already open: bring that window to the front
-  $exe = $null
-  try {
-    $id = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice" -ErrorAction Stop).ProgId
-    $cmd = (Get-ItemProperty "Registry::HKEY_CLASSES_ROOT\$id\shell\open\command" -ErrorAction Stop).'(default)'
-    if ($cmd -match '^"?(?<e>.+?\\(vivaldi|chrome|msedge|brave)\.exe)' -and (Test-Path $Matches.e)) { $exe = $Matches.e }
-  } catch {}
-  if (-not $exe) { $exe = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1 }
-  if ($exe) { Start-Process $exe -ArgumentList "--app=$base$Path" } else { Start-Process "$base$Path" }
-}
-
-# ---- start the helper; if it already runs (MyVers opened twice), just open the page
-$http = New-Object Net.HttpListener; $http.Prefixes.Add("$base/")
-try { $http.Start() } catch {
-  Write-Host "MyVers is already running on $base." -ForegroundColor Cyan
-  if ($Open) { Open-App $Open }
-  return
-}
 $pending = $http.GetContextAsync()
 # ---- live game data: start the telemetry helper next to us when Node.js is installed, and stop it when we stop
 $bridge = $null
@@ -248,7 +272,6 @@ if (-not $NoTelemetry) {
   }
 }
 Write-Host "MyVers helper running on $base. Leave this window open while you play; close it to stop." -ForegroundColor Green
-if ($Open) { Open-App $Open }
 # ---- tray icon: no window, just an icon by the clock with Open, Overlay and Quit
 $ni = $null; $quit = $false
 if ($Tray) {
@@ -266,10 +289,8 @@ if ($Tray) {
   $ni.Icon = New-Object Drawing.Icon $ico; $ni.Text = "MyVers"; $ni.Visible = $true
   $menu = New-Object Windows.Forms.ContextMenuStrip
   [void]$menu.Items.Add("Open MyVers", $null, { Open-App })
-  $ovcmd = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"   # small window pinned on top of the game
-  [void]$menu.Items.Add("Open overlay", $null, { if (Test-Path $ovcmd) { Start-Process cmd.exe -ArgumentList "/c", "`"$ovcmd`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } })
-  $sscmd = Join-Path $PSScriptRoot "second-screen.ps1"   # big live cards, full size on the other monitor
-  [void]$menu.Items.Add("Open second screen", $null, { Start-Process powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$sscmd`"", "-Port", $Port -WindowStyle Hidden })
+  [void]$menu.Items.Add("Open overlay", $null, { Open-Overlay })      # small window pinned on top of the game
+  [void]$menu.Items.Add("Open second screen", $null, { Open-Second })  # big live cards, full size on the other monitor
   # Win+Alt+P pins or unpins and Win+Alt+O hides or shows the overlay window from anywhere, even in the game (no Ctrl, so you don't crouch)
   Add-Type -ReferencedAssemblies System.Windows.Forms -TypeDefinition @"
 public class MvHot : System.Windows.Forms.NativeWindow {
@@ -287,6 +308,7 @@ public class MvHot : System.Windows.Forms.NativeWindow {
   [void]$menu.Items.Add("Hide or show overlay" + $(if ($hidekeyText) { " ($hidekeyText)" } else { "" }), $null, { [void](Set-Pin "" "t") })
   [void]$menu.Items.Add("Pin or unpin overlay" + $(if ($hotkeyText) { " ($hotkeyText)" } else { "" }), $null, { [void](Set-Pin "t") })
   [void]$menu.Items.Add("Shard watch", $null, { Open-App "/#tools" })
+  [void]$menu.Items.Add("Startup choice", $null, { Show-StartForm })
   [void]$menu.Items.Add("-")
   [void]$menu.Items.Add("Quit MyVers", $null, { $script:quit = $true })
   $ni.ContextMenuStrip = $menu
@@ -317,7 +339,7 @@ try {
   while (-not $quit) {
     while ($pending.Wait(150)) { $ctx = $pending.Result; $pending = $http.GetContextAsync(); try { Send-Reply $ctx } catch {} }
     Step-PingWindow $GameProcess
-    if ($ni) { [Windows.Forms.Application]::DoEvents(); if ([MvHot]::Hits) { [MvHot]::Hits = 0; [void](Set-Pin "t") }; if ([MvHot]::HideHits) { [MvHot]::HideHits = 0; [void](Set-Pin "" "t") } }
+    if ($ni) { [Windows.Forms.Application]::DoEvents(); Step-Start; if ([MvHot]::Hits) { [MvHot]::Hits = 0; [void](Set-Pin "t") }; if ([MvHot]::HideHits) { [MvHot]::HideHits = 0; [void](Set-Pin "" "t") } }
     if ((Get-Date) -lt $next) { continue }
     $next = (Get-Date).AddSeconds($Every)
     if ((Get-Date).Date -ne $today) { $today = (Get-Date).Date; $since = Get-Since; $keep = @($all | Where-Object { $_.Time -ge $since }); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) } }   # drop days older than -Days

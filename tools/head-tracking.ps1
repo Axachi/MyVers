@@ -47,6 +47,19 @@ function ConvertTo-Scans([string]$k) {   # "Ctrl+1" -> 0x1D, 0x02; nothing when 
 
 function Test-Tracking { [MvTrack]::Moving() }
 
+# OpenTrack's own Start and Stop buttons, pressed through Windows' accessibility: works with every profile, needs no key and
+# leaves the focus with the game
+function Get-OtButton([string]$id) {
+  $p = Get-OtProcess; if (-not $p) { return }
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $A = [Windows.Automation.AutomationElement]
+  $w = New-Object Windows.Automation.PropertyCondition($A::ProcessIdProperty, $p.Id); $c = New-Object Windows.Automation.PropertyCondition($A::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+  foreach ($win in $A::RootElement.FindAll('Children', $w)) { foreach ($b in $win.FindAll('Descendants', $c)) { if ($b.Current.AutomationId -like "*.$id") { return $b } } }
+}
+function Test-OtOn { if (Test-Tracking) { return $true }; try { $b = Get-OtButton "btnStopTracker"; [bool]($b -and $b.Current.IsEnabled) } catch { $false } }
+function Wait-OtOn([bool]$on, [int]$ms) { $end = (Get-Date).AddMilliseconds($ms); do { if ((Test-OtOn) -eq $on) { return $true }; Start-Sleep -Milliseconds 150 } while ((Get-Date) -lt $end); $false }
+function Invoke-OtButton([string]$id) { try { $b = Get-OtButton $id; if ($b -and $b.Current.IsEnabled) { $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); return $true } } catch {}; $false }
+
 # ---- where OpenTrack is, and its profile files (plain text; read and written byte for byte)
 $otDir = $null
 function Find-OpenTrack([string]$Dir = "") {
@@ -95,19 +108,17 @@ function Get-HeadTracking {
   $ours = $OTMODES.Contains($mode)
   $modes = @(foreach ($m in $OTMODES.Keys) { if (Test-Path (Join-Path $otDir "modules\opentrack-tracker-$($OTMODES[$m].Dll).dll")) { @{ id = $m; name = $OTMODES[$m].Name } } })
   $own = @(Get-ChildItem $dir -Filter *.ini -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike "MyVers *" } | ForEach-Object { @{ id = "own:$($_.Name)"; name = $_.BaseName } })
-  @{ ok = $true; installed = $true; running = $run; tracking = ($run -and (Test-Tracking)); mode = $mode; ours = $ours; modes = $modes; own = $own
-    center = [bool]($ours -or (ConvertTo-Scans (Get-IniValue $t "opentrack-ui" "keycode-center"))); toggle = [bool]($ours -or (ConvertTo-Scans (Get-IniValue $t "opentrack-ui" "keycode-toggle"))) }
+  @{ ok = $true; installed = $true; running = $run; tracking = ($run -and $(if ($ours) { Test-Tracking } else { Test-OtOn })); mode = $mode; ours = $ours; modes = $modes; own = $own
+    center = [bool]($ours -or (ConvertTo-Scans (Get-IniValue $t "opentrack-ui" "keycode-center"))); toggle = $true }
 }
 function Wait-Tracking([bool]$on, [int]$ms) { $end = (Get-Date).AddMilliseconds($ms); while ((Get-Date) -lt $end) { if ((Test-Tracking) -eq $on) { return $true }; Start-Sleep -Milliseconds 100 }; $false }
 # Asks OpenTrack to close, like the X on its window; never forced. It crashes when it is closed while tracking, so tracking is
-# stopped first. Your own profile may have no stop key: then you press Stop in OpenTrack yourself. Gives back "" when it is closed
+# stopped first. Gives back "" when it is closed
 function Close-OpenTrack {
   $p = Get-OtProcess; if (-not $p) { return "" }
-  if (Test-Tracking) {
-    $file = Get-OtProfile; $s = $OTSTOP
-    if ($file -notlike "MyVers *") { $t = Read-Ini (Join-Path (Get-OtIniDir) $file); $s = $null; foreach ($k in "stop-tracking", "stop-tracking-alt", "toggle-tracking", "toggle-tracking-alt") { if (-not $s) { $s = ConvertTo-Scans (Get-IniValue $t "opentrack-ui" "keycode-$k") } } }
-    if (-not $s) { return "stopfirst" }
-    [MvTrack]::Press([int[]]$s); if (-not (Wait-Tracking $false 3000)) { return "stopfirst" }; Start-Sleep -Milliseconds 300
+  if (Test-OtOn) {
+    if (-not (Invoke-OtButton "btnStopTracker")) { if ((Get-OtProfile) -notlike "MyVers *") { return "stopfirst" }; [MvTrack]::Press($OTSTOP) }
+    if (-not (Wait-OtOn $false 3000)) { return "stopfirst" }; Start-Sleep -Milliseconds 300
   }
   $p.Refresh(); [void]$p.CloseMainWindow(); if ($p.WaitForExit(6000)) { "" } else { "busy" }
 }
@@ -117,9 +128,11 @@ function Start-OpenTrack([bool]$ours) {
     $p = Start-Process (Join-Path $otDir "opentrack.exe") -WorkingDirectory $otDir -WindowStyle Minimized -PassThru
     $end = (Get-Date).AddSeconds(12); while ((Get-Date) -lt $end) { $p.Refresh(); if ($p.HasExited) { return "failed" }; if ($p.MainWindowHandle -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 150 }
     if ($p.MainWindowHandle -eq [IntPtr]::Zero) { return "failed" }
-    if ($ours) { Start-Sleep -Milliseconds 500; [MvTrack]::Tuck($p.MainWindowHandle, $back) }
+    Start-Sleep -Milliseconds 500; [MvTrack]::Tuck($p.MainWindowHandle, $back)
   }
-  if (-not $ours) { return "" }   # your own profile has no start key we know of: you press Start in OpenTrack
+  if (Test-OtOn) { return "" }
+  if ((Invoke-OtButton "btnStartTracker") -and (Wait-OtOn $true 5000)) { return "" }
+  if (-not $ours) { return "nostart" }   # only our own profiles have a start key
   foreach ($n in 1..3) { if (Test-Tracking) { return "" }; [MvTrack]::Press($OTSTART); if (Wait-Tracking $true 2500) { return "" } }
   "nostart"
 }
@@ -153,9 +166,9 @@ function Invoke-HeadTracking([string]$do, [string]$mode) {
   if ($do -eq "start") { return Start-OpenTrack $ours }
   if (-not (Get-OtProcess)) { return "notrunning" }
   if ($do -eq "close") { return Close-OpenTrack }
-  if ($do -eq "toggle" -and $ours) { $do = if (Test-Tracking) { "stop" } else { return Start-OpenTrack $true } }
-  if ($do -eq "stop" -and $ours) { [MvTrack]::Press($OTSTOP); if (Wait-Tracking $false 3000) { return "" } else { return "failed" } }
-  if ($do -eq "center" -or $do -eq "toggle") {
+  if ($do -eq "toggle") { $do = if (Test-OtOn) { "stop" } else { return Start-OpenTrack $ours } }
+  if ($do -eq "stop") { if (-not (Invoke-OtButton "btnStopTracker") -and $ours) { [MvTrack]::Press($OTSTOP) }; if (Wait-OtOn $false 3000) { return "" } else { return "failed" } }
+  if ($do -eq "center") {
     $s = if ($ours) { $OTCENTER } else { ConvertTo-Scans (Get-IniValue $t "opentrack-ui" "keycode-$do") }
     if (-not $s) { return "nokey" }
     [MvTrack]::Press([int[]]$s); return ""

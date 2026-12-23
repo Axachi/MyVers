@@ -1248,7 +1248,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     </div>
   </section>
   <footer class="appfoot">
-    <span>MyVers v1.5.1 (game data patch 4.10.3), a fan tool for Star Citizen. Not affiliated with Cloud Imperium Games. <a href="https://github.com/Axachi/MyVers/releases" target="_blank" rel="noopener">Download</a></span>
+    <span>MyVers v1.6.0 (game data patch 4.10.3), a fan tool for Star Citizen. Not affiliated with Cloud Imperium Games. <a href="https://github.com/Axachi/MyVers/releases" target="_blank" rel="noopener">Download</a></span>
     <span class="footlinks"><button type="button" class="linkbtn" data-go="about">About and sources</button></span>
   </footer>
 </div>
@@ -6067,7 +6067,7 @@ safely(function () { if (window.refreshPlan) window.refreshPlan(); });
 safely(function () {
   if (location.hostname !== "localhost") return;
   var S = null, busy = "", msg = "", timer = 0;
-  var WHY = { noapp: "OpenTrack is not installed.", notrunning: "OpenTrack is not open.", busy: "OpenTrack did not close. Close it yourself and try again.", stopfirst: "OpenTrack is tracking and your own profile has no stop key. Press Stop in OpenTrack, then try again. This is only needed once.",
+  var WHY = { noapp: "OpenTrack is not installed.", notrunning: "OpenTrack is not open.", busy: "OpenTrack did not close. Close it yourself and try again.", stopfirst: "OpenTrack is still tracking. Press Stop in OpenTrack, then try again.",
     nostart: "OpenTrack is open, but tracking did not start. Is the tracker or camera connected, and not used by another program?", nokey: "Your OpenTrack profile has no key for that.", failed: "That did not work. Look at OpenTrack's window.", refused: "MyVers refused that." };
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function ask(q) { return fetch("/headtrack" + (q ? "?" + q : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
@@ -6080,12 +6080,11 @@ safely(function () {
         function opt(o, t) { return "<option value='" + esc(o.id) + "'" + (S.mode === o.id ? " selected" : "") + ">" + esc(t || o.name) + "</option>"; }
         h += "<p class='res-note' style='margin:0'><strong>" + (busy ? esc(busy) : S.tracking ? "Tracking" : S.running ? "OpenTrack is open, not tracking" : "OpenTrack is closed") + "</strong></p>" +
           "<div class='rowf'><div><label class='label'>Tracker</label><select data-htmode aria-label='Tracker'" + (busy ? " disabled" : "") + "><optgroup label='Tracker'>" + S.modes.map(function (o) { return opt(o); }).join("") + "</optgroup><optgroup label='Your own OpenTrack profiles'>" + S.own.map(function (o) { return opt(o); }).join("") + "</optgroup></select></div>" +
-          (S.ours || !S.running ? "<button type='button' class='btn primary' data-htdo='" + (S.tracking ? "stop" : "start") + "'" + (busy ? " disabled" : "") + ">" + (S.tracking ? "Stop" : S.ours ? "Start" : "Open OpenTrack") + "</button>" : "") +
-          (S.running && !S.ours && S.toggle ? "<button type='button' class='btn primary' data-htdo='toggle'" + (busy ? " disabled" : "") + ">On/off</button>" : "") +
+          "<button type='button' class='btn primary' data-htdo='" + (S.tracking ? "stop" : "start") + "'" + (busy ? " disabled" : "") + ">" + (S.tracking ? "Stop" : "Start") + "</button>" +
           (S.running && S.center ? "<button type='button' class='btn' data-htdo='center'" + (busy ? " disabled" : "") + ">Recenter</button>" : "") +
           (S.running ? "<button type='button' class='btn' data-htdo='close'" + (busy ? " disabled" : "") + ">Close OpenTrack</button>" : "") + "</div>" +
           (msg ? "<p class='note' style='margin:0' role='status'>" + esc(msg) + "</p>" : "") +
-          "<p class='note' style='margin:0'>" + (S.ours ? "Scroll Lock recenters too." : "With your own profile you press Start in OpenTrack yourself. " + (S.toggle ? "On/off presses the on/off key in your profile. " : "") + "Pick a tracker above to let MyVers start and stop it.") + " Changing tracker restarts OpenTrack, so your view stops moving for a few seconds. Your own profiles are not changed. In the game, set the head tracking source to <strong>TrackIR</strong>.</p>";
+          "<p class='note' style='margin:0'>" + (S.ours ? "Scroll Lock recenters too. " : "") + "Changing tracker restarts OpenTrack, so your view stops moving for a few seconds. Your own profiles are not changed. In the game, set the head tracking source to <strong>TrackIR</strong>.</p>";
       }
       h += "</div>";
     }
@@ -6097,11 +6096,10 @@ safely(function () {
     busy = what === "mode" ? "Changing tracker\u2026" : what === "start" ? "Starting\u2026" : what === "center" || what === "toggle" ? "" : "Stopping\u2026"; msg = ""; draw();
     return ask("do=" + what + (mode ? "&mode=" + encodeURIComponent(mode) : "")).then(function (s) { busy = ""; S = s; msg = s.error ? WHY[s.error] || WHY.failed : ""; draw(); return msg; }, function () { busy = ""; msg = "No answer from MyVers. Is it still running?"; draw(); return msg; });
   }
-  // the tracker's own switch: start and stop with a MyVers tracker; with your own profile its on/off key, or opening OpenTrack
+  // the tracker's own switch: start and stop with every profile (OpenTrack opens by itself when it is closed)
   function power() {
     if (!S || !S.installed) return null; if (busy) return { go: "", text: esc(busy) };
-    if (S.ours) return { go: S.tracking ? "stop" : "start", text: "Head tracker: " + (S.tracking ? "On" : "Off") };
-    return !S.running ? { go: "start", text: "Open OpenTrack" } : S.toggle ? { go: "toggle", text: "Head tracker on/off" } : null;
+    return { go: S.tracking ? "stop" : "start", text: "Head tracker: " + (S.tracking ? "On" : "Off") };
   }
   window.MVHead = { power: power, center: function () { return !!(S && S.running && S.center); }, send: send };
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-htdo]"); if (b) send(b.dataset.htdo); });

@@ -15,7 +15,7 @@ A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It
 
 Any ore name opens an ore card with where it spawns, sells and refines.
 
-**Live game data (Alpha 5.0 and later).** With Star Citizen's Game Telemetry on, the overlay shows where you are, your ship's hull, shields and fuel, your quantum trip with its ETA, your tracked mission and your aUEC, and MyVers sets *I am at* for you. It only reads; it never sends actions to the game. See Tools > Live game data.
+**Live game data (Alpha 5.0 and later).** With Star Citizen's Game Telemetry on, the overlay shows where you are, your ship's hull, shields and fuel, your quantum trip with its ETA, your tracked mission and your aUEC, and MyVers sets *I am at* for you. It only sends an action to the game when you tap a button on the second screen, or when you turn on the emergency helmet in Settings. See Tools > Live game data.
 
 **Android app.** MyVers also runs as an Android app, with everything built in so it works offline. On home Wi-Fi it can show the live game data from your PC. Download `MyVers.apk` on your phone from the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and open it to install.
 
@@ -23,10 +23,10 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 
 ## Download
 
-Current version: **v1.5.1** (game data from patch 4.10.3; live game data needs Alpha 5.0). Windows; Node.js is optional, for live game data. There is also an [Android app](https://github.com/Axachi/MyVers/releases/tag/android).
+Current version: **v1.6.0** (game data from patch 4.10.3; live game data needs Alpha 5.0). Windows; Node.js is optional, for live game data. There is also an [Android app](https://github.com/Axachi/MyVers/releases/tag/android).
 
 1. **[Download MyVers](https://github.com/Axachi/MyVers/archive/refs/heads/main.zip)** and unzip it: right-click the file and pick *Extract All*.
-2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers opens as an app in its own window (no browser tabs), and a round **M** icon appears by the clock. No window stays open.
+2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers asks where you want it: **Second screen**, **Overlay** or **Full app**. Tick *Remember this* to skip the question next time (change it with *Startup choice* on the M icon). It opens in its own window (no browser tabs), and a round **M** icon appears by the clock.
 3. Next time, start **MyVers** from the Start menu or the desktop (added on the first start). To stop it, right-click the M icon and pick *Quit MyVers*.
 
 If Windows says it protected your PC, click *More info*, then *Run anyway*.
@@ -61,12 +61,14 @@ Also in the folder:
 - **`start-overlay.cmd`** opens the in-game overlay in its own small window (pin it on top with PowerToys, Win+Ctrl+T).
 - **`start-shard-watch.cmd`** runs only the shard helper, for when you use MyVers online.
 - **`start-second-screen.cmd`** opens the second screen full size on your other monitor: a 3D hologram of your ship with its shields, or of your character with the armor, helmet and weapons you wear (read from Game.log), your ship's systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself, turns red for a missile, a badly damaged hull or a missing helmet, and *Search panel* opens the overlay beside it. Made for a touch screen. `start-second-screen.cmd 2` picks monitor 2. Also on the M icon by the clock.
-  - **Buttons:** set *Game Telemetry Actions* to **Yes** in the game (right below *Game Telemetry*) and the tiles become buttons: power, engines, shields, weapons, landing gear, lights, door locks, VTOL, SCM/NAV and the flight assists, plus Flight ready, Request landing, Cargo loading, doors, night vision and head tracking on/off. On foot: helmet, flashlight, visor, mobiGlas, star map and head tracking on/off. MyVers uses CIG's official Telemetry for this, so it needs no keybinds, and it only acts when you tap. Switching off the power or the engines takes two taps. The game offers no action for coolers, life support, gravity or radar. Turn the buttons off in Settings.
+  - **Buttons:** set *Game Telemetry Actions* to **Yes** in the game (right below *Game Telemetry*) and the tiles become buttons: power, engines, shields, weapons, landing gear, lights, door locks, VTOL, SCM/NAV and the flight assists, plus Flight ready, Request landing, Cargo loading, doors, night vision and head tracking on/off. On foot: helmet, flashlight, visor, mobiGlas, star map and head tracking on/off. MyVers uses CIG's official Telemetry for this, so it needs no keybinds, and it only acts when you tap (except the emergency helmet, if you turn it on). Switching off the power or the engines takes two taps. The game offers no action for coolers, life support, gravity or radar. Turn the buttons off in Settings.
   - **Power levels:** Min, -, + and Max for weapons, engines and shields, and Reset, in the Ship systems card. The game's Telemetry has no action for power levels and does not tell the current level, so here MyVers brings the game to the front and presses its key once for each tap (F5 to F8 with Alt, or the keyboard keys you chose in the game). PC only.
   - **Social:** a page with all 33 emotes, selfie cam and voice channel through the official Telemetry, so they need no keybinds. On the PC it also has Accept invite, Reject invite, Chat window and CommLink; those press the game's key ([, ], F12 and F11, or the keyboard keys you chose).
+  - **Ship ports and helmet (PC only):** *Open ship ports* and the *Helmet* button press the game's own keys. The Helmet button then checks that the helmet really moved. *Emergency: put my helmet on by itself in bad air* in Settings is off by default; it works on foot only and tries at most three times.
+  - **Hologram styles:** Solid, X-ray and Wireframe, for the ship and for your character.
   - **Side menu:** big buttons on the right for settings, ping, search, mining, refinery, contracts and more; a second tap folds the panel away.
   - **Ping window:** a small window over the game that reads the signature number you aim at, names the ore and says it aloud. Turn on *Display Signature Values* in the game (Game Settings, Emissions HUD). It looks only at the middle of the game's picture and keeps nothing.
-  - **Head tracking:** with [OpenTrack](https://github.com/opentrack/opentrack/releases) installed, *Tools* and *Settings* get a Head tracking card: pick the tracker (webcam, Tobii, Eyeware Beam, phone, infrared clip or one of your own profiles), start, stop and recenter. The Flight and On foot pages get a **Head tracker** on/off button (with your own profile it presses the on/off key set in that profile). The second screen gets a *Recenter view* button. MyVers makes its own OpenTrack profiles from yours and leaves yours alone. It uses Scroll Lock (recenter), right Ctrl+Insert (start) and right Ctrl+Delete (stop). In the game, set the head tracking source to TrackIR. PC only.
+  - **Head tracking:** with [OpenTrack](https://github.com/opentrack/opentrack/releases) installed, *Tools* and *Settings* get a Head tracking card: pick the tracker (webcam, Tobii, Eyeware Beam, phone, infrared clip or one of your own profiles), start, stop and recenter. The Flight and On foot pages get a **Head tracker** on/off button that works with your own profiles too. The second screen gets a *Recenter view* button. MyVers makes its own OpenTrack profiles from yours and leaves yours alone. It uses Scroll Lock (recenter), right Ctrl+Insert (start) and right Ctrl+Delete (stop). In the game, set the head tracking source to TrackIR. PC only.
 
 ## How it works
 
@@ -94,6 +96,8 @@ myvers/ships.json      ships, their components, and buy/rent prices
 tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
 tools/ship-power.ps1  presses the game's keys for the power level, chat and invite buttons
 tools/head-tracking.ps1  starts, stops and recenters OpenTrack and switches its tracker
+tools/start-choice.ps1  the question at startup: second screen, overlay or full app
+tools/ping-reader.ps1  reads the signature number for the Ping window
 tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
 tools/gear-names.py    refreshes the armor and weapon names in gear.json from the Star Citizen Wiki API (run after a patch)

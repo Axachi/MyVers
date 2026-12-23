@@ -8,6 +8,8 @@ desktop.ini
 .DS_Store
 
 tools/myvers.ico
+# The remembered startup choice
+tools/startup.txt
 
 # Telemetry bridge packages (installed on first start)
 tools/telemetry/node_modules/
