@@ -662,6 +662,7 @@ window.MVSuits = function (T) {
     [/defiance/i, "defi", "defi", "slab", "full"], [/calico/i, "calico", "calico", "ball", "stripe"], [/dustup/i, "dust", "dust", "ball", "stripe"], [/overlord|dust devil/i, "over", "over", "scrap", "scrap"], [/wrecker/i, "wreck", "wreck", "slats", "scrap"], [/piecemeal/i, 0, "piece", "plain", "scrap"], [/carrion/i, "carr", "carr", "spike", "cargo"], [/outback/i, "outb", "outb", "cloth", "wrap"], [/xy.?kara/i, "xyk", "xyk", "wing", "spats"], [/aztalan|ixonia/i, "aztal", "aztal", "plain", "tact"], [/true?def|argus/i, "argus", "truedef", "mkx", "tact"], [/chiron/i, "chiron", "chiron", "ball", "wellies"],
     [/odyssey|rsi_pilot/i, "odys"], [/azrael/i, "azrael"], [/caudillo/i, "caud"], [/vanduul/i, "vand"], [/dark bear/i, "bear"], [/hill horror/i, "horror"], [/neoni/i, "teng"], [/mandible/i, "mandi"], [/\bj-5\b/i, "j5"], [/berserker/i, "bers"], [/badami/i, "bada"], [/interceptor/i, "ace"], [/350r/i, "racing"], [/star kitten/i, "kitten"], [/renegade/i, "reneg"], [/stoneskin/i, "stone"], [/\bvoss\b/i, "voss"], [/sureshot/i, "sure"], [/parasite/i, "paras"], [/voidripper/i, "ripper"], [/inmate/i, "inmate"], [/paladin/i, "paladin"], [/sangar/i, "sangar"], [/manticore/i, "manti"], [/deadhead/i, "dead"], [/kiba/i, "kiba"]];
   HELM.artimexh = HELM.artimex; delete HELM.hoodart;
+  var BULK = { adp: { torso: .004, arms: .01 }, balor: { torso: .004, arms: .01 }, mk4: { torso: .004, arms: .008, legs: .008 } }; // thick plates: grown outwards by this much (m)
   var DRAWN = { helmet: [1, HELM], torso: [2, BODY], arms: [3, ARMS], legs: [4, LEGS] };
 
   // ---------- the stance. Everything is modelled standing straight, both sides alike; this then moves every point the same way for the
@@ -708,7 +709,8 @@ window.MVSuits = function (T) {
       if (t) {
         if (w[1] === HELM) return net(helmetOf(t)[a[0]], a[0] === "visor" ? [-.17, 1.56, -.09] : [-.23, 1.49, -.21], a[0] === "visor" ? [.17, 1.88, .21] : [.23, 1.96, .21], .0037);
         if (a[0] === "torso") low = [-.28, /\|\s*k[fbs] /i.test(t) ? .44 : / 82 149 /.test(t) ? .8 : .88, -.27]; else if (a[0] === "arms") low = [-.41, .72, -.17];
-        return posed(net(drawn(a[0], t), low, a[0] === "arms" ? [.41, 1.66, .17] : a[0] === "torso" ? [.28, 1.62, .25] : b[2], low[1] < .5 ? .0058 : .0049), a[0]); // a long coat gets bigger cells
+        var plate = drawn(a[0], t), more = (BULK[a[1]] || {})[a[0]] || 0, hand = a[0] === "arms"; // the gloves stay as they are
+        return posed(net(more ? function (x, y, z) { return plate(x, y, z) - more * (hand ? ramp(y, .9, 1) : 1); } : plate, low, a[0] === "arms" ? [.41, 1.66, .17] : a[0] === "torso" ? [.28, 1.62, .25] : b[2], low[1] < .5 ? .0058 : .0049), a[0]); // a long coat gets bigger cells
       }
       var p = LOOK[a[0] === "visor" ? "helmet" : a[0]][+a[1]][1], lo = b[1]; if (a[0] === "torso" && !p.cape) lo = [lo[0], p.skirt ? .68 : .88, lo[2]]; var m = net(b[0](p, a[2] || ""), lo, b[2], b[3]); return /body|torso|arms|legs/.test(a[0]) ? posed(m, p.xan ? "xan" : a[0]) : m; }
   };

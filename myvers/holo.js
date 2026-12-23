@@ -304,7 +304,7 @@
   // the figure: dark inside, a strong light from behind on one side, a weak one on the other, crisp scan lines
   var SUIT_F = "in vec3 N, V, W; uniform vec3 col; uniform vec4 k; uniform float t, sweep, lines; out vec4 o; void main(){ vec3 n = normalize(N), v = normalize(V); if (dot(n,v) < 0.) n = -n; float f = dot(n,v), rim = pow(1.-f, 3.);" +
     " float key = max(dot(n, normalize(vec3(.86,.3,.02))), 0.), side = max(dot(n, normalize(vec3(-.93,.12,.1))), 0.), front = max(dot(n, normalize(vec3(.42,.62,.66))), 0.);" +
-    " float lit = .95*pow(key,2.2) + .34*pow(side,3.) + .24*pow(front,6.) + .05*max(n.y,0.); float s = sin(W.y*lines - t*2.5), scan = mix(.5, 1., smoothstep(-.55,.25,s));" +
+    " float lit = .8*pow(key,1.9) + .3*pow(side,2.4) + .5*pow(front,3.) + .08*max(n.y,0.) + .05; float s = sin(W.y*lines - t*2.5), scan = mix(.84, 1., smoothstep(-.55,.25,s));" +
     " float d = W.y - sweep, band = exp(-d*d*900.) * .16 * step(.05, k.y); float a = (.035 + k.x*.35 + step(.05,k.y)*lit + k.y*.62*rim) * scan * (1. - .1*step(.94, fract(sin(floor(t*12.))*437.5))) + band; a *= k.w;" +
     " vec3 deep = mix(col*col, col, .35), c = mix(deep, col, smoothstep(.04,.4,a)); c = mix(c, vec3(1), smoothstep(.62,1.25,a)*.6); o = vec4(c*a, min(1., a + .1*k.w*step(.05,k.y))); }";
   // a real ship model: a solid, dark body with light from above and one side, so every panel shows
@@ -452,8 +452,8 @@
       if (M[worn.body]) worn.shown = worn.body; part(worn.shown, m0, tint, .07, .75 - .2 * a.torso, 1.9, 1);
       part(worn.torso, m0, acc, .07, 1.05, 1.7, a.torso); part(worn.arms, m0, acc, .07, 1.05, 1.7, a.arms); part(worn.legs, m0, acc, .07, 1.05, 1.7, a.legs);
       part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .06, .95, 1.75, a.pack);
-      if (hm === "head" || hm === "left" || hm === "hand" || hm === "hook") { // on the head, in a hand or hanging from the belt
-        hp = hm === "head" ? m0 : chain(m0, hm === "hook" ? chain(move(.215, .9, -.06), ry(1.3), rz(-.25)) : chain(at(hm === "left" ? .33 : -.33, .66, .1), ry(hm === "left" ? .6 : -.6), rx(.25)), size(.96), move(0, -1.69, 0));
+      if (hm === "head" || hm === "left" || hm === "hand" || hm === "hook") { // on the head, or at the hip: the game takes it in the left hand first and then hangs it on the belt
+        hp = hm === "head" ? m0 : chain(m0, move(hm === "hand" ? -.23 : .23, .95, -.06), ry(hm === "hand" ? -1.3 : 1.3), rz(hm === "hand" ? .25 : -.25), size(.96), move(0, -1.69, 0));
         part(worn.helmet, hp, acc, .07, 1.05, 1.7, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .05 : .55, clear ? .9 : .9, clear ? 1.8 : 1.2, 1); }
       var back = -.155 - .13 * a.pack; // longer guns hang on the back, outside the pack
       part("rifle", chain(m0, move(-.1, 1.12, back), rz(.2), rx(-Math.PI / 2), rz(Math.PI / 2)), tint, .22, .9, 1.6, a.gun1); part("rifle", chain(m0, move(.1, 1.12, back - .012), rz(-.2), rx(-Math.PI / 2), rz(-Math.PI / 2)), tint, .22, .9, 1.6, a.gun2);
@@ -467,15 +467,16 @@
       if (ship) part(ship.hull, ship.fit ? mul(m0, ship.fit) : m0, tint, .06, .85, 1.9, 1); if (ship) part(ship.glass, m0, acc, .3, .8, 1.5, 1); if (ship) part(ship.legs, mul(m0, move(0, .1 * (1 - legs), 0)), tint, .2, .8, 1.6, legs);
     }
     gl.disable(gl.CULL_FACE);
-    var style = suit ? "solid" : S.style === "xray" || S.style === "wire" ? S.style : "solid", model = ship && ship.real, near = Math.max(.45, Math.min(1, Math.min(w, h * 1.4) / 850)); // lines stay one dot wide, so a small picture needs weaker ones
-    function each(xray, solid) { u = use(suit ? "suit" : model && !xray ? "real" : "mesh", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.sweep, sweep); if (!suit) gl.uniform1f(u.form, 0); gl.uniform1f(u.lines, suit ? Math.min(450, h * .62) : Math.min(260, h * .45)); parts.forEach(function (p) { if (solid && p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform3fv(u.col, p[2]); var k = p[3]; gl.uniform4f(u.k, xray ? .012 : k[0], xray ? (suit ? .035 : model ? .13 * p[0].thick : style === "xray" ? .42 : .13) : k[1], xray ? k[2] + .6 : k[2], k[3]); gl.bindVertexArray(p[0].va); if (p[0].idx) gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, p[0].n); }); }
+    var style = S.style === "xray" || S.style === "wire" ? S.style : "solid", model = ship && ship.real, near = Math.max(.45, Math.min(1, Math.min(w, h * 1.4) / 850)); // lines stay one dot wide, so a small picture needs weaker ones
+    function each(xray, solid) { u = use(suit ? "suit" : model && !xray ? "real" : "mesh", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.sweep, sweep); if (!suit) gl.uniform1f(u.form, 0); gl.uniform1f(u.lines, suit ? Math.min(450, h * .62) : Math.min(260, h * .45)); parts.forEach(function (p) { if (solid && p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform3fv(u.col, p[2]); var k = p[3]; gl.uniform4f(u.k, xray ? (suit && style === "xray" ? .13 : .012) : k[0], xray ? (suit ? style === "xray" ? .049 : .035 : model ? .13 * p[0].thick : style === "xray" ? .42 : .13) : k[1], xray ? k[2] + .6 : k[2], k[3]); gl.bindVertexArray(p[0].va); if (p[0].idx) gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, p[0].n); }); }
     function edges(a) { u = use("line", tint); parts.forEach(function (p) { var e = p[0].edges || p[0].line; if (!e) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform1f(u.a, a * p[3][3] * (p[0].thin ? p[0].thin * near : 1)); gl.bindVertexArray(e.va); if (p[0].edges) gl.drawElements(gl.LINES, e.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.LINES, 0, e.n); }); }
     if (style === "xray") { each(true); edges(model ? .07 : .3); }              // everything shines through
+    else if (style === "wire" && suit) each(true);                              // a breath of body between the lines
     else if (style === "wire") edges(model ? .05 : .16);                        // the lines behind, faintly
     else if (!model) each(true);                                                // faintly through everything
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); each(false, suit); // what is in front
     gl.colorMask(true, true, true, true); gl.depthMask(false);
-    if (suit || (model && style === "solid")) { gl.blendColor(.1, .1, .1, .1); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit, or a real ship, hides most of what is behind it
+    if (style === "solid" && (suit || model)) { gl.blendColor(.1, .1, .1, .1); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit, or a real ship, hides most of what is behind it
     if (style === "solid") each(false);    // and that part drawn brightly
     if (ship) {
       if (style === "wire") edges(model ? .55 : .85); else if (style === "solid") edges(model ? .5 : .6);
@@ -491,7 +492,7 @@
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.t[0].f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(P.blur.p); gl.uniform1i(P.blur.u.s, 0);
     [[0, 1, 1, 0], [1, 2, 0, 1], [2, 1, 1.9, 0], [1, 2, 0, 1.9]].forEach(function (b) { var to = fb.t[b[1]]; gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, fb.t[b[0]].t); gl.uniform2f(P.blur.u.d, b[2] / to.w, b[3] / to.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(P.last.p); gl.uniform1i(P.last.u.s, 0); gl.uniform1i(P.last.u.g, 1); gl.uniform1f(P.last.u.light, L); gl.uniform1f(P.last.u.glow, L ? (suit ? .1 : .25) : suit ? .3 : .7); gl.bindTexture(gl.TEXTURE_2D, fb.t[0].t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fb.t[2].t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(P.last.p); gl.uniform1i(P.last.u.s, 0); gl.uniform1i(P.last.u.g, 1); gl.uniform1f(P.last.u.light, L); gl.uniform1f(P.last.u.glow, L ? (suit ? .1 : .25) : suit ? .42 : .7); gl.bindTexture(gl.TEXTURE_2D, fb.t[0].t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fb.t[2].t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
 
     function ink() {
       var W2 = w * 2, H2 = h * 2;
@@ -505,7 +506,7 @@
       u = use("edge", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.id, dist);
       parts.forEach(function (p) { if (p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.bindVertexArray(p[0].va); gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); });
       gl.bindVertexArray(M.none); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ed.t);
-      u = use("ink", acc, L ? .9 : .8); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      u = use("ink", acc, (L ? .9 : 1) * (style === "xray" ? .8 : style === "wire" ? 2 : 1)); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     // one curved wall per shield face, turned with the ship: front, back, left, right as the game sends them
     function walls() {

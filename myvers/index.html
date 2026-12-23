@@ -512,6 +512,7 @@ html.pingmode .topbar, html.pingmode .appfoot, html.inframe .topbar, html.infram
 .gearl span { display: block; font: 600 .76rem/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); } .gearl b { display: block; margin-top: 2px; font: 600 1rem/1.12 var(--font-mono); overflow-wrap: anywhere; }
 .gearl .no { --c: var(--muted); border-color: var(--line); background: linear-gradient(150deg, color-mix(in srgb, var(--c) 9%, transparent), transparent 70%); display: flex; justify-content: space-between; align-items: baseline; padding: 5px 10px; } .gearl .no b { margin: 0; font-size: .9rem; color: var(--muted); font-weight: 500; } .gearl .hot { --c: var(--copper); } .gearl .bad { --c: var(--bad); }
 .gearl:has(> :nth-child(8)) { gap: 4px; } .gearl:has(> :nth-child(8)) div { padding: 3px 9px 4px; } .gearl:has(> :nth-child(8)) span { font-size: .68rem; } .gearl:has(> :nth-child(8)) b { margin: 0; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gearl:has(> :nth-child(11)) { gap: 3px; } .gearl:has(> :nth-child(11)) div { padding: 1px 9px 2px; } .gearl:has(> :nth-child(11)) span { font-size: .64rem; line-height: 1.1; } .gearl:has(> :nth-child(11)) b { font-size: .86rem; line-height: 1.1; }
 /* graded fills: light falls in from the upper left of every card, stronger on what is on */
 .hud .panel { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface) 42%, color-mix(in srgb, var(--bg) 60%, var(--surface))); } .hud .panel.left { background: radial-gradient(ellipse 75% 60% at 50% 45%, color-mix(in srgb, var(--accent) 6%, var(--bg)), var(--bg)); }
 .hud .holo.h3 { background: none; } .hud .acts button, .hud .pwr button { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 17%, transparent), color-mix(in srgb, var(--accent) 3%, transparent) 75%); } .hud .acts button:hover, .hud .pwr button:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); } .hud .acts button:active, .hud .acts .done, .hud .pwr button:active, .hud .pwr .done { background: color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -4389,7 +4390,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var on = Object.keys(PRE).filter(function (k) { var p = PRE[k]; return t.bg === p.bg && t.surface === p.surface && t.fg === p.fg && t.accent === p.accent; })[0] || (t.bg ? "custom" : "");
     function tick(attr, on, t) { return "<label class='own'><input type='checkbox' " + attr + (on ? " checked" : "") + "> " + t + "</label>"; }
     box.innerHTML = "<h3 class='sub-h'>Show</h3><div class='setchk'>" + tick("data-perfpick", perfPref(), "Performance: FPS, CPU, GPU, ping and server") + tick("data-vitpick", vitPref(), "Vitals: health, oxygen, food, water and helmet") +
-      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + tick("data-pingsay", get("vmb-pingsay", "1") === "1", "Say the ore out loud after a ping") + tick("data-tappick", get("vmb-tap", "1") === "1", "Second screen buttons: a tap switches it in the game") + tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow") + "</div>" +
+      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + tick("data-autohelm", get("vmb-autohelm", "0") === "1", "Emergency: put my helmet on by itself in bad air (on foot, presses Alt+H)") + tick("data-pingsay", get("vmb-pingsay", "1") === "1", "Say the ore out loud after a ping") + tick("data-tappick", get("vmb-tap", "1") === "1", "Second screen buttons: a tap switches it in the game") + tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow") + "</div>" +
       "<label class='setsize'><span>Text size, overlay and second screen</span><input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label>" +
       "<h3 class='sub-h'>Overlay colours</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
         return "<button type='button' class='ovsw' data-ovpre='" + k + "' aria-pressed='" + (on === k) + "' style='background:" + p.bg + ";color:" + p.fg + ";border-color:" + (on === k ? p.accent : p.surface) + "'>" +
@@ -4413,6 +4414,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("input", function (e) {
     var t = e.target; if (!t.dataset) return;
     if (t.hasAttribute("data-pingsay")) { set("vmb-pingsay", t.checked ? "1" : "0"); return; }
+    if (t.hasAttribute("data-autohelm")) { set("vmb-autohelm", t.checked ? "1" : "0"); return; }
     if (t.hasAttribute("data-tappick")) { if (window.setTap) window.setTap(t.checked); return; }
     if (t.hasAttribute("data-ovfit")) { set("vmb-ovfit", t.checked ? "1" : "0"); fit(); return; }
     if (!t.dataset.ovcol && !t.hasAttribute("data-ovsize")) return;
@@ -4637,8 +4639,23 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (localStorage.getItem("vmb-say") === "0") return;
     var last = Number(localStorage.getItem("vmb-saidat") || 0); if (Date.now() - last < 15000) return;
     localStorage.setItem("vmb-saidat", String(Date.now()));
-    var u = new SpeechSynthesisUtterance("Put on your helmet. Press Alt H."); u.rate = 1.05; speechSynthesis.speak(u);
+    var u = new SpeechSynthesisUtterance(helmReady(m) ? "Bad air. Putting your helmet on." : "Put on your helmet. Press Alt H."); u.rate = 1.05; speechSynthesis.speak(u);
   }
+  // Emergency: puts the helmet on by itself (off unless you turn it on in Settings). The key is a switch, on and off, so it is pressed
+  // only when the game log is sure and a fresh reading confirms it: on foot, bad air, and the helmet on your belt or in your hand for a moment, not on its way up.
+  var EM = { at: "", since: 0, tries: 0 };
+  function helmReady(m) { return get("vmb-autohelm", "0") === "1" && !!PW && PW.indexOf("helmet") > -1 && m.air === false && !m.seated && /^(hook|left|hand)$/.test(m.helm || ""); }
+  function autoHelmet() {
+    var m = snap && snap.status === "live" && snap.me, now = Date.now(); if (window !== window.top) return;
+    if (!m || !helmReady(m)) { EM.at = ""; if (m && (m.air || m.helm === "head")) EM.tries = 0; return; }
+    if (EM.at !== m.helm) { EM.at = m.helm; EM.since = now; }
+    if (lastMsg - EM.since < (m.helm === "hook" ? 1500 : 4000) || now - lastMsg > 3000 || EM.tries > 2 || PEND.helmet || !navigator.locks) return;
+    navigator.locks.request("mv-helmet", { ifAvailable: true }, function (lock) { // one press over all open MyVers windows
+      if (!lock || now - Number(get("vmb-helmat", "0")) < 8000 || !helmReady(snap.me)) return; put("vmb-helmat", String(Date.now())); EM.tries++; EM.since = Date.now();
+      return powerAsk("helmet").then(function (o) { note(o.error ? "Could not put your helmet on: " + (PWHY[o.error] || "that did not work") : "Emergency: putting your helmet on", o.error ? "bad" : "warn"); drawDash(); }, function () { note("Could not put your helmet on: no answer from MyVers", "bad"); });
+    });
+  }
+  setInterval(autoHelmet, 500);
   // performance: [label, value text, bad?]
   function perfList(p) {
     if (!p) return [];
@@ -4731,6 +4748,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   var VIEWS = { auto: "Auto", flight: "Flight", foot: "On foot", social: "Social" };
   function viewPref() { var v = get("vmb-dashview", "auto"); return VIEWS[v] ? v : "auto"; }
   function viewNow(s) { var p = viewPref(); return p !== "auto" ? p : s.ship ? "flight" : "foot"; }
+  function holoStyles() { return [["solid", "Solid"], ["xray", "X-ray"], ["wire", "Wireframe"]].map(function (x) { return "<button type='button' data-hstyle='" + x[0] + "' aria-pressed='" + (get("vmb-holo", "solid") === x[0]) + "'>" + x[1] + "</button>"; }).join(""); }
   function slot(k, cls, tag) { return "<" + (tag || "section") + " class='" + (cls == null ? "panel" : cls) + "' data-s='" + k + "'></" + (tag || "section") + ">"; }
   function head(icon, t, right) { return "<div class='hk'>" + ic(icon) + "<span>" + esc(t) + "</span>" + (right ? "<b>" + right + "</b>" : "") + "</div>"; }
   // a level as twenty blocks
@@ -4909,13 +4927,21 @@ document.getElementById("systems").addEventListener("click", function (e) {
     delete SURE[d]; var m = PEND[d] = { was: plain ? "" : b.dataset.now }; drawDash();
     function clear() { if (PEND[d] === m) delete PEND[d]; }
     function fail(t) { clear(); MISS[d] = t; note(t, "bad"); drawDash(); setTimeout(function () { delete MISS[d]; drawDash(); }, 4000); } // the button itself says why
+    // the helmet: the game's own action takes it off but does not always put it back on. Alt+H does both, so that key goes first
+    // where MyVers can press it, and either way the button waits until the game log says the helmet moved
+    if (d === "helmet") put("vmb-helmat", String(Date.now())); // your own tap counts too, so the emergency helper never undoes it
+    function helmAt() { return snap && snap.gear && snap.gear.helmet ? snap.gear.helmet.at : null; }
+    var hAt = helmAt();
+    function helmWait(n) {
+      if (PEND[d] !== m) return; if (hAt == null || helmAt() !== hAt) { clear(); drawDash(); return; }
+      if (n > 20) { fail(hAt === "head" ? "Helmet still on. Try Alt+H" : "Helmet still off. Empty your hands, then Alt+H"); return; } setTimeout(function () { helmWait(n + 1); }, 300);
+    }
+    if (d === "helmet" && PW && PW.indexOf(d) > -1) { powerAsk(d).then(function (x) { if (x.error) fail(PWHY[x.error] || "That did not work"); else helmWait(0); }, function () { fail("No answer from MyVers"); }); return; }
     if (d === "ports") { powerAsk(d).then(function (x) { if (x.error) fail(x.error === "nokey" ? "No keyboard key for this in the game" : PWHY[x.error] || "That did not work"); else setTimeout(function () { clear(); drawDash(); }, 500); }, function () { fail("No answer from MyVers"); }); return; } // a key press, like the power levels
     fetch(url("/telemetry/press"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ do: d, on: want }) }).then(function (r) { return r.json(); }).then(function (o) {
-      if (o.error === "map_inactive" && d === "helmet") { // seated: the game takes only the key there
-        if (!PW || PW.indexOf("helmet") < 0) { fail("Press Alt+H: this button needs a MyVers restart"); return; }
-        powerAsk("helmet").then(function (x) { if (x.error) fail(PWHY[x.error] || "That did not work"); else { clear(); drawDash(); } }, function () { fail("No answer from MyVers"); }); return;
-      }
+      if (o.error === "map_inactive" && d === "helmet") { fail("Press Alt+H: this button needs a MyVers restart"); return; } // seated: the game takes only the key there
       if (!o.ok) { fail(WHY[o.error] || "That did not work" + (o.detail ? ": " + o.detail : "")); return; }
+      if (d === "helmet") { helmWait(0); return; }
       setTimeout(function () { if (PEND[d] !== m) return; if (plain) { clear(); drawDash(); } else fail("The game did not change that"); }, plain ? 700 : d === "nav" ? 12000 : 6000);
     }).catch(function () { fail("No answer from MyVers"); });
   }
@@ -5004,7 +5030,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var gc = "chip" + (sh.gear === "deployed" ? " good" : sh.gear === "retracted" ? "" : " warn");
     f.gear = (gear(sh) ? canTap("gear") ? tile("gear", gc, sh.gear, !/^deploy/.test(sh.gear), gearIc(sh) + gear(sh)) : "<span class='" + gc + "'>" + gearIc(sh) + gear(sh) + "</span>" : "") + (sh.landed ? chip("Landed", "good", "land") : "") + offList(sh).map(function (t) { return chip(esc(t), "bad", "power"); }).join("");
     f.modes = modesHtml(sh); f.ring = ringHtml(s.qt);
-    f.hstyle = [["solid", "Solid"], ["xray", "X-ray"], ["wire", "Wireframe"]].map(function (x) { return "<button type='button' data-hstyle='" + x[0] + "' aria-pressed='" + (get("vmb-holo", "solid") === x[0]) + "'>" + x[1] + "</button>"; }).join("");
+    f.hstyle = holoStyles();
     f.speed = head("perf", "Speed", sh.boosting ? "Boost" : "") + "<div class='spd' style='--n:" + v[0].length + "'>" + big(v[0], v[1], "") + dial(sh.speed) + "</div>" + (sh.boost != null ? blocks("qt", "Boost", sh.boost) : "");
     f.alt = head("alt", "Altitude") + big(alt[0], alt[1], sh.radar != null && sh.alt != null ? dist(sh.radar).join(" ") + " above ground" : sh.alt == null && sh.radar == null ? "Open space" : "Above ground");
     f.hdg = head("compass", "Heading") + big(sh.hdg == null ? "-" : ("00" + sh.hdg).slice(-3), "\u00b0", "", "deg") + tape(sh.hdg);
@@ -5037,7 +5063,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function footView(s) {
     var me = vitPref() && s.me, f = {}, mid = "", g = s.gear, three = me && h3can("suit"), h3 = null, tint = me && (me.health == null ? "var(--accent)" : lvlCol(me.health));
     if (me) {
-      if (three) h3 = h3cols({ kind: "suit", tint: tint, bpm: me && me.bpm, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {} });
+      if (three) h3 = h3cols({ kind: "suit", style: get("vmb-holo", "solid"), tint: tint, bpm: me && me.bpm, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {} });
       else f.body = holo("suit", tint, true);
       if (g) { f.gearl = gearRight(g, me) + gearLeft(g); }
       f.air = head("helmet", "Air") + "<div class='airbig " + (airBad(me) ? "bad" : me.air === false ? "warn" : "good") + "'>" + (airTxt(me) || "-") + "</div>"; f.acts = actRow(["helmet", "torch", "visor", "mobi", "map", "tracker", "track", "recenter"]);
@@ -5047,12 +5073,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
       f.atm = head("press", "Pressure") + big(me.atm == null ? "-" : me.atm.toFixed(2), "atm", "", me.atm < 0.5 ? "bad" : "") + scale(me.atm, 0, 2, "var(--bad), var(--accent) 40% 62%, var(--copper)");
       f.out = head("temp", "Outside") + big(me.outside == null ? "-" : me.outside, "\u00b0C", "") + scale(me.outside, -80, 100, WARMTH);
       f.temp = head("body", "Body temp") + big(me.temp == null ? "-" : me.temp, "\u00b0C", "") + scale(me.temp, 30, 43, WARMTH);
-      f.life = lifeHtml(me); f.who = whoHtml(s); f.beat = me.bpm ? beatHtml(me.bpm) : "";
+      f.life = lifeHtml(me); f.who = whoHtml(s); if (three) f.hstyle = holoStyles(); f.beat = me.bpm ? beatHtml(me.bpm) : "";
       f.rad = head("rad", "Radiation") + big(me.rad || 0, "rad/s", "", me.rad ? "bad" : "") + scale(me.rad || 0, 0, 20, "var(--good), var(--copper) 40%, var(--bad)");
       mid += ["out", "temp", "rad", "g", "atm", "air"].map(function (k) { return slot(k); }).join("") + "<section class='panel quick'>" + head("mobi", "Quick actions") + slot("acts", "", "div") + "</section>" + slot("mission", "panel wideone");
     }
     f.mission = missionHtml(s.contract); f.log = logHtml();
-    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'>" + slot("who", "", "div") + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl", "div") : "") + "</div>" + slot("mood", "chips", "div") + "<div class='life'>" + slot("life", "lifel", "div") + slot("beat", "", "div") + "</div></div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + (me ? "" : slot("mission")) + slot("log", "panel grow") + "</div></div>" };
+    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'>" + slot("who", "", "div") + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl", "div") : "") + "</div>" + (three ? slot("hstyle", "hstyle", "div") : "") + slot("mood", "chips", "div") + "<div class='life'>" + slot("life", "lifel", "div") + slot("beat", "", "div") + "</div></div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + (me ? "" : slot("mission")) + slot("log", "panel grow") + "</div></div>" };
   }
   var LAMP = [["qdrv", "Quantum"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]], LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
   function statusHtml(s) {
