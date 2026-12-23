@@ -11,6 +11,7 @@ const sha = (b) => crypto.createHash("sha256").update(b).digest();
 const kdf = (key, salt, info, n = 32) => Buffer.from(crypto.hkdfSync("sha256", key, salt, "myvers1 " + info, n));
 const iv = (n) => { const b = Buffer.alloc(12); b.writeUInt32BE(n, 8); return b; };
 export function seal(key, n, text) { const c = crypto.createCipheriv("aes-256-gcm", key, iv(n)); return n + "." + b64(Buffer.concat([c.update(text, "utf8"), c.final(), c.getAuthTag()])); }
+export function sealBytes(key, n, buf) { const c = crypto.createCipheriv("aes-256-gcm", key, iv(n)); return Buffer.concat([c.update(buf), c.final(), c.getAuthTag()]); } // a file: the number is the one of the request it answers
 export function unseal(key, last, line) { // the text and its number, or null when it is false, changed or old
   const m = /^(\d{1,9})\.([A-Za-z0-9+/=]+)$/.exec(String(line)); if (!m || Number(m[1]) <= last) return null;
   const b = un(m[2]); if (b.length < 16) return null;

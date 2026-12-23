@@ -519,7 +519,7 @@ html.appfull.dashmode .dashrail, html.appfull.dashmode .dashside, html.appfull.d
 @keyframes swayup { from { transform: rotateY(-32deg); } to { transform: rotateY(32deg); } }
 @media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
 /* the 3D hologram (holo.js) */
-.holo.h3 { display: block; position: relative; perspective: none; touch-action: pan-y; } .tall .holo.h3 { min-height: 440px; } .h3d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; } .h3d:active { cursor: grabbing; }
+.holo.h3 { display: block; position: relative; perspective: none; touch-action: pan-y; } .tall .holo.h3 { min-height: 440px; } .h3d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; } .h3d:active { cursor: grabbing; } .h3.loading::after { content: "Loading model"; position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; color: var(--muted); font: 500 .85rem var(--font-mono); pointer-events: none; }
 .holo.syholo { flex: none; height: 360px; margin: 10px 0 0; border: 1px solid var(--line); background: var(--bg); } .syholo[hidden], .syholo[hidden] + .hstyle { display: none; } @media (max-width: 760px) { .holo.syholo { height: 260px; } }
 .hstyle { margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; } .hstyle button { min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--muted); font: 600 .95rem var(--font-mono); cursor: pointer; touch-action: manipulation; } .hstyle [aria-pressed=true] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .scan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; } .scan:empty { display: none; } .scan button { flex: 1 1 130px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--text); font: 600 .95rem var(--font-mono); cursor: pointer; touch-action: manipulation; } .scan button.go { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); } .scan p { flex: 1 1 100%; margin: 0; font-size: .95rem; line-height: 1.35; } .scan b { font-family: var(--font-mono); } .scan .bad { color: var(--bad); }
@@ -4870,7 +4870,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function h3load() {
     if (h3state) return; h3state = 1;
     function js(u, then) { var x = document.createElement("script"); x.src = u; x.onload = then; x.onerror = then; document.head.appendChild(x); }
-    fetch("models/index.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { window.MVModels = m; }).catch(function () {}); // only there when you added real ship models yourself
+    if (!APP) fetch("models/index.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { window.MVModels = m; }).catch(function () {}); // only there when you added real ship models yourself
     js("hulls.js", function () { js("figure.js", function () { js("suits.js", function () { js("holo.js", function () { if (!window.MVHolo) return; h3state = 2; window.MVHolo.onlost = function () { drawDash(); if (window.syHolo) window.syHolo(); }; drawDash(); if (window.syHolo) window.syHolo(); }); }); }); }); // the ship, body and armor shapes first, then the drawing
     loadSuits(); if (location.hostname === "localhost") scanAsk("");
     fetch("gear.json").then(function (r) { return r.json(); }).then(function (g) { GEAR = g; drawDash(); }).catch(function () {});
@@ -5102,10 +5102,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
   // slider that could show the truth: a tap makes the helper (tools/ship-power.ps1) press the game's own key once. PC only
   var PW = null, PWQ = [], PWON = "", PWBAD = "";
   var PWHY = { nokey: "That power control has no keyboard key in the game", nogame: "The game is not running", focus: "Could not bring the game to the front, so nothing was pressed", blocked: "Windows did not let MyVers press the key" };
-  function powerAsk(q) { return fetch("/power" + (q ? "?do=" + q : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
-  if (location.hostname === "localhost") powerAsk("").then(function (o) { PW = o.can || []; drawDash(); }, function () {});
+  function powerAsk(q) { if (APP) return secPress({ key: q }); return fetch("/power" + (q ? "?do=" + q : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }); }
+  function powerLoad() { powerAsk("").then(function (o) { PW = o.can || []; drawDash(); }, function () {}); }
+  if (location.hostname === "localhost" && !APP) powerLoad(); // the app asks when the live stream opens: your PC presses the key for it
   function powerHtml(sh) {
-    if (!PW || !PW.length || get("vmb-tap", "1") !== "1" || !snap || snap.status !== "live" || sh.ground) return "";
+    if (!PW || !PW.some(function (x) { return x === "reset" || /-(up|down|min|max)$/.test(x); }) || get("vmb-tap", "1") !== "1" || !snap || snap.status !== "live" || sh.ground) return "";
     function b(d, t, l) { return PW.indexOf(d) < 0 ? "" : "<button type='button' data-power='" + d + "' aria-label='" + l + "' class='" + (PWBAD === d ? "miss" : PWON === d ? "done" : "") + "'>" + t + "</button>"; }
     return "<div class='pwr'>" + [["weapons", "Weapons"], ["engine", "Engines"], ["shields", "Shields"]].map(function (x) {
       return "<div role='group' aria-label='" + x[1] + " power'><span>" + x[1] + " power</span><div>" + b(x[0] + "-min", "Min", x[1] + " power to minimum") + b(x[0] + "-down", "\u2212", "Less " + x[1].toLowerCase() + " power") + b(x[0] + "-up", "+", "More " + x[1].toLowerCase() + " power") + b(x[0] + "-max", "Max", x[1] + " power to maximum") + "</div></div>"; }).join("") +
@@ -5268,7 +5269,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (!SC || !dev) return; if (es) es.close(); var id = ++es2, s = hex(16), last = 0, my, q = Promise.resolve(); ses = null; lastTry = Date.now();
     my = es = new EventSource(base + "/telemetry/stream?d=" + dev.d + "&s=" + s);
     function bad(e) { my.close(); if (id !== es2) return; lg("live stream ended" + (e && e.name ? ": " + errT(e) : "")); ses = null; if (Date.now() - lastMsg > 4000 && reach) { reach = false; snap = null; draw(); } check(); }
-    my.addEventListener("hello", function (e) { q = q.then(function () { if (ses || !/^[0-9a-f]{32}$/.test(e.data)) throw 0; var k = un64(dev.k), t = unhex(s + e.data); return Promise.all([aes(k, t, "down", "decrypt"), aes(k, t, "up", "encrypt"), aes(k, t, "re", "decrypt")]).then(function (a) { if (id === es2) lg("live stream open"), ses = { r: e.data, down: a[0], up: a[1], re: a[2], n: 0 }; }); }); q.catch(bad); });
+    my.addEventListener("hello", function (e) { q = q.then(function () { if (ses || !/^[0-9a-f]{32}$/.test(e.data)) throw 0; var k = un64(dev.k), t = unhex(s + e.data); return Promise.all([aes(k, t, "down", "decrypt"), aes(k, t, "up", "encrypt"), aes(k, t, "re", "decrypt")]).then(function (a) { if (id === es2) lg("live stream open"), ses = { r: e.data, down: a[0], up: a[1], re: a[2], n: 0 }, pcModels(), powerLoad(); }); }); q.catch(bad); });
     my.onmessage = function (e) { q = q.then(function () { if (id !== es2) return; if (!ses) throw 0; return unseal(ses.down, e.data, function (n) { return n > last && (last = n); }).then(function (d) { if (id !== es2) return; if (trying) guide = false; trying = false; why = ""; onSnap(d); }); }); q.catch(bad); };
     my.onerror = bad; // never the browser's own retry: that would reuse old random numbers
   }
@@ -5276,6 +5277,29 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function secPress(o) {
     var c = ses; if (!c) return Promise.reject(new Error("no connection")); var n = ++c.n;
     return seal(c.up, n, JSON.stringify(o)).then(function (m) { return fetch(base + "/telemetry/press", { method: "POST", body: JSON.stringify({ r: c.r, m: m }) }); }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (x) { return unseal(c.re, x.m, function (k) { return k === n; }); });
+  }
+  // the ship models on your PC, over the same encrypted link. They are not in the app; the phone keeps the last sixty it showed
+  var PCM = null; try { PCM = APP && JSON.parse(get("vmb-pcmodels", "null")); } catch (e) {}
+  function pcFile(f) { // still packed
+    var c = ses, stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, 90000), n; if (!c) return Promise.reject(new Error("no connection")); n = ++c.n;
+    return seal(c.up, n, JSON.stringify({ file: f })).then(function (m) { return fetch(base + "/telemetry/model", { method: "POST", cache: "no-store", signal: stop.signal, body: JSON.stringify({ r: c.r, m: m }) }); }).then(function (r) { if (!r.ok) throw r.status; return r.arrayBuffer(); })
+      .then(function (b) { clearTimeout(t); return SC.decrypt({ name: "AES-GCM", iv: ivOf(n) }, c.re, b); }, function (e) { clearTimeout(t); throw e; });
+  }
+  function unpack(b) { return new Response(new Response(b).body.pipeThrough(new DecompressionStream("gzip"))); }
+  function pcModels() {
+    if (!APP) return;
+    pcFile("index.json").then(function (b) { return unpack(b).json(); }).then(function (m) { if (!m || !m.list) return; PCM = m; put("vmb-pcmodels", JSON.stringify(m)); pcUse(); }, function (e) { lg("ship models from the PC: " + (e === 403 || e === 404 ? "not there (restart MyVers on the PC?)" : errT(e))); });
+  }
+  function pcUse() { window.MVModels = PCM.list; if (window.MVHolo) window.MVHolo.again(); drawDash(); if (window.syHolo) window.syHolo(); }
+  if (APP) {
+    if (PCM && PCM.list) window.MVModels = PCM.list;
+    window.MVModelGet = function (f) {
+      var key = "/pcmodel/" + f + "?" + (PCM && PCM.v[f] || ""), box = window.caches ? caches.open("myvers-models").catch(function () { return null; }) : Promise.resolve(null);
+      return box.then(function (c) {
+        return (c ? c.match(key) : Promise.resolve()).then(function (r) { return r ? r.arrayBuffer() : pcFile(f).then(function (b) {
+          if (c) c.put(key, new Response(b.slice(0))).then(function () { return c.keys(); }).then(function (k) { return Promise.all(k.slice(0, Math.max(0, k.length - 60)).map(function (x) { return c.delete(x); })); }).catch(function () {}); return b; }); });
+      }).then(function (b) { return unpack(b).arrayBuffer(); });
+    };
   }
   // pairing: swap one-time public keys, show the number that both give, and wait until it is typed on the PC
   var ask = null, askNum = "", myIp = "";

@@ -11,6 +11,7 @@
 //   GET  /telemetry.json        the latest summary
 //   GET  /telemetry/stream      the same summary as Server-Sent Events, at most four times a second
 //        /telemetry/pair        a phone asks to connect; you allow it on this PC by typing the number it shows
+//   POST /telemetry/model       a phone you allowed asks for one of your own ship models (myvers/models), sealed like a button
 //   GET  /telemetry/config      settings status, this PC only
 //   POST /telemetry/press       a tapped button: { do: "lights", on: true }. Only the buttons in PRESS below
 //   POST /telemetry/config      this PC only: { passphrase, lan, answer, forget }
@@ -22,8 +23,9 @@ import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { makePairing, seal, unseal, sessionKeys } from "./secure.mjs";
+import { makePairing, seal, sealBytes, unseal, sessionKeys } from "./secure.mjs";
 import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
 import { findLog, followGear } from "./gear.mjs";
@@ -133,6 +135,17 @@ function press(b) {
     const s = String(r?.status || "").replace("TRIGGER_GAME_ACTION_STATUS_", "").toLowerCase();
     done(s === "ok" ? { ok: true } : { ok: false, error: s || "failed", detail: String(r?.message || "").slice(0, 120) });
   }));
+}
+// Open ship ports has no Telemetry action: the main helper (shard-watch.ps1) presses the game's own key. A phone you allowed may ask for
+// the keys in this list and no others. { key: "" } only asks which of them have a key
+const PHONEKEYS = ["ports"], HOME = `http://localhost:${new URL(SHARDS).port || 80}`;
+async function pressKey(k) {
+  if (k !== "" && !PHONEKEYS.includes(k)) return { ok: false, error: "unknown" };
+  if (k && snap.status !== "live") return { ok: false, error: "nogame" };
+  try {
+    const r = await fetch(`${HOME}/power${k ? "?do=" + k : ""}`, { method: k ? "POST" : "GET", headers: { "X-MyVers": "1", Origin: HOME }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw 0; const o = await r.json(); return { ok: !o.error, error: o.error || "", can: (o.can || []).filter((x) => PHONEKEYS.includes(x)) };
+  } catch { return { ok: false, error: "helper" }; }
 }
 // A website you have open could reach this PC's helper too. Browsers say which site a request comes from, so a press is only
 // taken from MyVers on this PC (or from a phone you allowed)
@@ -286,6 +299,17 @@ function readBody(req) {
   return new Promise((ok, bad) => { let b = ""; req.on("data", (d) => { b += d; if (b.length > 4096) { bad(new Error("too big")); req.destroy(); } }); req.on("end", () => ok(b)); });
 }
 
+// ---------- the ship models you keep on this PC, for your own phones: they are not in the app
+const MODELS = arg("--models", path.join(DIR, "..", "..", "myvers", "models"));
+async function modelFile(name) { // the packed file, or null. Only the list and the numbered ship files, nothing else in any folder
+  if (!/^(index\.json|\d{1,6}\.bin)$/.test(name)) return null;
+  try {
+    let b = await fs.promises.readFile(path.join(MODELS, name));
+    if (name === "index.json") { const list = JSON.parse(b.toString("utf8")), v = {}; for (const f of new Set(Object.values(list).map((x) => String(x[0])))) { try { const s = await fs.promises.stat(path.join(MODELS, path.basename(f))); v[f] = s.size.toString(36) + Math.round(s.mtimeMs).toString(36); } catch {} } b = Buffer.from(JSON.stringify({ list, v })); }
+    return await new Promise((ok, bad) => zlib.gzip(b, { level: 4 }, (e, z) => e ? bad(e) : ok(z)));
+  } catch { return null; }
+}
+
 // ---------- phones: pairing and the encrypted connection (secure.mjs explains it)
 const pairing = makePairing({ devices: () => settings.devices, save: saveSettings });
 const phones = new Map(); // open connections
@@ -311,7 +335,14 @@ async function fromPhone(req, res, url) {
   if (p === "/telemetry/press" && req.method === "POST") {
     const b = await jsonBody(req), c = b && phones.get(String(b.r)), m = c && unseal(c.k.up, c.last, b.m); if (!m) return send(res, 403, { ok: false, error: "pair" });
     c.last = m.n; let x; try { x = JSON.parse(m.text); } catch { x = {}; }
-    return send(res, 200, { m: seal(c.k.re, m.n, JSON.stringify(await press(x || {}))) });
+    return send(res, 200, { m: seal(c.k.re, m.n, JSON.stringify(await (x && typeof x.key === "string" ? pressKey(x.key) : press(x || {})))) });
+  }
+  if (p === "/telemetry/model" && req.method === "POST") {
+    const b = await jsonBody(req), c = b && phones.get(String(b.r)), m = c && unseal(c.k.up, c.last, b.m); if (!m) return send(res, 403, { ok: false, error: "pair" });
+    c.last = m.n; let x; try { x = JSON.parse(m.text); } catch { x = {}; }
+    const z = await modelFile(String((x && x.file) || "")); if (!z) return send(res, 404, { ok: false });
+    res.writeHead(200, { "Content-Type": "application/octet-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true" });
+    return res.end(sealBytes(c.k.re, m.n, z));
   }
   send(res, 403, { ok: false, error: "pair" });
 }

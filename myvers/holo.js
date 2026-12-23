@@ -376,8 +376,8 @@
     var room = 8 * hx * zl * k * k; len *= q / room; area *= q * q / room;
     var o = { n: t * 3, idx: true, thin: Math.min(1, Math.pow(80 / len, .8)), thick: Math.min(1, Math.pow(1.5 / area, .8)), va: gl.createVertexArray(), edges: { n: l, va: gl.createVertexArray() } }, vb = [buf(gl.ARRAY_BUFFER, pos), buf(gl.ARRAY_BUFFER, nor)];
     [[o.va, tri], [o.edges.va, ln]].forEach(function (g) {
-      gl.bindVertexArray(g[0]); gl.bindBuffer(gl.ARRAY_BUFFER, vb[0]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 8, 0); gl.bindBuffer(gl.ARRAY_BUFFER, vb[1]); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0); buf(gl.ELEMENT_ARRAY_BUFFER, g[1]); }); gl.bindVertexArray(null);
-    return { real: true, stand: !!stand, hull: o, fit: chain(move(0, dy, 0), ry(spin || 0), size(k)), glow: null };
+      gl.bindVertexArray(g[0]); gl.bindBuffer(gl.ARRAY_BUFFER, vb[0]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 8, 0); gl.bindBuffer(gl.ARRAY_BUFFER, vb[1]); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0); vb.push(buf(gl.ELEMENT_ARRAY_BUFFER, g[1])); }); gl.bindVertexArray(null);
+    return { real: true, at: performance.now(), free: function () { vb.forEach(function (x) { gl.deleteBuffer(x); }); gl.deleteVertexArray(o.va); gl.deleteVertexArray(o.edges.va); }, stand: !!stand, hull: o, fit: chain(move(0, dy, 0), ry(spin || 0), size(k)), glow: null };
   }
   // meshes are made one at a time, so the page never stalls for long
   var MAKE = {
@@ -403,10 +403,15 @@
         [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); }); return x; }); me.ok = true;
     }).catch(function () { me.bad = true; make(); }); return null;
   }
+  function modelGet(f) { return fetch("models/" + f).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }); }
+  function wait(on) { if (cv && cv.parentNode) cv.parentNode.classList.toggle("loading", on); }
+  function tidy(k) { // looking through the whole Shipyard must not fill the memory: the last eight models stay
+    var l = Object.keys(M).filter(function (x) { return M[x] && M[x].real && x !== k; }).sort(function (a, b) { return M[a].at - M[b].at; }); while (l.length > 7) { var o = l.shift(); M[o].free(); delete M[o]; }
+  }
   function make() {
     if (making || !S || dead || (S.photo && !(pic && pic.bad))) return; var k = (S.kind === "suit" ? dress() : [hullKey(S)]).find(function (x) { return !M[x]; }); if (!k) return;
     making = true;
-    if (k.indexOf("real:") === 0) { var w = realOf(S); fetch("models/" + w[0]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!dead) M[k] = real(b, w[1], w[2]); }).catch(function () { M[k] = false; }).then(function () { making = false; make(); }); return; } // without its file the ship gets our own shape
+    if (k.indexOf("real:") === 0) { var w = realOf(S); wait(true); (W.MVModelGet || modelGet)(w[0]).then(function (b) { if (!dead) { M[k] = real(b, w[1], w[2]); tidy(k); } }).catch(function () { M[k] = false; }).then(function () { making = false; wait(false); make(); }); return; } // without its file the ship gets our own shape
     setTimeout(function () { making = false; if (dead) return;
       if (k.indexOf("p:") === 3 || k.indexOf("l:") === 3) { var f = k[0] === "h" ? recipe(window.MVHulls.get(k.slice(5))) : SHIPS[k.slice(5)](); M[k] = { stand: f.stand, hull: up(f.hull), glass: up(f.glass), legs: f.legs && up(f.legs), glow: up({ pos: f.glow }) }; } else M[k] = up(MAKE[k] ? MAKE[k]() : A.make(k));
       make(); }, 0);
@@ -556,6 +561,7 @@
       if (!this.ok()) return false; if (S && (S.kind !== state.kind || S.name !== state.name)) { wasFaces = null; view.hdg = null; amt = {}; drag.yaw = 0; } S = state;
       if (cv.parentNode !== el) el.appendChild(cv); make(); if (!raf) { last = performance.now(); if (!T0) T0 = last; raf = requestAnimationFrame(frame); } return true;
     },
+    again: function () { for (var k in M) if (M[k] === false) delete M[k]; make(); }, // models that did not come: ask once more
     stop: function () { cancelAnimationFrame(raf); raf = 0; S = null; if (cv && cv.parentNode) cv.remove(); }
   };
 })();
