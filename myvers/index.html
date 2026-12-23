@@ -382,7 +382,7 @@ h2 { letter-spacing: -0.005em; }
 html.dashmode .topbar, html.dashmode .appfoot { display: none; }
 /* the phone and tablet app: live data first. What only works on the PC itself is left out */
 .apponly { display: none !important; } html.app .apponly { display: flex !important; } html.app .tabs .apponly { order: -1; align-items: center; justify-content: center; }
-html.app [data-go="overlay"], html.app .tasks li:has([data-go="overlay"]), html.app [data-ovshow], html.app [data-pingwin], html.app [data-dashfull], html.app [data-dashpanel="log"], html.app [data-go="ping"], html.app .pconly, html.app [data-htcard] { display: none !important; }
+html.app [data-go="overlay"], html.app .tasks li:has([data-go="overlay"]), html.app [data-ovshow], html.app [data-pingwin], html.app [data-dashpanel="log"], html.app [data-go="ping"], html.app .pconly, html.app [data-htcard] { display: none !important; }
 .askbar { position: fixed; z-index: 60; left: 50%; top: 14px; transform: translateX(-50%); width: min(560px, calc(100vw - 28px)); box-sizing: border-box; padding: 14px 16px; background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.5); font-size: 1.05rem; line-height: 1.4; } .askbar p { margin: 0 0 10px; } .askbar .rowf { display: flex; gap: 10px; } .askbar .btn { flex: 1; min-height: 52px; font-size: 1.1rem; } #tel-ip, #tel-pass, #tel-url { min-height: 38px; padding: 0 10px; font-size: 1rem; box-sizing: border-box; } .askbar input { flex: 1 1 8em; min-width: 0; min-height: 52px; font: 700 1.4rem var(--font-mono); text-align: center; } .askbar .num, .cguide .num { font: 700 1.5rem var(--font-mono); color: var(--accent); }
 .cguide { max-width: 720px; margin: 0 auto; } .cguide ol { margin: 10px 0; padding-left: 1.4em; display: grid; gap: 10px; } .cguide li { line-height: 1.45; } .cguide h3 { margin: 18px 0 4px; font-size: 1.15rem; } .cguide p { margin: 6px 0; line-height: 1.45; }
 .cguide .cform { display: grid; grid-template-columns: 1fr 8.5em; gap: 10px; margin: 12px 0; } .cguide .cform .btn { grid-column: 1 / -1; min-height: 52px; font-size: 1.1rem; } .cguide input { width: 100%; min-height: 48px; font-size: 1.1rem; box-sizing: border-box; } .cguide .cstate { padding: 10px 12px; border: 1px solid var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, transparent); } .cguide .btn { min-height: 48px; }
@@ -419,10 +419,13 @@ html.pingmode .topbar, html.pingmode .appfoot, html.inframe .topbar, html.infram
 .dashside { width: 100%; height: 100%; min-height: 420px; border: 0; border-left: 1px solid var(--line); background: var(--bg); }
 @media (max-aspect-ratio: 1/1) { .screen2, .screen2.withside { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; } .dashrail { order: 0; position: sticky; top: 0; z-index: 5; flex-direction: row; overflow-x: auto; border-left: 0; border-bottom: 1px solid var(--line); } .dashrail button { flex: 1 0 74px; min-height: 64px; border-bottom: 0; } .dashside { height: 70vh; } .dashfit { overflow: visible; } }
 /* the app held upright: the menu at the bottom under your thumb, a short header */
-@media (max-aspect-ratio: 1/1) { html.app .screen2 { grid-template-rows: minmax(0, 1fr) auto; } html.app .dashmain { grid-template-rows: auto auto auto; align-content: start; } html.app .dashrail { order: 3; top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--line); } html.app .dashrail button { flex: 1 0 58px; min-height: 58px; font-size: .74rem; } html.app .dashrail svg { width: 24px; height: 24px; }
+@media (max-aspect-ratio: 1/1) { html.app .screen2 { grid-template-rows: minmax(0, 1fr) auto; } html.app .dashmain { grid-template-rows: auto auto auto; align-content: start; } html.app .dashrail { order: 3; top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--line); } html.app .dashrail button { flex: 1 1 0; min-width: 0; min-height: 58px; padding: 4px 0; font-size: .66rem; letter-spacing: 0; } html.app .dashrail svg { width: 24px; height: 24px; }
   html.app .dashtop { padding: 4px 10px 0; gap: 0 10px; } html.app .dashtop h2 { display: none; } html.app .dashwhere { order: 1; flex: 1 1 0; } html.app .dashclock { order: 2; } html.app .dashtop .tabs { order: 3; flex: 1 1 100%; } html.app .dashtop .tab { flex: 1 1 0; min-height: 46px; padding-left: 4px; padding-right: 4px; } html.app .dashwhere:empty { display: block; min-height: 30px; } html.app .dashfit { margin: 8px; }
   html.app .dashside { position: fixed; inset: 0 0 59px; z-index: 4; width: 100%; height: calc(100% - 59px); min-height: 0; border: 0; } html.app .dashstatus .pf { display: none; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) { html.app .dashrail button { flex: 1 1 0; min-height: 0; gap: 2px; font-size: .68rem; } html.app .dashrail svg { width: 20px; height: 20px; } html.app .dashtop h2, html.app .dashstatus { display: none; } html.app .dashtop .tab { min-height: 40px; } html.app .dashtop { flex-wrap: nowrap; } html.app .dashwhere > b { font-size: 1rem; } html.app .dashwhere > b.alarmtxt { font-size: 1.1rem; } }
+/* full screen in the app: only the live cards, the clock and the alerts. The button in the corner, or Back, ends it */
+.fullx { display: none; width: 48px; height: 44px; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--accent); cursor: pointer; } .fullx svg { width: 24px; height: 24px; } html.appfull .fullx { display: inline-flex; order: 9; }
+html.appfull.dashmode .dashrail, html.appfull.dashmode .dashside, html.appfull.dashmode .dashstatus, html.appfull.dashmode .dashtop .tabs, html.appfull.dashmode .dashtop h2 { display: none; } html.appfull .screen2, html.appfull .screen2.withside { grid-template-columns: minmax(0, 1fr); } html.appfull .dashtop { flex-wrap: nowrap; } html.appfull .dashfit { margin: 6px 8px; }
 /* the live area: laid out at a design size and scaled to the window by fitDash */
 #dash-live { overflow: hidden; }
 #dash-live.tall { overflow: visible; }
@@ -517,6 +520,7 @@ html.pingmode .topbar, html.pingmode .appfoot, html.inframe .topbar, html.infram
 @media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
 /* the 3D hologram (holo.js) */
 .holo.h3 { display: block; position: relative; perspective: none; touch-action: pan-y; } .tall .holo.h3 { min-height: 440px; } .h3d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; } .h3d:active { cursor: grabbing; }
+.holo.syholo { flex: none; height: 360px; margin: 10px 0 0; border: 1px solid var(--line); background: var(--bg); } .syholo[hidden], .syholo[hidden] + .hstyle { display: none; } @media (max-width: 760px) { .holo.syholo { height: 260px; } }
 .hstyle { margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; } .hstyle button { min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--muted); font: 600 .95rem var(--font-mono); cursor: pointer; touch-action: manipulation; } .hstyle [aria-pressed=true] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .scan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; } .scan:empty { display: none; } .scan button { flex: 1 1 130px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--text); font: 600 .95rem var(--font-mono); cursor: pointer; touch-action: manipulation; } .scan button.go { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); } .scan p { flex: 1 1 100%; margin: 0; font-size: .95rem; line-height: 1.35; } .scan b { font-family: var(--font-mono); } .scan .bad { color: var(--bad); }
 .gearl { position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 7px; width: 33%; right: 16px; pointer-events: none; } .foot .left .h3d { width: 68%; }
@@ -1062,7 +1066,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     <div class="dashmain">
       <div class="dashtop"><h2 id="dash-h">MyVers</h2>
         <div class="tabs" role="group" aria-label="Layout"><button type="button" class="tab" data-dashview="auto">Auto</button><button type="button" class="tab" data-dashview="flight">Flight</button><button type="button" class="tab" data-dashview="foot">On foot</button><button type="button" class="tab" data-dashview="social">Social</button></div>
-        <div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span></div>
+        <div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span><button type="button" class="fullx" data-dashfull aria-label="Leave full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/></svg></button></div>
       <div class="dashfit"><div id="dash-live" aria-live="off"></div></div>
       <div id="dash-status" class="dashstatus"></div>
     </div>
@@ -1236,6 +1240,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
       <h2>How to read this</h2>
       <p>Score is spawn chance times relative ore value, my own rough measure. It ignores rock resistance, quality and mixed rocks. A dash means no figure was found, so that row is not scored.</p>
       <p>If a terminal shows Max inventory and 1 aUEC per SCU, it is full and will not buy. Sell at the next place on the list, or refine first if you are at a refinery station.</p>
+      <p>The body in the on-foot hologram is based on <a href="https://sketchfab.com/3d-models/male-body-15a422001834483c9750ce6117d59cc1">Male Body</a> by Alexander Antipov, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed for MyVers.</p>
       <p>Credits: data and the ship images come from <a href="https://starcitizen.tools">starcitizen.tools</a>, the Star Citizen Wiki. Star Citizen and its ships are © Cloud Imperium Games. MyVers is an unofficial fan tool, not affiliated with the Cloud Imperium group of companies. Ship and component stats come from scunpacked-data by the Star Citizen Wiki; blueprints from the Forge crafting calculator and spawn odds from Strata, both by seeknd.</p>
       <p>Spawn rates come from the Star Citizen wiki. Prices come from community guides and shift every patch. Check <span class="mono">uexcorp.space</span> for live prices and stock.</p>
     </div>
@@ -2959,6 +2964,7 @@ function showTab(t) {
   if (t === "overlay" && window.drawOverlay) window.drawOverlay();
   if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
   if (t === "missions" && window.drawMissions) window.drawMissions();
+  if (t !== "dash" && window.MVHolo) window.MVHolo.stop();
   if (t === "shipyard" && window.loadShipyard) window.loadShipyard();
   if (t === "tools" && window.shardPoll) window.shardPoll();
   var g = GROUP_OF[t]; LASTIN[g] = t;
@@ -2982,6 +2988,7 @@ function curTab() { var s = document.querySelector("section[data-tab]:not([hidde
 // the phone's own back button: close what is open, then go back to the live screen; 0 lets the app close
 window.mvBack = function () {
   var d = document.querySelector("dialog[open]"); if (d) { d.close(); return 1; }
+  var fx = document.querySelector("html.appfull .fullx"); if (fx && curTab() === "dash") { fx.click(); return 1; }
   if (curTab() === "dash") { var p = document.querySelector("[data-dashpanel][aria-pressed='true']"); if (p) { p.click(); return 1; } return 0; }
   if (NAVBACK.length) { document.getElementById("back-btn").click(); return 1; } go("dash", true); return 1;
 };
@@ -3754,6 +3761,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     $("sy-detail").innerHTML = "<div class='crcard'><div class='res-head'><h3>" + esc(s.n) + "</h3>" + (own[s.n] ? "<span class='pill'>Yours</span>" : "") + (s.buy ? "<span class='pill'>" + fmt(s.buy[0][0]) + " aUEC</span>" : "") + "</div>" +
       "<p class='res-note' style='margin:0'>" + esc([s.m, s.car, s.r].filter(Boolean).join(" · ")) + " · crew " + (s.crew || "-") + " · " + (s.cargo ? fmt(s.cargo) + " SCU cargo" : "no cargo") + (s.sto ? " · " + s.sto + " SCU storage" : "") + (s.ins ? " · claim " + (s.ins < 1 ? "under 1" : Math.round(s.ins)) + " min" : "") + "</p>" +
       (s.get ? "<p class='res-note' style='margin:6px 0 0'><strong>How to get it:</strong> " + esc(s.get) + "</p>" : "") +
+      "<div class='holo h3 syholo' data-syholo role='img' aria-label='Hologram of the " + esc(s.n) + "' hidden></div><div class='hstyle' data-systyles></div>" +
       bar +
       "<div class='crctl'><span class='label' style='margin:0'>Fill every slot with the best for</span><div class='seg' role='group' aria-label='Fill loadout'>" +
         [["stock", "Stock"], ["combat", "Combat"], ["balanced", "Balanced"], ["stealth", "Stealth"], ["travel", "Long trips"]].map(function (g2) { return "<button type='button' data-sygoal='" + g2[0] + "'>" + g2[1] + "</button>"; }).join("") + "</div></div>" +
@@ -3761,8 +3769,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (picks.length ? "<div class='orereq'><strong>Your changes</strong> <button type='button' class='btn' data-sycopy>Copy</button><pre id='sy-req'>" + esc(s.n + "\n" + picks.join("\n")) + "</pre>" + shopping(slots, f) + "</div>" : "") +
       shopsHtml(s) +
       "<p class='src' style='margin:0'>Totals add up every gun, shield, power plant and cooler on the ship; green and red show the change from stock. Weapon slots also take guns one size smaller (gimballed). Where the game lets you swap the mount, pick a VariPuck gimbal, a fixed or dual mount, or a turret first. Stats come from the game files. Part shops and prices come from UEX Corp terminal reports; check the terminal before you fly there.</p></div>";
+    window.syHolo();
     document.querySelectorAll("#sy-list button[data-sy]").forEach(function (x) { if (Number(x.dataset.sy) === s.i) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
   }
+  // the hologram of the ship you picked; called again when its drawing code has loaded
+  window.syHolo = function () {
+    var el = document.querySelector("[data-syholo]"); if (!cur || !el || el.closest("section").hidden || !window.shipHolo) return;
+    el.nextSibling.innerHTML = window.shipHolo(el, cur.n, cur.veh && !cur.hov);
+  };
   window.syRefresh = function () { if (cur) show(cur); };
   // the overlay's part finder reads your ships and loadouts, and can install a part
   window.syOwn = function () { return own; };
@@ -3775,7 +3789,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   });
   window.loadShipyard = function () { if (window.loadCraft) window.loadCraft(); window.loadShips(function () {
     $("sy-src").textContent = "Ship and component data from the game files via scunpacked-data (Star Citizen Wiki), patch " + SD.patch + "." + (SD.prices ? " Ship buy and rent prices from " + SD.prices.src + " (uexcorp.space), " + SD.prices.date + "." : "");
-    list(); }); };
+    list(); window.syHolo(); }); };
   // which of your ships a component fits, for the Crafting tab
   window.fitsYourShips = function (name) {
     if (!SD) return null; var keys = Object.keys(SD.comps).filter(function (k) { return SD.comps[k].n === name; }); if (!keys.length) return null;
@@ -4857,7 +4871,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (h3state) return; h3state = 1;
     function js(u, then) { var x = document.createElement("script"); x.src = u; x.onload = then; x.onerror = then; document.head.appendChild(x); }
     fetch("models/index.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { window.MVModels = m; }).catch(function () {}); // only there when you added real ship models yourself
-    js("hulls.js", function () { js("suits.js", function () { js("holo.js", function () { if (!window.MVHolo) return; h3state = 2; window.MVHolo.onlost = function () { drawDash(); }; drawDash(); }); }); }); // the ship and armor shapes first, then the drawing
+    js("hulls.js", function () { js("figure.js", function () { js("suits.js", function () { js("holo.js", function () { if (!window.MVHolo) return; h3state = 2; window.MVHolo.onlost = function () { drawDash(); if (window.syHolo) window.syHolo(); }; drawDash(); if (window.syHolo) window.syHolo(); }); }); }); }); // the ship, body and armor shapes first, then the drawing
     loadSuits(); if (location.hostname === "localhost") scanAsk("");
     fetch("gear.json").then(function (r) { return r.json(); }).then(function (g) { GEAR = g; drawDash(); }).catch(function () {});
   }
@@ -4885,6 +4899,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
     return (st === "failed" ? "<p class='bad' role='status'>" + (SCWHY[SC.why] || SCWHY.error) + "</p>" : "") + b("open", has ? "Scan again" : "Scan my armor") + (has ? b(scRm ? "remove" : "ask", scRm ? "Tap again to remove" : "Remove scan") : "");
   }
   function h3can(kind) { h3load(); return h3state === 2 && window.MVHolo.has(kind) && window.MVHolo.ok(); }
+  // a ship on its own, for the Shipyard: draws it in el and gives back the style buttons, or hides el when this browser cannot
+  window.shipHolo = function (el, name, ground) {
+    var kind = shapeOf({ name: name, ground: ground }), can = h3can(kind); el.hidden = !can; if (!can) return "";
+    window.MVHolo.show(el, h3cols({ kind: kind, name: name, style: get("vmb-holo", "solid"), tint: lvlCol(100), faces: null, shields: null, faceCol: null, gear3: 0, quantum: false })); return holoStyles();
+  };
   function h3cols(x) { // the page's own colours, so every theme fits
     var c = getComputedStyle($("dash-live")), o = {}; function v(n) { var m = /--[\w-]+/.exec(n); return m ? c.getPropertyValue(m[0]).trim() : n; }
     var bg = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(v("--surface")); o.light = !!bg && parseInt(bg[1], 16) + parseInt(bg[2], 16) + parseInt(bg[3], 16) > 380;
@@ -5360,11 +5379,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("click", function (e) {
     var v = e.target.closest("[data-dashview]"); if (v) { put("vmb-dashview", v.dataset.dashview); drawDash(); return; }
     v = e.target.closest("[data-dashpanel]"); if (v) { put("vmb-dashpanel", get("vmb-dashpanel", "") === v.dataset.dashpanel ? "" : v.dataset.dashpanel); sideDash(); return; }
-    v = e.target.closest("[data-hstyle]"); if (v) { put("vmb-holo", v.dataset.hstyle); drawDash(); return; }
+    v = e.target.closest("[data-hstyle]"); if (v) { put("vmb-holo", v.dataset.hstyle); drawDash(); if (window.syHolo) window.syHolo(); return; }
     v = e.target.closest("[data-scan]"); if (v) { var d = v.dataset.scan, g = snap && snap.gear, p = suitPic(g); scRm = d === "ask"; scOpen = d === "open";
       if (d === "start" && g) { SC.state = "start"; SC.left = 0; scanAsk("do=start&helmet=" + (g.helmet.at === "head" ? 1 : 0) + "&wear=" + encodeURIComponent(suitWear(g).join("~"))); } else if (d === "stop") scanAsk("do=stop"); else if (d === "remove" && p) scanAsk("do=remove&id=" + p.id); drawDash(); return; }
     if (e.target.closest("[data-ovshow]")) { overlayWin("t").then(function (o) { note(!o.found ? "The overlay window is not open" : o.shown ? "Overlay shown" : "Overlay hidden", o.found ? "good" : "warn"); drawDash(); }, function () { note("No answer from MyVers", "bad"); drawDash(); }); return; }
     if (!e.target.closest("[data-dashfull]")) return;
+    if (APP) { document.documentElement.classList.toggle("appfull"); fitDash(); return; } // a page cannot go full screen inside the app, and the phone's own bars are hidden already
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
   });
 

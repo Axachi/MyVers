@@ -47,6 +47,10 @@ Most icons are [Tabler Icons](https://tabler.io/icons), some with a soft fill ad
 > This licence covers the code only. Game data, images and trademarks belong to
 > their owners; see CREDITS.md.
 
+## Body in the on-foot hologram
+
+The figure under the armor (`myvers/figure.js`) is based on [Male Body](https://sketchfab.com/3d-models/male-body-15a422001834483c9750ce6117d59cc1) by [Alexander Antipov](https://sketchfab.com/Dessen), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: new stance, smoothed, split in parts. The armor and helmets are our own shapes.
+
 ## Fonts
 
 Oxanium, Barlow and Barlow Semi Condensed from Google Fonts, under the SIL Open Font License.
