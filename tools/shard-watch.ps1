@@ -249,7 +249,7 @@ function Get-FirewallReply($q, $r) {
   if ($q.QueryString["do"] -eq "find") { return (@{ ok = $true; near = @(Find-Phones) } | ConvertTo-Json -Compress -Depth 4) }
   $err = ""; $ip = [string]$q.QueryString["ip"]
   if ($q.HttpMethod -eq "POST" -and $q.QueryString["do"] -in "fix", "close") {
-    if ($ip -cne "zerotier" -and -not (Test-HomeIp $ip)) { $err = "address" }   # it goes on an administrator's command line: nothing but a plain home address or the word zerotier
+    if ($ip -cne "zerotier" -and -not (Test-HomeIp $ip)) { $err = "address" } elseif ($q.QueryString["do"] -eq "fix" -and @([Net.Dns]::GetHostAddresses("") | ForEach-Object { [string]$_ }) -contains $ip) { $err = "own" }   # it goes on an administrator's command line: nothing but a plain home address or the word zerotier
     else { try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'phone-firewall.ps1')`" $(if ($q.QueryString["do"] -eq "close") { "-FwClose" } else { "-FwFix" }) -FwNode `"$($fwExe.Source)`" -FwPhone $ip" } catch { $err = "declined" } }
   }
   @{ ok = -not $err; error = $err; state = ($f = Get-PhoneFirewall $fwExe.Source 47801).state; ip = $f.ip; zt = $f.zt; ztpc = $f.ztpc; ztrule = $f.ztrule } | ConvertTo-Json -Compress

@@ -315,7 +315,14 @@ async function fromPhone(req, res, url) {
   send(res, 403, { ok: false, error: "pair" });
 }
 
+// Who asked from another device and what it got, in phone.log next to this file: for when a phone does not connect. No keys, no contents.
+const PHONELOG = path.join(path.dirname(path.resolve(SETTINGS)), "phone.log"); let lastNote = "";
+function phoneNote(req, what) {
+  const t = `${ipOf(req)} ${req.method} ${req.url.split("?")[0].slice(0, 60).replace(/[^\x21-\x7e]/g, "")} ${what}`; if (t === lastNote) return; lastNote = t;
+  try { const big = fs.existsSync(PHONELOG) && fs.statSync(PHONELOG).size > 100000; fs.writeFileSync(PHONELOG, `${new Date().toISOString()} ${t}\n`, { flag: big ? "w" : "a" }); } catch {}
+}
 async function handle(req, res) {
+  if (!isLocal(req)) { const wh = res.writeHead; res.writeHead = function (c, ...a) { phoneNote(req, c); return wh.call(this, c, ...a); }; }
   if (req.method === "OPTIONS") return send(res, 204, "");
   const url = new URL(req.url, "http://x"); const local = isLocal(req);
   if (!local) return fromPhone(req, res, url);

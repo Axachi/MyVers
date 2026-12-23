@@ -4,10 +4,12 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -23,9 +25,16 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import java.net.Socket
+import java.net.SocketTimeoutException
+import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 // MyVers in a WebView. The web app is served from the APK at https://appassets.androidplatform.net/assets/myvers/,
 // so it works offline. It opens on the live screen, or on its connect guide until it has found the MyVers helper on your PC.
@@ -86,6 +95,22 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) { Log.w("MyVers", "interfaces", e) }
                 return found.joinToString(" or ")
             }
+
+            // "Test the connection" in the guide: only the MyVers port, only on a home network address. The answer goes to mvNet().
+            @JavascriptInterface
+            fun test(ip: String) {
+                if (!Regex("(10|192\\.168|172\\.(1[6-9]|2[0-9]|3[01]))(\\.[0-9]{1,3}){2,3}").matches(ip) || ip.count { it == '.' } != 3) return
+                Thread {
+                    val o = try { netTest(ip) } catch (e: Exception) { JSONObject().put("lines", JSONArray().put("The test failed: $e")) }
+                    web.post { web.evaluateJavascript("window.mvNet && mvNet($o)", null) }
+                }.start()
+            }
+
+            // The log goes where you send it, through Android's own share menu.
+            @JavascriptInterface
+            fun share(text: String) {
+                runOnUiThread { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text.take(20000)), "Share the MyVers log")) }
+            }
         }, "MyVersPhone")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -106,6 +131,77 @@ class MainActivity : AppCompatActivity() {
             }
         })
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(home)
+    }
+
+    // One TCP knock, over the network Android picks itself or over a given one: ok, refused, timeout or error, and the details
+    private fun knock(net: Network?, ip: String, port: Int, wait: Int): Pair<String, String> {
+        val t0 = SystemClock.elapsedRealtime()
+        return try {
+            val s: Socket = net?.socketFactory?.createSocket() ?: Socket()
+            s.use {
+                it.connect(InetSocketAddress(ip, port), wait)
+                Pair("ok", "connected in ${SystemClock.elapsedRealtime() - t0} ms, from ${it.localAddress.hostAddress}")
+            }
+        } catch (e: SocketTimeoutException) {
+            Pair("timeout", "no answer in ${SystemClock.elapsedRealtime() - t0} ms")
+        } catch (e: Exception) {
+            val m = e.toString()
+            Pair(if (m.contains("ECONNREFUSED")) "refused" else "error", "$m after ${SystemClock.elapsedRealtime() - t0} ms")
+        }
+    }
+
+    // What the phone's networks look like and whether the PC answers: by the normal way, and past a VPN over Wi-Fi alone
+    private fun netTest(ip: String): JSONObject {
+        val o = JSONObject()
+        val lines = JSONArray()
+        val ips = JSONArray()
+        lines.put("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), app ${BuildConfig.VERSION_NAME}")
+        val cm = getSystemService(ConnectivityManager::class.java)
+        var wifi: Network? = null
+        var gate: String? = null
+        var vpn = false
+        for (n in cm.allNetworks) {
+            val caps = cm.getNetworkCapabilities(n) ?: continue
+            val links = cm.getLinkProperties(n)
+            val isVpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            val isWifi = !isVpn && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+            val main = if (n == cm.activeNetwork) ", in use" else ""
+            if (!isVpn && !isWifi) { lines.put("Mobile data or other$main"); continue }
+            val mine = links?.linkAddresses.orEmpty().filter { it.address is Inet4Address && it.address.isSiteLocalAddress }
+            for (l in mine) ips.put(l.address.hostAddress)
+            val routes = links?.routes.orEmpty().filter { it.destination.address is Inet4Address }
+            val ways = routes.map { if (it.isDefaultRoute) "everything" else it.destination.toString() }.distinct().take(12)
+            lines.put("${if (isVpn) "VPN" else "Wi-Fi"} ${links?.interfaceName}$main: ${mine.joinToString { it.toString() }}; carries ${ways.joinToString()}")
+            if (isVpn) vpn = true
+            if (isWifi) {
+                wifi = n
+                gate = routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress ?: gate
+            }
+        }
+        val any = knock(null, ip, 47801, 5000)
+        lines.put("PC $ip, normal way: ${any.second}")
+        if (any.first == "ok") {
+            val http = try {
+                val c = URL("http://$ip:47801/telemetry/pair").openConnection() as HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 5000
+                "HTTP ${c.responseCode}".also { c.disconnect() }
+            } catch (e: Exception) { e.toString() }
+            lines.put("PC $ip, MyVers: $http")
+        }
+        if (wifi != null) {
+            val w = knock(wifi, ip, 47801, 5000)
+            o.put("wifi", w.first)
+            lines.put("PC $ip, over Wi-Fi alone: ${w.second}")
+        }
+        val g = gate
+        if (g != null) {
+            // refused is an answer too: it shows that this phone can reach another device on the Wi-Fi
+            val hit = intArrayOf(80, 443, 53).map { knock(wifi, g, it, 1500).first }
+            o.put("gate", if (hit.any { it == "ok" || it == "refused" }) "ok" else "no")
+            lines.put("Router $g: ${hit.joinToString()}")
+        }
+        return o.put("any", any.first).put("vpn", vpn).put("ips", ips).put("lines", lines)
     }
 
     private fun add(list: MutableSet<String>, a: InetAddress) {

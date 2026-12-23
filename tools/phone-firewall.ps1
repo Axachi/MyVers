@@ -1,7 +1,7 @@
 # Can the phone reach the live data (Node.js, TCP port 47801), or does Windows Firewall stop it?
 # shard-watch.ps1 loads this for the check on Tools. "Let only this phone in" there runs it again with -FwFix and the phone's address, as
-# administrator: Windows asks you first. The fix lets in that one address on that one port, on private networks, and takes the private
-# network out of the rules that block Node.js (a block always beats an allow). Everything else stays closed.
+# administrator: Windows asks you first. The fix lets in that one address on that one port, on private networks, and makes an
+# exception for that port in the rules that block Node.js (a block always beats an allow). Everything else stays closed.
 # ZeroTier is optional and needs this only once: with "zerotier" as the phone, every device on your own ZeroTier network may knock. Windows
 # counts ZeroTier as public, so that rule only holds for this PC's ZeroTier address, and a public Wi-Fi stays closed. Each phone must still
 # pair with a number typed on this PC.
@@ -10,6 +10,11 @@ param([switch]$FwFix, [switch]$FwClose, [string]$FwNode = "", [int]$FwPort = 478
 function Test-HomeIp([string]$ip) { if ($ip -notmatch '^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\z') { return $false }; $a = @($ip -split "\." | ForEach-Object { [int]$_ }); if ($a | Where-Object { $_ -gt 255 }) { return $false }; $a[0] -eq 10 -or ($a[0] -eq 192 -and $a[1] -eq 168) -or ($a[0] -eq 172 -and $a[1] -ge 16 -and $a[1] -le 31) }
 function Get-NodeRules($fw, [string]$node) { foreach ($r in $fw.Rules) { if ($r.Direction -eq 1 -and $r.Enabled -and (($r.ApplicationName -and [Environment]::ExpandEnvironmentVariables($r.ApplicationName) -eq $node) -or (-not $r.ApplicationName -and [string]$r.LocalPorts -match "\d"))) { $r } } }
 function Test-FwPort($r, [int]$port) { if ($r.Protocol -notin 6, 256) { return $false }; $p = [string]$r.LocalPorts; if (-not $p -or $p -eq "*") { return $true }; foreach ($x in $p -split ",") { $a = $x.Trim() -split "-"; if ($a[0] -match '^\d+$' -and $port -ge [int]$a[0] -and $port -le [int]$a[-1]) { return $true } }; $false }
+function Get-PortsWithout([string]$list, [int]$port) {   # a rule's ports with one taken out: "*" and 47801 give "1-47800,47802-65535"
+  if (-not $list -or $list -eq "*") { $list = "1-65535" }
+  @(foreach ($x in $list -split ",") { $a = $x.Trim() -split "-"; if ($a[0] -notmatch '^\d+$' -or $port -lt [int]$a[0] -or $port -gt [int]$a[-1]) { $x.Trim(); continue }
+    foreach ($s in @(@([int]$a[0], ($port - 1)), @(($port + 1), [int]$a[-1]))) { if ($s[0] -lt $s[1]) { "$($s[0])-$($s[1])" } elseif ($s[0] -eq $s[1]) { "$($s[0])" } } }) -join ","
+}
 $FwZt = "MyVers phone access (ZeroTier)"
 function Get-ZtPath([string]$phone) {   # this PC's address on ZeroTier and that network (all of it for "zerotier"), or nothing when the phone's address is not on it
   $bits = { param($x) -join ($x -split "\." | ForEach-Object { [Convert]::ToString([int]$_, 2).PadLeft(8, "0") }) }
@@ -64,6 +69,7 @@ if ($FwFix) {
   if ($zt) { $c = [string](Get-NetConnectionProfile -InterfaceAlias $zt.name -ErrorAction SilentlyContinue).NetworkCategory; $bit = if ($c -eq "Private") { 2 } elseif ($c -like "Domain*") { 1 } else { 4 } }
   if ($fw.DefaultInboundAction($bit) -ne 0) { exit 1 }   # without "block unless allowed", taking a block away would open more than this port
   foreach ($r in @(Get-NodeRules $fw $FwNode | Where-Object { $_.Action -eq 0 -and ($_.Profiles -band $bit) -and (Test-FwPort $_ $FwPort) })) {
+    if ($r.Protocol -eq 6) { $ports = Get-PortsWithout ([string]$r.LocalPorts) $FwPort; if ($ports) { $r.LocalPorts = $ports; continue } }   # the block stays on for every other port
     $rest = $r.Profiles -band 7 -band (-bnot $bit); if ($rest) { $r.Profiles = $rest } else { $r.Enabled = $false }
   }
   $mine = @(Get-NodeRules $fw $FwNode | Where-Object { $_.Action -eq 1 -and $_.Protocol -eq 6 -and [string]$_.LocalPorts -eq "$FwPort" })

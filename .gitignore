@@ -15,6 +15,10 @@ tools/startup.txt
 tools/telemetry/node_modules/
 tools/telemetry/settings.json
 
+# Who knocked on phone access: your own addresses
+tools/telemetry/phone.log
+tools/telemetry/phone-watch.txt
+
 # Ship models from RSI, for personal use on this PC only. Never upload them
 myvers/models/
 

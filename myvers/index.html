@@ -4719,8 +4719,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
 
   // ---- on the PC: does Windows Firewall let the phone in, and a phone that asks to connect
-  var FW = "", FWip = "", FWzt = "", FWpc = "", FWzr = false, near = null, fwErr = false, fwAt = 0, ztOpen = false;
-  function fwAsk(q, ip) { fwAt = Date.now(); return fetch("/firewall" + (q ? "?do=" + q + "&ip=" + encodeURIComponent(ip) : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { fwErr = !!o.error; FW = o.state; FWip = o.ip || ""; FWzt = o.zt || ""; FWpc = o.ztpc || ""; FWzr = !!o.ztrule; drawTools(); }).catch(function () {}); }
+  var FW = "", FWip = "", FWzt = "", FWpc = "", FWzr = false, near = null, fwErr = "", fwAt = 0, ztOpen = false;
+  function fwAsk(q, ip) { fwAt = Date.now(); return fetch("/firewall" + (q ? "?do=" + q + "&ip=" + encodeURIComponent(ip) : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { fwErr = o.error || ""; FW = o.state; FWip = o.ip || ""; FWzt = o.zt || ""; FWpc = o.ztpc || ""; FWzr = !!o.ztrule; drawTools(); }).catch(function () {}); }
   // after a change Windows asks first, and the rule follows a moment later
   function fwDo(q, ip) { return fwAsk(q, ip).then(function () { [1500, 4000].forEach(function (ms) { setTimeout(function () { if (!fwErr) fwAsk(""); }, ms); }); }); }
   // the firewall opening that goes with a phone you remove: its own address, or the one left open once no phone is allowed
@@ -4733,12 +4733,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (near === "wait") return "<p class='note' style='margin:0'>Looking for devices\u2026</p>"; if (!near) return ""; if (!near.length) return "<p class='note' style='margin:0'>No devices found. Wake your phone and check that it is on the same network.</p>";
     return "<div><p class='note' style='margin:0 0 6px'>Pick your phone. Not sure? Its Wi-Fi settings show its address.</p>" + near.map(function (d) { return "<button type='button' class='btn' style='margin:0 6px 6px 0' data-pickip='" + esc(d.ip) + "'>" + esc(d.name || "No name") + " " + esc(d.ip) + (d.net === "ZeroTier" ? " (ZeroTier)" : "") + "</button>"; }).join("") + "</div>";
   }
+  function isOwn(ip) { return !!ip && (ip === FWpc || (cfg && cfg.urls || []).indexOf("http://" + ip + ":47801") >= 0); }
   function fwHtml() {
     if (location.hostname !== "localhost") return ""; if (Date.now() - fwAt > 8000) setTimeout(function () { fwAsk(""); }, 0); if (!FW) return "";
     var last = cfg.devices && cfg.devices.length ? cfg.devices[cfg.devices.length - 1].ip : "";
-    return "<p class='res-note' style='margin:0'>" + (FW === "only" ? "<strong>Windows Firewall lets in only " + esc(FWip) + ".</strong>" : FW === "open" ? "<strong>Windows Firewall lets every device on your home network knock.</strong> Better: let in only your phone." : "<strong>Windows Firewall stops your phone.</strong>") +
-      (FW === "public" ? " Windows also treats this network as public. If it is your home Wi-Fi, open Windows Settings, Network &amp; internet, your Wi-Fi's properties, and pick <em>Private network</em>." : "") + (fwErr ? " <strong>The firewall was not changed: Windows did not get your Yes, or this is not a home network address.</strong>" : "") + "</p>" +
-      "<div class='rowf'><div><label class='label' for='tel-ip'>Phone's address (the app shows it)</label><input id='tel-ip' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.30' value='" + esc(FW === "only" ? FWip : last) + "'></div><button type='button' class='btn" + (FW === "only" ? "" : " primary") + "' data-fwfix>Let only this phone in</button><button type='button' class='btn' data-fwfind>Find my phone</button></div>" + nearHtml() +
+    return "<p class='res-note' style='margin:0'>" + (FW === "only" && isOwn(FWip) ? "<strong>Your phone is not let in.</strong> The address it lets in is this PC's own. Type the address that the MyVers app shows on your phone." : FW === "only" ? "<strong>Windows Firewall lets in only " + esc(FWip) + ".</strong>" : FW === "open" ? "<strong>Windows Firewall lets every device on your home network knock.</strong> Better: let in only your phone." : FWzt ? "<strong>Windows Firewall lets in " + (FWzt === "all" ? "your ZeroTier network" : esc(FWzt) + " over ZeroTier") + ", and nothing over Wi-Fi.</strong> That is fine if your phone uses ZeroTier. For Wi-Fi, type its Wi-Fi address." : "<strong>Windows Firewall stops your phone.</strong>") +
+      (FWpc && !FWzt && (FW === "only" || FW === "open") ? " That is for Wi-Fi only. Over ZeroTier, to " + esc(FWpc) + ", a phone is still stopped: see Away from home below." : "") +
+      (FW === "public" ? " Windows also treats this network as public. If it is your home Wi-Fi, open Windows Settings, Network &amp; internet, your Wi-Fi's properties, and pick <em>Private network</em>." : "") + (fwErr === "own" ? " <strong>That is this PC's own address.</strong> Type the address that the MyVers app shows on your phone." : fwErr ? " <strong>The firewall was not changed: Windows did not get your Yes, or this is not a home network address.</strong>" : "") + "</p>" +
+      "<div class='rowf'><div><label class='label' for='tel-ip'>Your phone's address (look on the phone, in the MyVers app)</label><input id='tel-ip' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.30' value='" + esc(FW === "only" && !isOwn(FWip) ? FWip : last) + "'></div><button type='button' class='btn" + (FW === "only" ? "" : " primary") + "' data-fwfix>Let only this phone in</button><button type='button' class='btn' data-fwfind>Find my phone</button></div>" + nearHtml() +
       "<p class='note' style='margin:0'>For Node.js on TCP port 47801, on private networks only. Windows asks you first.</p>" + ztHtml();
   }
   function ztHtml() {   // optional: the phone away from home, over the user's own ZeroTier network
@@ -4770,7 +4772,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       h += "<div class='rowf'><div><label class='label' for='tel-pass'>Game Telemetry passphrase</label><input id='tel-pass' type='password' autocomplete='off' spellcheck='false' placeholder='" + (cfg.hasPassphrase ? "Saved. Paste a new one to change it" : "From the game's options") + "' style='min-width:280px'></div><button type='button' class='btn primary' data-telpass>Save</button></div>";
       h += "<label class='own'><input type='checkbox' id='tel-follow'" + (get("vmb-tel-follow", "1") === "1" ? " checked" : "") + "> Set <em>I am at</em> from the game</label>";
       h += "<label class='own'><input type='checkbox' id='tel-lan'" + (cfg.lan ? " checked" : "") + "> Let my phone read it over home Wi-Fi</label>";
-      if (cfg.lan) h += "<p class='res-note' style='margin:0'>Open the MyVers app on the phone, type in this address and tap Connect. Then type the number it shows here on the PC.<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
+      if (cfg.lan) h += "<p class='res-note' style='margin:0'>Open the MyVers app on the phone, type in this address and tap Connect. Then type the number it shows here on the PC.<br>This PC's address, to type on the phone: <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
         ((cfg.urls || []).length > 1 ? " <span class='note'>(or " + esc(cfg.urls.slice(1).join(", ")) + ")</span>" : "") + "</p>" + fwHtml() + phonesHtml() +
         "<p class='note' style='margin:0'>Everything is encrypted, and each phone has its own key. Others on your Wi-Fi can neither read it nor press a button.</p>";
     }
@@ -5187,11 +5189,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
     else if (why === "no") { col = "var(--bad)"; msg = "<strong>The PC said no.</strong> Was the number right? Wait a minute, then tap Connect to get a new one."; }
     else if (why === "late") { col = "var(--copper)"; msg = "<strong>The number was not typed on the PC in time.</strong> Open MyVers there and tap Connect again."; }
     else if (why === "old") { col = "var(--copper)"; msg = "<strong>The PC answers, but cannot pair.</strong> Update MyVers on the PC and restart it."; }
-    else if (saved && why) { col = "var(--copper)"; msg = "<strong>No answer from your PC.</strong> The app keeps trying. See <em>It does not connect</em> below."; }
+    else if (saved && why) { col = "var(--copper)"; msg = "<strong>No answer from your PC.</strong> Tap <em>Test the connection</em> to see why."; }
     return { f: {}, html: "<div class='hud wait'><section class='panel cguide'>" + head("here", "Connect to your PC") +
       (msg ? "<p class='cstate' role='status' style='--c:" + col + "'>" + msg + "</p>" : "<p>MyVers on your PC reads the game and sends it to this app over your home Wi-Fi, encrypted. You set this up once.</p>") +
       (phoneIp() ? "<p>This phone's address: <code class='big'>" + esc(phoneIp()) + "</code></p>" : "") +
-      "<div class='cform'><div><label class='label' for='g-url'>PC address</label><input id='g-url' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.20' value='" + esc(saved ? base.replace(/^http:\/\//, "").replace(/:47801$/, "") : "") + "'></div><button type='button' class='btn primary' data-gconnect>Connect</button></div>" +
+      "<div class='cform'><div><label class='label' for='g-url'>PC address</label><input id='g-url' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.20' value='" + esc(gTyped != null ? gTyped : saved ? base.replace(/^http:\/\//, "").replace(/:47801$/, "") : "") + "'></div><button type='button' class='btn primary' data-gconnect>Connect</button></div>" + testHtml() +
       (reach && live ? "<p><button type='button' class='btn' data-guide='0'>Back to the live screen</button></p>" : "") +
       "<h3>On your PC</h3><ol><li>Install <strong>Node.js</strong> (nodejs.org, the LTS version) and start <strong>MyVers</strong>.</li><li>In Star Citizen: Options, <strong>Comms, FOIP, VR &amp; Head Tracking</strong>. Set <strong>Game Telemetry</strong> to Yes. To use the buttons in this app, set <strong>Game Telemetry Actions</strong> to Yes too.</li><li>Copy the <strong>Game Telemetry Passphrase</strong> there. In MyVers on the PC, open <strong>Tools, Live game data</strong>, paste it and press Save.</li><li>Right below, tick <strong>Let my phone read it over home Wi-Fi</strong>. If Windows asks about Node.js, press Cancel.</li><li>Type <strong>this phone's address</strong> there and press <strong>Let only this phone in</strong>.</li><li>The PC shows a <strong>PC address</strong>. Type it in above and tap <strong>Connect</strong>. This app then shows a number: type it on the PC.</li></ol>" +
       "<details" + (why === "net" && saved && !reach ? " open" : "") + "><summary>It does not connect</summary><ol><li>The phone and the PC must be on the <strong>same Wi-Fi</strong>, not a guest network. Turn off any VPN on the phone, such as ExpressVPN. </li><li>MyVers must be running on the PC: look for the round M icon by the clock.</li><li>Windows Firewall may block it. In MyVers on the PC, open <strong>Tools, Live game data</strong>: this phone's address must be the one let in there. It changes when the phone uses a new random MAC address. <strong>Find my phone</strong> there shows the one it has now.</li><li>The PC's address can change after a restart. Compare it with the one on the PC.</li></ol></details>" +
@@ -5199,6 +5201,38 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<p><button type='button' class='btn' data-go='welcome'>Use MyVers without live data</button></p></section></div>" };
   }
   // ---- the encrypted connection to a PC on the home network; the other end, and how it works, is tools/telemetry/secure.mjs
+  // what the app tried, for "Test the connection": the last 80 steps, kept in memory only
+  var logL = [], test = null, gTyped = null;
+  function lg(t) { var l = logL[logL.length - 1]; if (l && l.t === t) { l.n++; return; } logL.push({ at: new Date().toTimeString().slice(0, 8), t: t, n: 1 }); if (logL.length > 80) logL.shift(); }
+  function errT(e) { return e && e.name ? e.name + (e.message ? ": " + e.message : "") : String(e); }
+  function runTest(typed) {
+    var ip = (/\d+\.\d+\.\d+\.\d+/.exec(typed || (base !== DEF && !local ? base : "")) || [""])[0], P = window.MyVersPhone; gTyped = typed; test = { ip: ip, busy: true }; draw();
+    if (!ip) { test = { say: "Type the PC address first." }; draw(); return; }
+    var me = test, c = new AbortController(), t0 = Date.now(), t = setTimeout(function () { c.abort(); }, 6000);
+    var web = fetch("http://" + ip + ":47801/telemetry/pair", { cache: "no-store", signal: c.signal }).then(function (r) { return { ok: r.ok, s: r.status, d: "HTTP " + r.status }; }, function (e) { return { d: errT(e) }; }).then(function (f) { clearTimeout(t); f.d += " after " + (Date.now() - t0) + " ms"; return f; });
+    var nat = new Promise(function (ok) { if (!P || !P.test) { ok(null); return; } window.mvNet = ok; setTimeout(function () { ok({ lines: ["The phone's own test gave no answer"] }); }, 30000); try { P.test(ip); } catch (e) { ok({ lines: [errT(e)] }); } });
+    Promise.all([web, nat]).then(function (a) {
+      if (test !== me) return; var f = a[0], n = a[1], ips = n && n.ips || [], near = !ips.length || ips.some(function (x) { return x.replace(/\d+$/, "") === ip.replace(/\d+$/, ""); });
+      var say = f.ok ? "The phone reaches MyVers on the PC. Tap Connect, then type the number on the PC."
+        : f.s === 403 ? "The PC answers, but phone access is off there. Tick Let my phone read it over home Wi-Fi."
+        : ips.indexOf(ip) >= 0 ? "That is this phone's own address. Type the PC's address."
+        : n && n.any === "ok" ? "The phone reaches the PC, but the app's page is stopped on the way. Please share the log."
+        : n && n.any === "refused" ? "A device answers there, but MyVers is not running on it, or this is not the PC's address."
+        : n && n.vpn && n.wifi === "ok" ? "A VPN on this phone takes the traffic. Turn it off, or type the PC's ZeroTier address."
+        : !near && !(n && n.vpn) ? "This phone is not on the PC's network: it has no address that starts like " + ip.replace(/\d+$/, "") + " Check the Wi-Fi, or turn on ZeroTier."
+        : n && n.gate === "no" && !n.vpn ? "This phone reaches neither the PC nor the router. Is it on a guest network?"
+        : "No answer from the PC. Most likely its firewall: let in " + (ips.filter(function (x) { return x.replace(/\d+$/, "") === ip.replace(/\d+$/, ""); })[0] || ips.join(" or ") || "this phone's address") + " on the PC, under Tools, Live game data" + (n && n.vpn ? ". A VPN is on here too: try without it, or allow your ZeroTier network on the PC" : "") + ".";
+      var txt = ["MyVers connection log, " + new Date().toISOString(), "Result: " + say, "PC address: " + ip, "This phone: " + (ips.join(", ") || phoneIp() || "not known"), "Paired: " + (dev ? "yes" : "no")].concat(n ? n.lines || [] : ["No test by the phone itself (older app or a browser)"], ["App page to PC: " + f.d, "Browser: " + navigator.userAgent, "", "What the app did:"], logL.map(function (l) { return l.at + " " + l.t + (l.n > 1 ? " (" + l.n + " times)" : ""); }));
+      test = { say: say, ok: f.ok, txt: txt.join("\n") }; draw();
+    });
+  }
+  // the report on GitHub is public: home addresses become net1.20, net2.7 and so on. You see it there before you send it
+  function reportUrl(t) { var nets = []; t = t.replace(/\b(10\.\d+\.\d+|192\.168\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+)\.(\d+)/g, function (m, a, b) { var i = nets.indexOf(a); if (i < 0) i = nets.push(a) - 1; return "net" + (i + 1) + "." + b; }); return "https://github.com/Axachi/MyVers/issues/new?title=" + encodeURIComponent("Phone does not connect") + "&body=" + encodeURIComponent("```\n" + t.slice(0, 4000) + "\n```"); }
+  function testHtml() {
+    if (!test) return "<p><button type='button' class='btn' data-ctest>Test the connection</button></p>"; if (test.busy) return "<p class='cstate' role='status' style='--c:var(--accent)'>Testing, up to 20 seconds\u2026</p>";
+    return "<p class='cstate' role='status' style='--c:var(--" + (test.ok ? "good" : "copper") + ")'>" + esc(test.say) + "</p><p>" + (test.txt ? "<button type='button' class='btn primary' data-cshare>" + (window.MyVersPhone && window.MyVersPhone.share ? "Share the log" : "Copy the log") + "</button> <a class='btn' href='" + esc(reportUrl(test.txt)) + "' target='_blank' rel='noopener'>Report on GitHub</a> " : "") + "<button type='button' class='btn' data-ctest>Test again</button></p>" +
+      (test.txt ? "<details><summary>The log</summary><pre style='white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem'>" + esc(test.txt) + "</pre><p class='note'>It holds network addresses and this phone's model, no keys or game data. A GitHub report is public, so home addresses are hidden there, and you see it before you send it.</p></details>" : "");
+  }
   var SC = window.crypto && window.crypto.subtle, enc = new TextEncoder(), ses = null, es2 = 0;
   function b64(u) { return btoa(String.fromCharCode.apply(null, new Uint8Array(u))); }
   function un64(t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); }
@@ -5214,8 +5248,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function openSec() {
     if (!SC || !dev) return; if (es) es.close(); var id = ++es2, s = hex(16), last = 0, my, q = Promise.resolve(); ses = null; lastTry = Date.now();
     my = es = new EventSource(base + "/telemetry/stream?d=" + dev.d + "&s=" + s);
-    function bad() { my.close(); if (id !== es2) return; ses = null; if (Date.now() - lastMsg > 4000 && reach) { reach = false; snap = null; draw(); } check(); }
-    my.addEventListener("hello", function (e) { q = q.then(function () { if (ses || !/^[0-9a-f]{32}$/.test(e.data)) throw 0; var k = un64(dev.k), t = unhex(s + e.data); return Promise.all([aes(k, t, "down", "decrypt"), aes(k, t, "up", "encrypt"), aes(k, t, "re", "decrypt")]).then(function (a) { if (id === es2) ses = { r: e.data, down: a[0], up: a[1], re: a[2], n: 0 }; }); }); q.catch(bad); });
+    function bad(e) { my.close(); if (id !== es2) return; lg("live stream ended" + (e && e.name ? ": " + errT(e) : "")); ses = null; if (Date.now() - lastMsg > 4000 && reach) { reach = false; snap = null; draw(); } check(); }
+    my.addEventListener("hello", function (e) { q = q.then(function () { if (ses || !/^[0-9a-f]{32}$/.test(e.data)) throw 0; var k = un64(dev.k), t = unhex(s + e.data); return Promise.all([aes(k, t, "down", "decrypt"), aes(k, t, "up", "encrypt"), aes(k, t, "re", "decrypt")]).then(function (a) { if (id === es2) lg("live stream open"), ses = { r: e.data, down: a[0], up: a[1], re: a[2], n: 0 }; }); }); q.catch(bad); });
     my.onmessage = function (e) { q = q.then(function () { if (id !== es2) return; if (!ses) throw 0; return unseal(ses.down, e.data, function (n) { return n > last && (last = n); }).then(function (d) { if (id !== es2) return; if (trying) guide = false; trying = false; why = ""; onSnap(d); }); }); q.catch(bad); };
     my.onerror = bad; // never the browser's own retry: that would reuse old random numbers
   }
@@ -5230,14 +5264,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function askPc() {
     var id = ask = hex(8), t0 = Date.now(), m = /Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[;)])/.exec(navigator.userAgent), nm = m && m[1].length > 2 ? m[1] : APP ? "Phone" : "Another PC", kp, pub, pc, kDev; askNum = "";
     function say(b) { var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 6000); return fetch(base + "/telemetry/pair", { method: "POST", cache: "no-store", signal: c.signal, body: JSON.stringify(b) }).then(function (r) { clearTimeout(t); if (!r.ok) throw r.status; return r.json(); }).then(function (o) { if (ask !== id) throw "stop"; myIp = o.ip || myIp; return o; }); }
-    function end(w) { ask = null; askNum = ""; trying = false; why = w; draw(); }
+    function end(w) { lg("pairing ended: " + w); ask = null; askNum = ""; trying = false; why = w; draw(); }
     if (!SC) { end("old"); return; }
     function wait(o) {
       if (o.state === "yes") { dev = { d: o.d, k: kDev }; put("vmb-tel-dev", JSON.stringify(dev)); ask = null; askNum = ""; trying = true; why = ""; start(); return; }
       if (o.state !== "waiting") { end(o.state === "no" ? "no" : "late"); return; }
       if (Date.now() - t0 > 118000) { end("late"); return; } setTimeout(function () { if (ask === id) say({ id: pc.id }).then(wait).catch(fail); }, 1500);
     }
-    function fail(e) { if (e === "stop" || ask !== id) return; end(typeof e === "number" ? e === 429 ? "late" : "old" : "net"); }
+    function fail(e) { if (e === "stop" || ask !== id) return; lg("pairing failed: " + errT(e)); end(typeof e === "number" ? e === 429 ? "late" : "old" : "net"); }
     SC.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]).then(function (k) { kp = k; return SC.exportKey("raw", k.publicKey); }).then(function (b) { pub = new Uint8Array(b); return SC.digest("SHA-256", pub); })
       .then(function (h) { return say({ commit: b64(h), name: nm }); }).then(function (o) { if (o.state !== "key") { end("no"); throw "stop"; } pc = o; return SC.importKey("raw", un64(o.pub), { name: "ECDH", namedCurve: "P-256" }, false, []); })
       .then(function (k) { return SC.deriveBits({ name: "ECDH", public: k }, kp.privateKey, 256); }).then(function (sh) { return SC.digest("SHA-256", cat(pub, un64(pc.pub))).then(function (salt) { return Promise.all([kdf(sh, salt, "number", 6), kdf(sh, salt, "device", 32)]); }); })
@@ -5245,14 +5279,14 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   function pair(u) {
     u = u.trim().replace(/\/+$/, ""); if (u && !/^https?:\/\//.test(u)) u = "http://" + u; if (u && !/:\d+$/.test(u)) u += ":47801";
-    if (!u) return; base = u; local = isLocal(base); blocked = !APP && location.protocol === "https:" && /^http:/.test(base) && !local; put("vmb-tel-url", u); dev = null; put("vmb-tel-dev", ""); reach = false; snap = null; why = "";
+    if (!u) return; gTyped = null; test = null; lg("connect to " + u); base = u; local = isLocal(base); blocked = !APP && location.protocol === "https:" && /^http:/.test(base) && !local; put("vmb-tel-url", u); dev = null; put("vmb-tel-dev", ""); reach = false; snap = null; why = "";
     es2++; if (es) { es.close(); es = null; } ses = null; clearInterval(pollT); if (local) { start(); return; } trying = true; draw(); askPc();
   }
   var checking = false;
   function check() { // why it does not work: the PC does not know this phone (any longer), or no answer at all
     if (checking || !dev) return; checking = true; var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 6000), b = base;
     function done(w) { clearTimeout(t); checking = false; if (b !== base || (reach && w !== "code")) return; if (w === "code") { reach = false; snap = null; } trying = false; why = w; draw(); }
-    fetch(base + "/telemetry/pair?d=" + dev.d, { cache: "no-store", signal: c.signal }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (o) { myIp = o.ip || myIp; done(o.known ? "" : "code"); }, function (e) { done(e === 403 ? "code" : "net"); });
+    fetch(base + "/telemetry/pair?d=" + dev.d, { cache: "no-store", signal: c.signal }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (o) { myIp = o.ip || myIp; done(o.known ? "" : "code"); }, function (e) { lg("PC check failed: " + errT(e)); done(e === 403 ? "code" : "net"); });
   }
   function msgView(icon, k, t, sub, btn) { return { f: {}, html: "<div class='hud wait'><section class='panel'>" + head(icon, k) + "<div class='ht big'>" + esc(t) + "</div><div class='hs'>" + sub + "</div>" + (btn || "") + "</section></div>" }; }
   function setHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; }
@@ -5375,6 +5409,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
 
   document.addEventListener("click", function (e) {
     var t = e.target;
+    if (t.closest("[data-ctest]")) { if (document.activeElement) document.activeElement.blur(); runTest(($("g-url") || {}).value || ""); return; }
+    if (t.closest("[data-cshare]")) { if (window.MyVersPhone && window.MyVersPhone.share) window.MyVersPhone.share(test.txt); else if (navigator.clipboard) navigator.clipboard.writeText(test.txt); return; }
     if (t.closest("[data-gconnect]")) { if (document.activeElement) document.activeElement.blur(); pair($("g-url").value || ""); return; }
     if (t.closest("[data-askok]")) {
       var ab = $("askbar"), yes = t.closest("[data-askok]").dataset.askok === "1", no6 = ($("ask-num").value || "").replace(/\D/g, ""); if (yes && no6.length !== 6) { $("ask-num").focus(); return; }
@@ -5384,7 +5420,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (t.closest("[data-fwfind]")) { fwFind(); return; }
     if (t.closest("[data-zt] summary")) { ztOpen = !t.closest("[data-zt]").open; return; }
     if (t.closest("[data-pickip]")) { $("tel-ip").value = t.closest("[data-pickip]").dataset.pickip; return; }
-    if (t.closest("[data-fwfix],[data-fwzt]")) { var fb = t.closest("[data-fwfix],[data-fwzt]"), fip = fb.hasAttribute("data-fwzt") ? "zerotier" : ($("tel-ip").value || "").trim(); if (fip !== "zerotier" && !/^\d+\.\d+\.\d+\.\d+$/.test(fip)) { $("tel-ip").focus(); return; } fb.disabled = true; fwDo("fix", fip); return; }
+    if (t.closest("[data-fwfix],[data-fwzt]")) { var fb = t.closest("[data-fwfix],[data-fwzt]"), fip = fb.hasAttribute("data-fwzt") ? "zerotier" : ($("tel-ip").value || "").trim(); if (fip !== "zerotier" && !/^\d+\.\d+\.\d+\.\d+$/.test(fip)) { $("tel-ip").focus(); return; } if (isOwn(fip)) { fwErr = "own"; $("tel-ip").blur(); fb.blur(); drawTools(); return; } fb.disabled = true; fwDo("fix", fip); return; }
     if (t.closest("[data-fwztoff]")) { t.closest("[data-fwztoff]").disabled = true; fwDo("close", "zerotier"); return; }
     if (t.closest("[data-guide]")) { guide = t.closest("[data-guide]").dataset.guide === "1"; if (guide) go("dash"); drawDash(); return; }
     if (t.closest("[data-telpass]")) { var p = $("tel-pass"); if (p && p.value.trim()) post({ passphrase: p.value.trim() }); }

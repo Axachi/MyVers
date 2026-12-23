@@ -52,6 +52,8 @@ Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your s
 
 **Away from home (optional).** At home you only need Wi-Fi. To use the app elsewhere, we suggest [ZeroTier](https://www.zerotier.com), a free app that puts your phone and PC on one private network, with nothing to open on your router. Install it on both and let both join your own network. Then open **Tools > Live game data > Away from home** on the PC, press **Allow my ZeroTier network** once (Windows Firewall also checks ZeroTier traffic, so Windows asks you first), and type the PC address shown there into the app. Only the MyVers port opens, only to your ZeroTier network, and each phone must still pair with a number.
 
+**It does not connect?** Tap **Test the connection** in the app. It says what is wrong and makes a log you can share, or turn into a GitHub report that you see before you send it (home addresses are hidden there). On the PC, `tools/telemetry/phone.log` lists the phones that got through, and `powershell -ExecutionPolicy Bypass -File tools\phone-watch.ps1` shows for 75 seconds whether a phone's knock arrives at all, also when the firewall then stops it.
+
 Phone access is encrypted, and every phone has its own key, so others on your Wi-Fi can neither read your data nor press a button. A wrong number refuses the phone. **Remove** on Tools ends a phone's access at once and then closes its address in Windows Firewall (Windows asks you first). **Turn ZeroTier access off** does the same for ZeroTier. How it works: `tools/telemetry/secure.mjs`.
 
 ### On a second monitor or touch screen
