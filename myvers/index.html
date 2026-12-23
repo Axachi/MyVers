@@ -574,7 +574,7 @@ html.appfull.dashmode .dashrail, html.appfull.dashmode .dashside, html.appfull.d
 /* touch screens: bigger buttons everywhere */
 @media (pointer: coarse) { .btn, .ovmenu button, .subtab { min-height: 44px; } .ovmenu button { padding: 10px 12px; font-size: .95rem; } }
 /* the overlay inside the second screen: no window buttons and no live strip (the cards show it) */
-html.inframe #ov-pin, html.inframe .ovhead [data-go="tools"], html.inframe .ovhead .setbtn, html.inframe .ovmenu, html.inframe .ovhead h2, html.inframe #ov-tel { display: none !important; }
+html.inframe #ov-pin, html.inframe .ovhead [data-panexit], html.inframe .ovhead .setbtn, html.inframe .ovmenu, html.inframe .ovhead h2, html.inframe #ov-tel { display: none !important; }
 /* in-game overlay: a narrow page with no header or footer, pinned on top of the game */
 html.ovmode .topbar, html.ovmode .appfoot, html.ovmode #themeline { display: none; }
 html.ovmode .wrap { max-width: none; padding-top: 6px; }
@@ -638,8 +638,8 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovlog { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
 .ovlog li { border-top: 1px solid var(--line); padding-top: 4px; }
 .ovhits { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 1px; }
-.ovhits button { width: 100%; display: flex; gap: 8px; align-items: baseline; text-align: left; background: none; border: 0; padding: 4px 6px; color: var(--fg); font: inherit; cursor: pointer; }
-.ovhits button:hover { background: var(--bar-track); }
+.ovhits > li > button { width: 100%; display: flex; gap: 8px; align-items: baseline; text-align: left; background: none; border: 0; padding: 4px 6px; color: var(--fg); font: inherit; cursor: pointer; }
+.ovhits > li > button:hover { background: var(--bar-track); }
 .ovhits button[aria-current="true"] { background: var(--bar-track); }
 .ovhits .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ovhits .b { font-size: .78rem; color: var(--muted); white-space: nowrap; }
@@ -659,7 +659,6 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovchips button { cursor: pointer; } .ovchips button:hover { border-color: var(--accent); }
 .ovchips b { color: var(--accent); font-weight: 700; }
 .ovchips .on { border-color: var(--accent); font-weight: 700; }
-#ov-fship-box .bigsel { margin-top: 4px; }
 .gstep { padding: 8px 10px; background: var(--bar-track); }
 .gbtns { display: flex; gap: 8px; } .gbtns .btn { flex: 1; }
 .sigprice { margin:0 0 8px; } .sigprice ul { margin:2px 0 0; }
@@ -669,7 +668,7 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovpanel .gcodes input { font-size: 1rem; padding: 6px 8px; font-family: var(--font-mono); }
 .glist { margin: 6px 0; padding-left: 1.4em; } .glist li.cur { font-weight: 700; } .glist input { width: auto; }
 .ovsig { overflow-x: auto; margin: 4px 0 2px; max-width: 100%; }
-.ovl > *, .ovpanel > *, #ov-q-out > div { min-width: 0; }
+.ovl > *, .ovpanel > * { min-width: 0; }
 .ovl { grid-template-columns: minmax(0, 1fr); }
 .ovsig table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .78rem; white-space: nowrap; width: 100%; min-width: 0; }
 .ovsig th, .ovsig td { padding: 3px 3px; text-align: right; border-bottom: 1px solid var(--line); }
@@ -683,6 +682,23 @@ html.ovmode .btn:not(.primary) { background: var(--surface); color: var(--fg); b
 .ovpanel pre { margin: 0; white-space: pre-wrap; }
 .ovbig { margin: 0; font-size: 1.15rem; }
 .ovl [data-resgo] { display: none; }
+/* the search: hits by kind, the answer under the line you pick */
+#find { gap: 8px; } #find-home .ovpanel { padding: 0; border: 0; background: none; } #ov-fout { display: grid; gap: 8px; min-width: 0; } #ov-fout > *, .fans, .fans > * { min-width: 0; } #ov-fout p { margin: 0; }
+.fh { margin: 6px 0 0; font: 600 .78rem var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); } .fh::before { display: none; }
+.fhome { display: grid; gap: 6px; } .ftiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+.ftiles button { min-height: 44px; padding: 8px 10px; text-align: left; font: 600 .95rem/1.15 var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--line); cursor: pointer; } .ftiles button:hover { border-color: var(--accent); } .ftiles button:focus-visible, .fkinds button:focus-visible, .ovhits button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fkinds { display: flex; flex-wrap: wrap; gap: 4px; } .fkinds button { padding: 5px 9px; font: 600 .82rem var(--font-body); color: var(--fg); background: var(--field); border: 1px solid var(--line); cursor: pointer; } .fkinds b { color: var(--accent); } .fkinds [aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+#find .ovhits { margin: 0; } .ovhits li { margin: 0; } .ovhits > li > button { padding-block: 7px; } .ovhits button[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); }
+.fans { padding: 2px 8px 10px 10px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); overflow: hidden; } .fans .ovdet { border: 0; margin: 0; gap: 6px; } .fans:empty { display: none; } .fans .ovk { min-width: 5.4em; margin-right: .4em; }
+.pgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 8px; font: 600 .95rem var(--font-mono); font-variant-numeric: tabular-nums; } .pgrid i { font-style: normal; font-size: .72rem; color: var(--muted); } #sy-detail, #cr-detail, #ms-detail { scroll-margin-top: 64px; }
+.fbtns { display: flex; flex-wrap: wrap; gap: 6px; } .fbtns:empty { display: none; } .nyxsec summary { cursor: pointer; font-weight: 600; padding: 4px 0; } .nyxg { margin: 0 0 8px; } .nyxg p { margin: 0 0 3px; }
+.welcome.finding .hero { display: block; } .welcome.finding :is(.heromap, .homebar, .tasks, .undock, .lede, .herotext > .src, h1, .themeline) { display: none; } #find-home .fhome { display: none; }
+@media (pointer: coarse) { .ovhits > li > button, .fkinds button, .ovchips button { min-height: 44px; } .ovhits > li > button { align-items: center; } .ovchips button { padding-inline: 12px; font-size: .9rem; } }
+/* pages opened inside the overlay or the side panel */
+.panbar { display: none; align-items: center; gap: 8px; } .panbar strong { margin-left: 4px; font: 600 1rem var(--font-display); } html.inpanel .topbar, html.inpanel .appfoot { display: none; }
+html.inpanel:not(.ovmode) #panbar { display: flex; position: sticky; top: 0; z-index: 6; padding: 8px 0; background: var(--bg); } html.inframe .inbar:not([hidden]) { display: flex; } html.inpanel .wrap { padding-top: 6px; } html.inpanel body { background: var(--bg); color: var(--fg); }
+.dashfind { display: inline-flex; align-items: center; gap: 10px; flex: 0 1 260px; min-height: 42px; padding: 0 14px; font: 500 1rem var(--font-body); color: var(--muted); background: var(--field); border: 1px solid var(--line); cursor: text; } .dashfind svg { color: var(--accent); flex: none; } .dashfind[aria-pressed="true"], .dashfind:hover { border-color: var(--accent); } html.app .dashfind, html.appfull .dashfind, .withside .dashfind { display: none; }
+@media (max-width: 760px) { .dashfind { display: none; } }
 .lstats tfoot th, .lstats tfoot td { border-top: 2px solid var(--line, currentColor); }
 .qmin { color: var(--bad); font-weight: 700; }
 .orereq pre { margin: 6px 0 0; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap; font: 0.85rem var(--font-mono); }
@@ -822,7 +838,6 @@ tbody tr:hover td { background: color-mix(in srgb, var(--bar-track) 60%, transpa
 .gsearch { margin-top: 4px; }
 .gsearch .combo { max-width: 560px; }
 .gk { display: inline-block; min-width: 5.6em; font: 600 0.72rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-#g-list li { justify-content: flex-start; }
 .homebar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
 .homebar .bigsel { min-width: 180px; }
 .tasks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
@@ -890,28 +905,23 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
       <button type="button" class="tab" data-go="tools" data-group="tools">Tools</button>
     </nav>
     <button type="button" class="shardpill" id="shard-pill" data-go="tools" hidden></button>
+    <button type="button" class="btn setbtn findbtn" data-gofind title="Search everything (press /)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M20.5 20.5 15 15"/></svg><span>Search</span></button>
     <button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button>
   </div>
   <nav class="subtabs" id="subtabs" aria-label="Pages in this section"><div class="subin" id="subin"></div></nav>
 </div>
 
 <div class="wrap">
+  <div class="panbar" id="panbar"><button type="button" class="btn" id="pan-back">&#8249; Back</button><button type="button" class="btn" data-gofind>Search</button><strong id="pan-name"></strong></div>
   <section data-tab="welcome" class="welcome">
     <div class="hero">
       <div class="herotext">
         <h1>What do you want to do?</h1>
         <p class="themeline" id="themeline"></p>
-        <p class="lede">MyVers is a Star Citizen companion for mining, selling, crafting and ship loadouts. Pick a task, or search for an ore, a ship or a blueprint.</p>
-        <div class="gsearch">
-          <label class="label" for="g-q">Search everything</label>
-          <div class="combo">
-            <input id="g-q" type="search" placeholder="Ore, ship or item, e.g. Quantanium, Golem, Helix" autocomplete="off"
-              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="g-list">
-            <ul id="g-list" role="listbox" aria-label="Search results" hidden></ul>
-          </div>
-        </div>
+        <p class="lede">MyVers is a Star Citizen companion for mining, selling, crafting and ship loadouts. Search for anything: an ore, a ping number, a ship, a part, a blueprint, a mission or a place.</p>
+        <div id="find-home" class="gsearch"></div>
         <div class="homebar" id="homebar"></div>
-        <p class="src">Game data from patch 4.10.3, collected 26 to 28 November 2026.</p>
+        <p class="src">Game data from patch 4.10.3, collected 26 to 28 November 2026. Nyx I from patch 5.0, 23 December 2026.</p>
       </div>
       <figure class="heromap">
         <div id="hero-map"></div>
@@ -1052,10 +1062,11 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
   </section>
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
-    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="guide">Guide</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="log">Server log</button><button type="button" data-ovtab="all">All</button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-go="tools">Exit</button></div>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="guide">Guides</button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-panexit>Exit</button></div>
+    <div class="panbar inbar"><button type="button" class="btn" data-gofind>&#8249; Search</button><strong id="ov-name"></strong></div>
     <div id="ov-tel" class="ovlive" hidden></div>
-    <div class="ovpanel" data-ovp="search"><label class="label" for="ov-q">Search</label><input id="ov-q" type="search" autocomplete="off" placeholder="Ping number, places or ores, e.g. gold, quant"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-q-out" aria-live="polite"></div><div id="ov-spots"></div></div>
-    <div class="ovpanel" id="ov-find" data-ovp="guide"><label class="label" for="ov-fq">Find a ship part, blueprint or commodity</label><input id="ov-fq" type="search" autocomplete="off" spellcheck="false" placeholder="e.g. FR66 shield, Iron"><div id="ov-fship-box"></div><div id="ov-fout" aria-live="polite"></div></div>
+    <div data-ovp="search" id="find-ov"><div class="ovpanel" id="find"><label class="label" for="ov-q">Search everything</label><input id="ov-q" type="search" autocomplete="off" spellcheck="false" placeholder="Ore, ping number, ship, part, blueprint, place"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-fout"></div></div></div>
+    <div class="ovpanel" data-ovp="spots" id="ov-spots"></div>
     <div class="ovpanel" id="ov-guide" data-ovp="guide"></div>
     <div class="ovpanel" data-ovp="near"><div id="ov-wo"></div><label class="label" for="ov-near">I'm near</label><select id="ov-near" class="bigsel"></select><div id="ov-ref" aria-live="polite"></div></div>
     <div class="ovpanel" data-ovp="req"><div id="ov-run"></div><details class="safetips"><summary>Ore list to copy</summary><p class="note" style="margin:2px 0">What to mine for this blueprint as plain text, to send to a friend or your org. <button type="button" class="btn" data-ovreqcopy>Copy</button></p><pre id="ov-req"></pre></details></div>
@@ -1066,7 +1077,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     <div class="dashmain">
       <div class="dashtop"><h2 id="dash-h">MyVers</h2>
         <div class="tabs" role="group" aria-label="Layout"><button type="button" class="tab" data-dashview="auto">Auto</button><button type="button" class="tab" data-dashview="flight">Flight</button><button type="button" class="tab" data-dashview="foot">On foot</button><button type="button" class="tab" data-dashview="social">Social</button></div>
-        <div id="dash-where" class="dashwhere" role="status"></div><span id="dash-clock" class="dashclock"></span><button type="button" class="fullx" data-dashfull aria-label="Leave full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/></svg></button></div>
+        <div id="dash-where" class="dashwhere" role="status"></div><button type="button" class="dashfind" data-dashpanel="search" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg><span>Search everything</span></button><span id="dash-clock" class="dashclock"></span><button type="button" class="fullx" data-dashfull aria-label="Leave full screen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19v-2a2 2 0 0 1 2 -2h2"/><path d="M15 5v2a2 2 0 0 0 2 2h2"/><path d="M5 15h2a2 2 0 0 1 2 2v2"/><path d="M5 9h2a2 2 0 0 0 2 -2v-2"/></svg></button></div>
       <div class="dashfit"><div id="dash-live" aria-live="off"></div></div>
       <div id="dash-status" class="dashstatus"></div>
     </div>
@@ -1074,16 +1085,12 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
       <button type="button" data-setopen><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="du" d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg><span>Settings</span></button>
       <button type="button" data-pingwin aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12l0 .01"/><path d="M14.828 9.172a4 4 0 0 1 0 5.656"/><path d="M17.657 6.343a8 8 0 0 1 0 11.314"/><path d="M9.168 14.828a4 4 0 0 1 0 -5.656"/><path d="M6.337 17.657a8 8 0 0 1 0 -11.314"/></svg><span>Ping</span></button>
       <button type="button" data-dashpanel="search" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg><span>Search</span></button>
-      <button type="button" data-dashpanel="req" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8l-9.383 9.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l9.407 -9.385"/><path class="du" d="M9 3h4.586a1 1 0 0 1 .707 .293l6.414 6.414a1 1 0 0 1 .293 .707v4.586a2 2 0 1 1 -4 0v-3l-5 -5h-3a2 2 0 1 1 0 -4z"/></svg><span>Mining</span></button>
-      <button type="button" data-dashpanel="near" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21v-12l5 4v-4l5 4h4"/><path d="M19 21v-8l-1.436 -9.574a.5 .5 0 0 0 -.495 -.426h-1.145a.5 .5 0 0 0 -.494 .418l-1.43 8.582"/><path d="M9 17h1"/><path d="M14 17h1"/></svg><span>Refinery</span></button>
       <button type="button" data-dashpanel="missions" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path class="du" d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M9 12h6"/><path d="M9 16h6"/></svg><span>Contracts</span></button>
-      <button type="button" data-dashpanel="guide" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="du" d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z"/><path d="M19 16h-12a2 2 0 0 0 -2 2"/><path d="M9 8h6"/></svg><span>Guide</span></button>
-      <button type="button" data-dashpanel="log" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="du" d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/><path class="du" d="M3 12m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/><path d="M7 8l0 .01"/><path d="M7 16l0 .01"/><path d="M11 8h6"/><path d="M11 16h6"/></svg><span>Server</span></button>
       <button type="button" data-ovshow><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="du" d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M15 4l0 16"/></svg><span>Overlay</span></button>
       <button type="button" data-dashfull><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg><span>Full screen</span></button>
       <button type="button" data-go="tools"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/></svg><span>Exit</span></button>
     </nav>
-    <iframe class="dashside" id="dash-side" hidden allow="clipboard-read; clipboard-write" title="MyVers overlay: search, guide, refinery and mining run"></iframe>
+    <iframe class="dashside" id="dash-side" hidden allow="clipboard-read; clipboard-write" title="MyVers: search, and the pages it opens"></iframe>
     <div id="dash-alarm" class="alarm" aria-hidden="true"></div>
   </section>
 
@@ -1133,7 +1140,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     <h2 id="sy-h">Shipyard</h2>
     <p class="res-note">Pick a ship, then swap any component from the drop-downs, like a loadout builder. The totals at the top show DPS, shields, power, quantum and signature against stock. Tick the ships you own; they stay at the top, and Crafting shows which of them a component fits.</p>
     <div class="crbar">
-      <div class="crsearch"><label class="label" for="sy-q">Search ships</label><input id="sy-q" type="search" placeholder="e.g. Cutlass, Golem, fighter, hoverbike" autocomplete="off"></div>
+      <div class="crsearch"><label class="label" for="sy-q">Filter this list</label><input id="sy-q" type="search" placeholder="e.g. Cutlass, Golem, fighter, hoverbike" autocomplete="off"></div>
       <label class="own"><input type="checkbox" id="sy-mine"> Only my ships</label>
       <label class="own"><input type="checkbox" id="sy-veh"> Include ground vehicles</label>
     </div>
@@ -1842,7 +1849,7 @@ var LOCS = [
   ["pyro", "Stanton Gateway (Pyro)", ["Stanton Gateway (Pyro)"]], ["pyro", "Nyx Gateway (Pyro)", ["Nyx Gateway (Pyro)"]],
   ["nyx", "Levski", ["Levski"]], ["nyx", "People's Service Station Alpha", ["People's Service Station Alpha", "People's Service Stations"]],
   ["nyx", "People's Service Station Delta", ["People's Service Station Delta", "People's Service Stations"]], ["nyx", "People's Service Station Lambda", ["People's Service Station Lambda", "People's Service Stations"]],
-  ["nyx", "People's Service Station Theta", ["People's Service Station Theta", "People's Service Stations"]], ["nyx", "Stanton Gateway (Nyx)", ["Stanton Gateway (Nyx)"]], ["nyx", "Pyro Gateway (Nyx)", ["Pyro Gateway (Nyx)"]]
+  ["nyx", "People's Service Station Theta", ["People's Service Station Theta", "People's Service Stations"]], ["nyx", "Stanton Gateway (Nyx)", ["Stanton Gateway (Nyx)"]], ["nyx", "Pyro Gateway (Nyx)", ["Pyro Gateway (Nyx)"]], ["nyx", "Nyx I", ["Nyx I"]]
 ];
 var REFINERIES = ["HUR-L1", "HUR-L2", "CRU-L1", "ARC-L1", "ARC-L2", "ARC-L4", "MIC-L1", "MIC-L2", "MIC-L5", "Pyro Gateway (Stanton)", "Nyx Gateway (Stanton)", "Terra Gateway (Stanton)",
   "Ruin Station", "Checkmate", "Orbituary", "Stanton Gateway (Pyro)", "Nyx Gateway (Pyro)", "Levski", "Stanton Gateway (Nyx)", "Pyro Gateway (Nyx)"];
@@ -2904,6 +2911,47 @@ function drawMap(sys, oreName, target) {
 var state = { sys: "stanton", veh: "ship" };
 var SYS = ["stanton", "pyro", "nyx"];
 
+// ---------- Nyx I (new in Alpha 5.0): ore by ground, hubs, contracts ----------
+// Ore shares: SCMINER, build 5.0.0-live.13468618, and they match the RSI Community Hub material finder. The share is of the
+// ship rocks on that kind of ground, not of the planet. Hubs: UVerse. Contracts: timesaver.gg from SCMDB, 23 Dec 2026.
+var NYX1 = {
+  src: "Patch 5.0 LIVE, 23 Dec 2026. Ore by ground from SCMINER (scminer.rocks), hubs from UVerse, contracts from the timesaver.gg guide, the rest from CIG's patch notes. New planet, so trust what you see in game.",
+  rock: [
+    ["bare granite", "Grey cliffs, outcrops and boulder fields in the mountains", "many rocks", [["Hephaestanite", 44], ["Torite", 23.1], ["Gold", 17.2], ["Bexalite", 15.8]]],
+    ["alpine granite", "Exposed grey rock high in the mountains", "some rocks", [["Quartz", 49], ["Gold", 26.6], ["Bexalite", 24.4]]],
+    ["green soil", "Green grass, forest floor and damp ground", "few rocks", [["Tin", 83.6], ["Savrilium", 16.4]]],
+    ["dry grassland", "Scrub and prairie between desert and green land", "many rocks", [["Agricium", 33.7], ["Laranite", 33.7], ["Titanium", 32.6]]],
+    ["dry desert", "Cracked or sandy ground with little growing on it", "many rocks", [["Copper", 50.7], ["Aluminium", 49.3]]],
+    ["limestone", "Pale, layered rock: terraces and light cliff bands", "few rocks", [["Aslarite", 100]]],
+    ["loose rock", "Scattered stones and rubble", "few rocks", [["Beryl", 100]]]
+  ],
+  gems: [["Dolivine", "hand", "grass, tall or short"], ["Sadaryx", "hand", "still water, ponds, swamp edges and wet coast"], ["Aphorite", "hand", "loose rock"], ["Feynmaline", "roc", "loose rock"], ["Glacosite", "roc", "loose rock"]],
+  hubs: [["Dohm's Complex", "clinic, habs, cargo; quantum marker"], ["Shubin Complex FOE-759", "clinic, habs, cargo, freight elevator; quantum marker"], ["Nam's Hub", "clinic, habs, cargo"], ["Burchard's Main Site", "habs, cargo; quantum marker"], ["Covalex Complex U3QN17", "habs, cargo; quantum marker"]],
+  jobs: [
+    ["127,500", "Regional plant gathering (Personal)", "8 Sunset Berries, 12 Pouchweed or 8 Gatala Fungi"], ["127,500", "Regional hand mining (Personal)", "32 Aphorite, 32 Dolivine or 20 Sadaryx"],
+    ["127,500", "Regional vehicle mining (Personal)", "40 Glacosite or 32 Feynmaline"], ["112,000", "Large Multi-Delivery Supply Run (Covalex)", "465 SCU, after one earlier Covalex job"],
+    ["103,250", "Large Supply Delivery to Planet (Covalex)", "380 SCU of cargo space"], ["91,000", "Regional animal materials (Personal)", "8 Marok Gems, 6 Kopion Horns or 8 Desert Quasi Grazer Eggs"],
+    ["80,000", "Medium Supply Delivery to Planet (Covalex)", "224 SCU of cargo space"], ["71,250", "Break Outlaw Supply Chain (Northrock)", "Combat gear"]
+  ],
+  guilds: [["Interstellar Transport Guild", "Hauling and couriers: Covalex, Ling Family, Red Wind, FTL"], ["United Resource Workers", "Mining, salvage and repairs: Shubin, Adagio, Cornerstone"], ["Mercenary Guild", "Combat and bounties: Eckhart, Northrock, Hockrow, Bounty Hunters Guild"], ["Academy of Science", "Plants and animal materials: Rayari"]],
+  plants: [["Sunset Berries", "Cold ground: snow and the arctic band. Sells for about 98,000 per SCU at Sacren's Plot (Pyro), 90,000 at People's Service Station Lambda"], ["Pouchweed", "Forage plant; 12 cover a 127,500 aUEC Personal Contract"], ["Gatala Fungi", "Forage plant; 8 cover a 127,500 aUEC Personal Contract"], ["Lumborb Pods", "Forage plant"], ["Bluemoon Fungus", "Forage plant"], ["Heart of the Woods", "Forage plant; 3 cover Rayari's intro contract"], ["Pingala Seeds", "Forage plant"]],
+  tips: ["No refuel, repair or home on the ground. People's Service Station Delta has all three; the hubs' clinics treat you but you can't imprint there.", "Set your route to a hub on the Starmap, not to the planet. Guild Halls are the tall towers marked GUILD HALL.", "Lawless outside the hubs. Ping before you land and before you take off.", "Hostile sites have turrets. Land out of range and drive in.", "Rocks sit on bare or loose rock, not under trees and not next to industrial sites. They are smaller than elsewhere, so a Golem or Prospector does well.", "Switch a hoverbike's engine off before you get off, or it floats away (known bug)."]
+};
+// put its ores in the same tables the planner, the ore pages and the signature matrix read
+(function () {
+  var by = {}; NYX1.rock.forEach(function (g) { g[3].forEach(function (o) { (by[o[0]] = by[o[0]] || []).push("Nyx I " + (g[0] === "loose rock" || g[0] === "limestone" ? "on " + g[0] : "(" + g[0] + ")")); }); });
+  NYX1.gems.forEach(function (g) { (by[g[0]] = by[g[0]] || []).push("Nyx I (" + g[2].split(",")[0] + ")"); });
+  RES.forEach(function (r) { if (!by[r.name] || !r.sys) return; var n = r.sys.nyx; n.mine = (n.mine ? n.mine.replace(/\.\s*$/, "") + ". " : "") + by[r.name].join(", "); });
+  var s = DATA.nyx.ship, h = DATA.nyx.hand;
+  s.pick = s.pick.replace("Nyx I and Nyx III have nothing worth mining.", "Nyx I is new in 5.0: ore follows the ground. Savrilium (110,000 to 130,000) sits in green soil, Gold and Bexalite on bare granite.");
+  [["green soil", "Savrilium"], ["alpine granite", "Gold"], ["bare granite", "Gold"], ["alpine granite", "Bexalite"], ["bare granite", "Torite"], ["dry grassland", "Laranite"], ["dry grassland", "Agricium"]].forEach(function (x) {
+    var g = NYX1.rock.filter(function (y) { return y[0] === x[0]; })[0], o = g[3].filter(function (y) { return y[0] === x[1]; })[0];
+    s.rows.push(["Nyx I, " + g[0], x[1], o[1], "Share of the rocks on that ground, " + g[2] + " there. " + g[1] + "."]); });
+  h.pick = "Nyx I has Dolivine in grass, Sadaryx by still water and wet coast, and Aphorite on loose rock. A Personal Contract pays up to 127,500 for 32 Dolivine, 32 Aphorite or 20 Sadaryx.";
+  h.rows = NYX1.gems.map(function (g) { return ["Nyx I", g[0], (g[1] === "roc" ? "With a ROC. " : "By hand. ") + "Look at: " + g[2] + "."]; });
+})();
+
+
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
 function render() {
@@ -2951,15 +2999,28 @@ var GROUPS = {
 var INAPP = /MyVersApp\//.test(navigator.userAgent), APPTOP = INAPP && window === window.top;
 if (INAPP) document.documentElement.classList.add("app");
 if (APPTOP) { GROUPS.live = [["dash", "Live"]]; GROUPS.tools = [["tools", "Tools"]]; }
+// opened as the overlay, or in the side panel of the live view: every page opens in place, with a small bar instead of the site's menu
+var PANEL = window !== window.top; try { PANEL = PANEL || sessionStorage.getItem("vmb-panel") === "1"; } catch (e) {}
+function panel(on) { if (window !== window.top) on = true; PANEL = on; document.documentElement.classList.toggle("inpanel", on); try { if (window === window.top) sessionStorage.setItem("vmb-panel", on ? "1" : "0"); } catch (e) {} }
+panel(PANEL);
+document.addEventListener("click", function (e) {
+  if (!e.target.closest) return;
+  if (e.target.closest("[data-panexit]")) { panel(false); go("welcome"); return; }
+  if (e.target.closest("#pan-back")) window.panBack();
+});
+// one step back inside the panel; 0 when it already shows the search
+window.panBack = function () { if (curTab() !== "overlay") { if (NAVBACK.length) document.getElementById("back-btn").click(); else go("overlay", true); return 1; } var f = document.querySelector("#find [data-fback]"); if (f) { f.click(); return 1; } if (window.ovTab && window.ovTab() !== "search") { window.ovTab("search"); return 1; } return 0; };
 var TABS = [], GROUP_OF = {}, LASTIN = {};
 Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (p) { TABS.push(p[0]); GROUP_OF[p[0]] = g; }); });
 function showTab(t) {
   if (SYS.indexOf(t) > -1) { state.sys = t; render(); t = "spots"; }
   if (TABS.indexOf(t) < 0) t = APPTOP ? "dash" : "welcome";
   document.querySelectorAll("section[data-tab]").forEach(function (s) { s.hidden = s.dataset.tab !== t; });
-  document.documentElement.classList.toggle("ovmode", t === "overlay");
+  if (t === "overlay" && window === window.top) panel(true); else if (t === "dash" || t === "ping") panel(false);
+  document.documentElement.classList.toggle("ovmode", t === "overlay"); if (window.placeFind) window.placeFind(t);
+  var pg = null; Object.keys(GROUPS).forEach(function (k) { GROUPS[k].forEach(function (p) { if (p[0] === t) pg = p[1]; }); }); document.getElementById("pan-name").textContent = pg || "";
   document.documentElement.classList.toggle("dashmode", t === "dash"); document.documentElement.classList.toggle("pingmode", t === "ping");
-  document.title = t === "overlay" ? "MyVers overlay" : t === "dash" ? "MyVers second screen" : t === "ping" ? "MyVers ping" : "MyVers"; if (t === "ping" && window.MVPing) window.MVPing.page(); // tools/second-screen.ps1 finds that window by title
+  document.title = t === "overlay" || PANEL && window === window.top ? "MyVers overlay" : t === "dash" ? "MyVers second screen" : t === "ping" ? "MyVers ping" : "MyVers"; if (t === "ping" && window.MVPing) window.MVPing.page(); // tools/second-screen.ps1 finds that window by title
   if (t === "dash" && window.showDash) window.showDash(); // tools/overlay-opacity.ps1 finds the window by this title
   if (t === "overlay" && window.drawOverlay) window.drawOverlay();
   if ((t === "craft" || t === "missions") && window.loadCraft) window.loadCraft();
@@ -2989,9 +3050,11 @@ function curTab() { var s = document.querySelector("section[data-tab]:not([hidde
 window.mvBack = function () {
   var d = document.querySelector("dialog[open]"); if (d) { d.close(); return 1; }
   var fx = document.querySelector("html.appfull .fullx"); if (fx && curTab() === "dash") { fx.click(); return 1; }
-  if (curTab() === "dash") { var p = document.querySelector("[data-dashpanel][aria-pressed='true']"); if (p) { p.click(); return 1; } return 0; }
+  if (curTab() === "dash") { var p = document.querySelector(".dashrail [data-dashpanel][aria-pressed='true']"); if (p) { try { if (document.getElementById("dash-side").contentWindow.panBack()) return 1; } catch (e) {} p.click(); return 1; } return 0; }
   if (NAVBACK.length) { document.getElementById("back-btn").click(); return 1; } go("dash", true); return 1;
 };
+// you came for one ship, blueprint or mission: on a narrow page go past the list, straight to it
+window.toDetail = function (id) { var d = document.getElementById(id); if (d && innerWidth < 760) d.scrollIntoView({ block: "start" }); };
 function backBtn() { var b = document.getElementById("back-btn"); if (b) b.disabled = !NAVBACK.length; }
 function go(t, noPush) {
   var from = curTab();
@@ -3013,12 +3076,12 @@ document.addEventListener("click", function (e) {
   go(g && LASTIN[g] && GROUP_OF[curTab()] !== g ? LASTIN[g] : b.dataset.go);
 });
 
-/* Home location and global search on the Start page */
+/* Home location on the Start page */
 (function () {
   function esc2(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function getLS(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
-  function locOptions(cur) {
-    return ["stanton", "pyro", "nyx"].map(function (k) { return "<optgroup label='" + SYSNAME[k] + "'>" + LOCS.filter(function (l) { return l[0] === k; }).map(function (l) { return "<option" + (l[1] === cur ? " selected" : "") + ">" + esc2(l[1]) + "</option>"; }).join("") + "</optgroup>"; }).join("");
+  function locOptions(cur, home) { // Nyx I has no place to set as home
+    return ["stanton", "pyro", "nyx"].map(function (k) { return "<optgroup label='" + SYSNAME[k] + "'>" + LOCS.filter(function (l) { return l[0] === k && !(home && l[1] === "Nyx I"); }).map(function (l) { return "<option" + (l[1] === cur ? " selected" : "") + ">" + esc2(l[1]) + "</option>"; }).join("") + "</optgroup>"; }).join("");
   }
   function setHere(name) {
     try { localStorage.setItem("vmb-loc", name); } catch (e) {}
@@ -3029,7 +3092,7 @@ document.addEventListener("click", function (e) {
   window.drawHome = function () {
     var box = document.getElementById("homebar"); if (!box) return;
     var home = homeLoc(), here = getLS("vmb-loc", home);
-    box.innerHTML = "<div><label class='label' for='home-loc'>My home</label><select id='home-loc' class='bigsel'>" + locOptions(home) + "</select></div>" +
+    box.innerHTML = "<div><label class='label' for='home-loc'>My home</label><select id='home-loc' class='bigsel'>" + locOptions(home, true) + "</select></div>" +
       "<div><label class='label' for='now-loc'>I am at</label><select id='now-loc' class='bigsel'>" + locOptions(here) + "</select></div>" +
       (here !== home ? "<button type='button' class='btn' id='go-home'>I'm back home</button>" : "<p class='res-note' style='margin:0;align-self:end;padding-bottom:8px'>You are at home.</p>");
   };
@@ -3040,48 +3103,6 @@ document.addEventListener("click", function (e) {
   });
   document.addEventListener("click", function (e) { if (e.target.id === "go-home") { setHere(homeLoc()); window.drawHome(); } });
 
-  var PAGES = [
-    ["Plan a mining run", "plan", "plan route mine run wizard start"], ["Scan and crack a rock", "rock", "rock check crack break mass resistance ping signature decoder module gadget laser"],
-    ["Mining spots", "spots", "spots where mine map location"], ["Rock playbook and bring list", "playbook", "playbook gear bring list golem masterclass tips"],
-    ["My haul", "haul", "haul sell cargo hold refinery work order keep quality"], ["Ore prices and spawns", "resources", "prices sell resources ore gem salvage"],
-    ["At my location", "here", "location here station shop buy"], ["Blueprints", "craft", "craft blueprint recipe fabricator farm"], ["Missions that drop blueprints", "missions", "missions mission contract farm reward drop giver"], ["Tools and signature matrix", "tools", "tools signature matrix ping links erkul uex trade wiki status"],
-    ["Mining ships and lasers", "ships", "golem prospector mole roc atls laser head ship"], ["Shipyard", "shipyard", "shipyard component upgrade loadout ship"]
-  ];
-  var q = document.getElementById("g-q"), list = document.getElementById("g-list"), items = [], act = -1;
-  function results(s) {
-    s = s.trim().toLowerCase(); if (!s) return [];
-    var out = [];
-    RES.forEach(function (r) { if (r.name.toLowerCase().indexOf(oreQ(s)) > -1) out.push({ k: "Ore", label: r.name, ore: r.name }); });
-    out = out.slice(0, 6);
-    PAGES.forEach(function (p) { if (p[0].toLowerCase().indexOf(s) > -1 || p[2].indexOf(s) > -1) out.push({ k: "Page", label: p[0], go: p[1] }); });
-    out.push({ k: "Blueprints", label: "Search blueprints for “" + s + "”", craft: s });
-    out.push({ k: "Ships", label: "Search ships for “" + s + "”", ship: s });
-    return out.slice(0, 12);
-  }
-  function paint() {
-    items = results(q.value); act = items.length ? 0 : -1;
-    list.innerHTML = items.map(function (it, i) { return "<li role='option' id='g-opt-" + i + "' data-gi='" + i + "'" + (i === act ? " aria-selected='true'" : "") + "><span class='gk'>" + it.k + "</span> " + esc2(it.label) + "</li>"; }).join("");
-    list.hidden = !items.length; q.setAttribute("aria-expanded", items.length ? "true" : "false");
-    if (act > -1) q.setAttribute("aria-activedescendant", "g-opt-" + act); else q.removeAttribute("aria-activedescendant");
-  }
-  function pick(it) {
-    if (!it) return; list.hidden = true; q.setAttribute("aria-expanded", "false");
-    if (it.ore) { if (window.openOreInfo) window.openOreInfo(it.ore); else { go("resources"); window.pickRes(it.ore); } return; }
-    if (it.go) { go(it.go); return; }
-    if (it.craft) { var c = document.getElementById("cr-q"); go("craft"); if (c) { c.value = it.craft; c.dispatchEvent(new Event("input", { bubbles: true })); } return; }
-    if (it.ship) { var y = document.getElementById("sy-q"); if (y) y.value = it.ship; go("shipyard"); if (y) y.dispatchEvent(new Event("input", { bubbles: true })); }
-  }
-  if (q) {
-    q.addEventListener("input", paint);
-    q.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!items.length) return; e.preventDefault(); act = (act + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-        list.querySelectorAll("li").forEach(function (li, i) { if (i === act) li.setAttribute("aria-selected", "true"); else li.removeAttribute("aria-selected"); }); q.setAttribute("aria-activedescendant", "g-opt-" + act); }
-      if (e.key === "Enter") { e.preventDefault(); pick(items[act]); }
-      if (e.key === "Escape") { list.hidden = true; q.setAttribute("aria-expanded", "false"); }
-    });
-    list.addEventListener("mousedown", function (e) { var li = e.target.closest("[data-gi]"); if (li) { e.preventDefault(); pick(items[+li.dataset.gi]); } });
-    q.addEventListener("blur", function () { setTimeout(function () { list.hidden = true; q.setAttribute("aria-expanded", "false"); }, 120); });
-  }
 })();
 window.addEventListener("hashchange", function () { showTab((location.hash || "").replace("#", "")); });
 
@@ -3206,6 +3227,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     MS = Object.keys(by).map(function (k) { var m = by[k]; m.g = giverOf(k); m.sys = msSys(k); m.bps.sort(function (a, c) { return c.p - a.p || (a.b[0] < c.b[0] ? -1 : 1); });
       m.h = (k + " " + m.g[0] + " " + m.bps.map(function (x) { return x.b[0] + " " + kindOf(x.b); }).join(" ")).toLowerCase(); return m; });
   }
+  window.missionList = function () { if (!CR) return null; if (!MS) buildMS(); return MS; };
   window.missionNamed = function (n) { if (!CR) return null; if (!MS) buildMS(); return MS.filter(function (m) { return m.name === n; })[0] || null; };
   window.drawMissions = function () {
     if (!CR) { $("ms-count").textContent = "Loading missions..."; return; }
@@ -3237,8 +3259,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("change", function (e) { if (e.target.id === "ms-sys" || e.target.id === "ms-need") window.drawMissions(); });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-ms]"); if (b && CR) { showMS(window.missionNamed(b.dataset.ms)); if (window.innerWidth < 760) $("ms-detail").scrollIntoView({ block: "start" }); return; }
-    var a = e.target.closest("[data-msabout]"); if (a && CR) { $("ms-q").value = ""; $("ms-sys").value = ""; $("ms-need").checked = false; msSel = window.missionNamed(a.dataset.msabout); go("missions"); return; }
-    var c = e.target.closest("[data-craftbp]"); if (c && CR) { go("craft"); $("cr-q").value = ""; $("cr-cat").value = ""; $("cr-mis").value = ""; var t = CR.bp[Number(c.dataset.craftbp)]; $("cr-q").value = t[0]; sel = t; list(); show(t); return; }
+    var a = e.target.closest("[data-msabout]"); if (a && CR) { $("ms-q").value = ""; $("ms-sys").value = ""; $("ms-need").checked = false; msSel = window.missionNamed(a.dataset.msabout); go("missions"); window.toDetail("ms-detail"); return; }
+    var c = e.target.closest("[data-craftbp]"); if (c && CR) { go("craft"); $("cr-q").value = ""; $("cr-cat").value = ""; $("cr-mis").value = ""; var t = CR.bp[Number(c.dataset.craftbp)]; $("cr-q").value = t[0]; sel = t; list(); show(t); window.toDetail("cr-detail"); return; }
   });
   // the spawn file leaves some ores out at places where the wiki lists them (Silicon on microTech), so fill those from RES
   function fillSpots(d) { var sys = {};
@@ -3248,7 +3270,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
         var pl = x.place.replace(/ asteroids?$/, "").replace(/^(ARC|CRU|HUR|MIC) L/, "$1-L");
         if (x.pct && sys[pl] === k && !l.some(function (y) { return y[1] === pl; })) l.push([k, pl, "ship", x.pct]); }); }); });
     return d; }
-  window.craftSpots = function () { if (CR && CR.spots && !CR.filled) { CR.filled = 1; fillSpots(CR); } return CR ? CR.spots : null; };
+  window.craftSpots = function () { if (CR && CR.spots && !CR.filled) { CR.filled = 1; fillSpots(CR);
+    // Nyx I came after the spawn file; its shares are per kind of ground, so it is listed without a planet-wide number
+    NYX1.rock.forEach(function (g) { g[3].forEach(function (o) { add(o[0], "ship"); }); }); NYX1.gems.forEach(function (g) { add(g[0], g[1]); }); }
+    function add(n, how) { var l = CR.spots[n] || (CR.spots[n] = []); if (!l.some(function (x) { return x[1] === "Nyx I"; })) l.push(["nyx", "Nyx I", how, 0]); }
+    return CR ? CR.spots : null; };
   window.refNear = function (sys, place) { return refNear(sys, place); };
   window.craftList = function () { return CR ? CR.bp : null; };
   window.craftInfo = function (name) { if (!CR) return null; return CR.bp.filter(function (b) { return b[0] === name; })[0] || null; };
@@ -3777,6 +3803,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var el = document.querySelector("[data-syholo]"); if (!cur || !el || el.closest("section").hidden || !window.shipHolo) return;
     el.nextSibling.innerHTML = window.shipHolo(el, cur.n, cur.veh && !cur.hov);
   };
+  window.syOpen = function (name) { window.loadShips(function () { var s = SD.byName[name]; if (!s) return; $("sy-mine").checked = false; $("sy-q").value = name; cur = s; go("shipyard"); list(); show(s); window.toDetail("sy-detail"); }); };
   window.syRefresh = function () { if (cur) show(cur); };
   // the overlay's part finder reads your ships and loadouts, and can install a part
   window.syOwn = function () { return own; };
@@ -3913,70 +3940,33 @@ document.getElementById("systems").addEventListener("click", function (e) {
         var o = out.filter(function (x) { return x.place === place && x.sys === k; })[0]; if (!o) { o = { place: place, sys: k, ores: [] }; out.push(o); }
         if (!o.ores.some(function (x) { return x.r === r; })) o.ores.push({ r: r, p: pc }); }); }); });
     out.forEach(function (o) { o.ores.sort(function (a, b) { return b.p - a.p; }); }); return out; }
-  var ovBack = "";
-  function search() {
-    var el = $("ov-q"), out = $("ov-q-out"); if (!el || !out) return;
-    var v = el.value.trim(), num = /^\d[\d\s,.]*$/.test(v) ? Number(v.replace(/[\s,.]/g, "")) : 0;
-    var pn = document.getElementById("ping-n");
-    if (pn) { pn.value = num || ""; pn.dispatchEvent(new Event("input", { bubbles: true })); }
-    if (!v || num) { out.innerHTML = ""; return; }
-    // several at once, split on commas: "gold, quant, daymar". A comma inside a number ("38,000") stays put.
-    var parts = v.split(/(?<!\d),|,(?!\d)|;/).map(function (x) { return x.trim(); }).filter(Boolean), shown = [], side = parts.length > 1 ? [] : null;
-    var html = parts.map(function (x) { return lookUp(x, shown, side) || "<p class='none' style='margin:0'>No ore or place matches" + (parts.length > 1 ? " “" + esc(x) + "”" : "") + ". Try an ore name, a moon or belt, or the ping number.</p>"; }).join("");
-    if (side) html = sideBySide(side) + html;
-    if (ovBack) html = "<p style='margin:0 0 4px'><button type='button' class='linkbtn' data-ovback='1'>← Back to " + esc(ovBack) + "</button></p>" + html;
-    out.innerHTML = html;
-  }
-  // several ores: one column each, so a line reads across all of them; the rest is folded away
-  function sideBySide(list) {
-    var sig = list.filter(function (x) { return x.sg; });
-    var table = sig.length ? "<div class='ovsig'><table><tr><th>Rocks</th>" + sig.map(function (x) { return "<th>" + esc(x.name) + "</th>"; }).join("") + "</tr>" +
-      [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<tr><th>" + k + "</th>" + sig.map(function (x) { return "<td>" + fmt(x.sg * k) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>" : "";
-    return table + list.map(function (x) { return "<details><summary><strong>" + esc(x.name) + "</strong> <span class='note'>price, where, loadout</span></summary>" + x.body + "</details>"; }).join("");
-  }
-  // the results for one search term; ores already shown for an earlier term are skipped
-  function lookUp(v, shown, side) {
-    // "quant 38k", "38000 quant", "gold 25k 40%": crack check. A bare number under 1000 means thousands of kg.
-    var cm = v.toLowerCase().replace(/\b(can|i|crack|it|kg)\b|\?/g, " "), cres = null, cmass = 0;
-    cm = cm.replace(/(\d+(?:[.,]\d+)?)\s*%/, function (a, n) { cres = Number(n.replace(",", ".")); return " "; });
-    cm = cm.replace(/(\d[\d.,]*)\s*(k|t|kg)?\b/, function (a, n, u) { var x = Number(n.replace(/,/g, "")); if (u === "k" || u === "t" || x < 1000) x *= 1000; cmass = Math.round(x); return " "; });
-    if (cmass && window.rockCrack) { var ch = window.rockCrack(cm, cmass, cres); if (ch) return ch; }
-    var t = oreQ(v), cur = nearNow(), html = "";
-    // a place name typed (Ita, Daymar) shows the place first; "ita" shouldn't drag Titanium in front of it
-    var pls = t.length >= 3 && !ovBack ? atPlace(t) : [], plFirst = pls.some(function (o) { return o.place.toLowerCase().indexOf(t) === 0; });
-    var ores = ovBack ? RES.filter(function (r) { return r.name.toLowerCase() === t; })
-      : RES.filter(function (r) { return r.name.toLowerCase().indexOf(t) === 0; }).concat(plFirst ? [] : RES.filter(function (r) { var i = r.name.toLowerCase().indexOf(t); return i > 0; })).slice(0, 3);
-    var placeHtml = "";
-    pls.slice(0, 3).forEach(function (o) {
-      placeHtml += "<div><p class='ovbig' style='margin:0'><strong>" + esc(o.place) + "</strong> <span class='note'>" + SYSNAME[o.sys] + " · click an ore for its pings</span></p><ul class='ovres'>" + o.ores.map(function (x) { var sg = sigOf(x.r.name);
-        return "<li><span><button type='button' class='linkbtn' data-ovore='" + esc(x.r.name) + "' title='Show all pings for " + esc(x.r.name) + "'>" + esc(x.r.name) + "</button>" + (x.p ? " " + x.p + "%" : "") + "</span><span class='note'>" + (sg ? "ping " + fmt(sg) : esc(x.r.kind)) + "</span></li>"; }).join("") + "</ul></div>"; });
-    if (plFirst) html += placeHtml;
-    ores.forEach(function (r) { if (shown.indexOf(r) > -1) return; shown.push(r); var sg = sigOf(r.name), here = cur && r.sys && r.sys[cur.sys];
-      var head = "<div><p class='ovbig' style='margin:0'><strong>" + esc(r.name) + "</strong> <span class='note'>" + esc(r.kind) + (sg ? ", ping " + fmt(sg) + " per rock" : "") + "</span></p>" +
-        (sg ? "<div class='ovsig'><table><tr><th>Rocks</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<th>" + k + "</th>"; }).join("") + "</tr><tr><th>Ping</th>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<td>" + fmt(sg * k) + "</td>"; }).join("") + "</tr></table></div>" : "");
-      var body = "<p style='margin:2px 0 0'>" + esc(r.range || "") + " aUEC</p>" +
-        (r.sys ? Object.keys(r.sys).filter(function (k) { return r.sys[k] && r.sys[k].mine; }).sort(function (a, b) { return (b === (cur && cur.sys)) - (a === (cur && cur.sys)); }).slice(0, 2).map(function (k) { var x = r.sys[k];
-          return "<p style='margin:2px 0 0'><strong>" + SYSNAME[k] + ":</strong> " + esc(x.mine) + (x.sell && x.sell[0] ? ". Sells best at " + esc(x.sell[0][0]) : "") + ".</p>"; }).join("") : "") +
-        (r.kind === "Ship ore" && window.mineLoadout ? window.mineLoadout(r.name) : "");
-      if (side) side.push({ name: r.name, sg: sg, body: body }); else html += head + body + "</div>"; });
-    if (!plFirst) html += placeHtml;
-    // an ore already listed under an earlier term is a match, not a miss
-    return html || (ores.length ? "<div hidden></div>" : "");
-  }
-  document.addEventListener("input", function (e) { if (e.target.id === "ov-q") { ovBack = ""; search(); } });
-  // click an ore under a place to see all its pings, with a way back to the place
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-ovore],[data-ovback]"), q = $("ov-q"); if (!b || !q) return;
-    if (b.dataset.ovback) { q.value = ovBack; ovBack = ""; } else { ovBack = q.value.trim(); q.value = b.dataset.ovore; }
-    search(); q.focus();
-  });
+  // "quant 38k", "38000 quant", "gold 25k 40%": crack check. A bare number under 1000 means thousands of kg.
+  window.findCrack = function (v) {
+    if (!/\d/.test(v) || !/[a-z]{3}/i.test(v) || !window.rockCrack) return ""; var res = null, mass = 0;
+    var cm = v.toLowerCase().replace(/\b(can|i|crack|it|kg)\b|\?/g, " ");
+    cm = cm.replace(/(\d+(?:[.,]\d+)?)\s*%/, function (a, n) { res = Number(n.replace(",", ".")); return " "; });
+    cm = cm.replace(/(?:^|\s)(\d[\d.,]*)\s*(k|t|kg)?(?=\s|$)/, function (a, n, u) { var x = Number(n.replace(/,/g, "")); if (u === "k" || u === "t" || x < 1000) x *= 1000; mass = Math.round(x); return " "; });
+    return mass && cm.trim().length > 2 && window.rockCrack(cm, mass, res) || "";
+  };
+  window.placeOres = atPlace;
+  // several ores: one column each, so a line reads across all of them
+  window.orePings = function (list) { list = list.map(function (r) { return { name: r.name, sg: sigOf(r.name) }; }).filter(function (x) { return x.sg; }); if (!list.length) return "";
+    return "<div class='ovsig'><table><tr><th>Rocks</th>" + list.map(function (x) { return "<th>" + esc(x.name) + "</th>"; }).join("") + "</tr>" +
+      [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<tr><th>" + k + "</th>" + list.map(function (x) { return "<td>" + fmt(x.sg * k) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table></div>"; };
+  // one ore: its pings, price, where to mine it and what to mine it with
+  window.oreCard = function (r) { var cur = nearNow(), sg = sigOf(r.name);
+    return (sg ? "<div class='pgrid' role='group' aria-label='Ping number by number of rocks'>" + [1,2,3,4,5,6,7,8,9,10].map(function (k) { return "<span><i>" + k + " \u00d7</i> " + fmt(sg * k) + "</span>"; }).join("") + "</div>" : "") +
+      "<p><strong>" + esc(r.range || "") + "</strong>" + (/\d/.test(r.range || "") ? " aUEC" : "") + " <span class='note'>" + esc(r.note || "") + "</span></p>" +
+      (r.sys ? Object.keys(r.sys).filter(function (k) { return r.sys[k] && (r.sys[k].mine || r.sys[k].sell.length); }).sort(function (a, b) { return (b === (cur && cur.sys)) - (a === (cur && cur.sys)); }).map(function (k) { var x = r.sys[k];
+        return "<p><span class='ovk'>" + SYSNAME[k] + "</span>" + (x.mine ? esc(x.mine.replace(/\.\s*$/, "")) + ". " : "<span class='note'>Not mined here.</span> ") + (x.sell && x.sell[0] ? "Sells best at " + esc(x.sell[0][0]) + " (" + fmt(x.sell[0][1]) + ")." : "") + "</p>"; }).join("") : "") +
+      (r.kind === "Ship ore" && window.mineLoadout ? window.mineLoadout(r.name) : ""); };
   document.addEventListener("change", function (e) { if (e.target.id !== "ov-near") return; try { localStorage.setItem("vmb-ovnear", e.target.value); } catch (er) {} window.drawOverlay(); var s = $("ov-near"); if (s) s.focus(); });
   // a blueprint opened in another MyVers window updates the overlay straight away
   window.addEventListener("storage", function (e) { if (curTab() === "overlay" && (e.key === "vmb-orereq" || e.key === "vmb-ovnear")) window.drawOverlay(); });
 })();
 
-// ---------- Overlay: find a ship part or blueprint, see if it fits your ship and where to get it ----------
-// One tight line per hit; the picked hit shows its details below the list; a mission opens in place of the details.
+// ---------- The search: ores, ping numbers, places, ships, parts, blueprints, missions, goods, guides and pages ----------
+// One tight line per hit, grouped by kind; the answer opens under the line you pick; pages open in place, with a way back.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var GD = null, gdLoading = false, SD = null, PICK = "", MIS = "", TY = { WeaponGun: "Weapon", Shield: "Shield", PowerPlant: "Power plant", Cooler: "Cooler", QuantumDrive: "Quantum drive", JumpDrive: "Jump module" };
@@ -4083,7 +4073,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       return toks.some(function (t) { return t.length > 1 && n.indexOf(t) === 0; }) && toks.every(function (t) { return hay.indexOf(t) > -1; }); })
       .map(function (r) { return { key: "o:" + r.name, o: r }; }).concat(out);
     ((window.craftList && window.craftList()) || []).forEach(function (b) {
-      if (seen[b[0]]) return; var hay = norm(b[0]) + "|" + norm(b[1]) + "|" + norm(b[2]);
+      if (seen[b[0]] || /placeholder|\[unknown/i.test(b[0])) return; var hay = norm(b[0]) + "|" + norm(b[1]) + "|" + norm(b[2]);
       if (toks.every(function (t) { return hay.indexOf(t) > -1; })) { seen[b[0]] = 1; out.push({ key: "b:" + b.i, b: b }); } });
     return out;
   }
@@ -4096,12 +4086,6 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (rows.length ? "<ul class='buylist'>" + rows.slice(0, 6).map(li).join("") + "</ul>" + (rows.length > 6 ? "<details class='ovmore'><summary class='note'>" + (rows.length - 6) + " more</summary><ul class='buylist'>" + rows.slice(6).map(li).join("") + "</ul></details>" : "")
         : "<p class='none'>No terminal sells " + esc(h.g) + " in " + want + " SCU boxes.</p>") +
       "<p class='src' style='margin:4px 0 0'>Prices, stock and box sizes reported to UEX Corp by players (" + esc(GD.date) + "). A delivery takes the whole box, so buy the box size the contract needs.</p></div>";
-  }
-  function oreDetail(h) {
-    var r = h.o, out = "<div class='ovdet'><p><strong>" + esc(r.name) + "</strong> <span class='note'>" + esc(r.kind) + " · " + esc(r.range) + " aUEC</span></p><p class='note'>" + esc(r.note) + "</p>";
-    Object.keys(r.sys || {}).forEach(function (k) { var x = r.sys[k]; if (!x.mine && !x.sell.length) return;
-      out += row(SYSNAME[k], (x.mine ? "Mine: " + esc(x.mine) + ". " : "") + (x.sell[0] ? "Sell: " + esc(x.sell[0][0]) + " (" + fmt(x.sell[0][1]) + ")." : "")); });
-    return out + noteRow(r.name) + "</div>";
   }
   function hitLine(h, ship) {
     if (h.o) return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(h.o.name) + "</strong> <span class='note'>" + esc(h.o.kind) + "</span></span><span class='b'>mine</span></button></li>";
@@ -4130,7 +4114,6 @@ document.getElementById("systems").addEventListener("click", function (e) {
     return out + noteRow(mo.n) + "</div>";
   }
   function detail(h, ship) {
-    if (h.o) return oreDetail(h);
     if (h.g) return goodDetail(h);
     if (h.mo) return mountDetail(h, ship);
     var c = h.c, b = h.b, out = "<div class='ovdet'>";
@@ -4146,8 +4129,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     return out + noteRow(c ? c.n : b[0]) + "</div>";
   }
   // a mission from a blueprint source: who gives it, where, and what else it drops
-  function misHtml(name, pickName) {
-    var m = window.missionNamed ? window.missionNamed(name) : null, back = "<button type='button' class='linkbtn' data-ovback>← back</button>";
+  function misHtml(name, pickName, alone) {
+    var m = window.missionNamed ? window.missionNamed(name) : null, back = alone ? "" : "<button type='button' class='linkbtn' data-ovback>← back</button>";
     if (!m) return "<div class='ovdet'><p>" + back + "</p><p class='none'>No mission data for " + esc(name) + " yet.</p></div>";
     var g = m.g || ["", ""], sys = (m.sys || []).map(function (k) { return SYSNAME[k]; }).join(", "), self = /^(XenoThreat|Wikelo|Starter|Rock Cracker|Reward tables)/.test(g[0]);
     var how = self ? g[1] : "Contracts app in your mobiGlas, " + g[0] + " contracts" + (sys ? " in " + sys : "") + ". " + g[1];
@@ -4157,53 +4140,219 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<div class='ovchips'>" + m.bps.slice(0, 24).map(function (x) { return "<span" + (x.b[0] === pickName ? " class='on'" : "") + ">" + esc(x.b[0]) + " <b>" + (x.p >= 100 ? "100%" : x.p + "%") + "</b></span>"; }).join("") + (m.bps.length > 24 ? "<span>+" + (m.bps.length - 24) + "</span>" : "") + "</div>" +
       "<p><button type='button' class='linkbtn' data-msabout='" + esc(m.name) + "'>Missions page</button> · <a href='" + wiki + "' target='_blank' rel='noopener noreferrer'>wiki</a></p></div>";
   }
-  var MAX = 8;
+  // ---- one search: everything MyVers knows, grouped by kind, and the answer opens under the line you tap
+  var KINDS = [["ore", "Ores"], ["place", "Places"], ["nyx", "Nyx I"], ["ship", "Ships"], ["part", "Ship parts"], ["bp", "Blueprints"], ["mis", "Missions"], ["good", "Goods"], ["guide", "Guides"], ["page", "Pages"]], KN = {}, ONLY = "", BACK = [], CARD = "", PL = null;
+  KINDS.forEach(function (k, i) { KN[k[0]] = i; });
+  // what you can open: a page, a part of the overlay page, or the settings
+  var OPEN = [
+    ["Refinery near me", "tab:near", "nearest refinery refine work order", "Mine and sell"], ["Mining run", "tab:req", "mining run checklist blueprint shopping ore request", "Mine and sell"], ["Plan a run", "plan", "plan route mine wizard", "Mine and sell"],
+    ["Can I crack it?", "rock", "scan crack rock check break mass resistance gadget module laser", "Mine and sell"], ["Signature matrix", "tools", "signature matrix ping emissions numbers table", "Mine and sell"], ["My haul", "haul", "haul sell cargo hold refinery work order", "Mine and sell"],
+    ["Ore prices", "resources", "ore prices sell resources gem salvage", "Mine and sell"], ["Where to mine", "spots", "mining spots where mine map", "Mine and sell"], ["At my location", "here", "location here shop station buy", "Places"],
+    ["Saved spots", "tab:spots", "saved spots showlocation parked ship way back position", "Places"], ["Nyx I", "nyx", "nyx1 planet guild hall", "Places"], ["Shipyard", "shipyard", "shipyard ships loadout component upgrade hologram", "Ships and crafting"],
+    ["Blueprints", "craft", "blueprints craft recipe fabricator", "Ships and crafting"], ["Contracts", "missions", "contracts missions blueprint drops giver", "Ships and crafting"], ["Mining ships", "ships", "mining ships golem prospector mole roc laser head", "Ships and crafting"],
+    ["Step by step guides", "tab:guide", "guide walkthrough step", "Ships and crafting"], ["Rock playbook", "playbook", "playbook gear bring list tips", "Mine and sell"], ["Server log", "tab:log", "server shard log", "MyVers"],
+    ["Live data and phone", "tools", "tools telemetry passphrase phone connect pairing links", "MyVers"], ["Settings", "set", "settings colours text size clock", "MyVers"]
+  ];
+  function openIt(w) {
+    var inside = window !== window.top;
+    if (w === "set") { var d = $("setdlg"), b = document.querySelector("[data-setopen]"); if (inside) { try { b = window.parent.document.querySelector(".dashrail [data-setopen]"); } catch (e) {} } if (b && d) b.click(); return; }
+    if (w === "nyx") { setQ("Nyx I"); return; }
+    if (w.indexOf("tab:") === 0) { try { localStorage.setItem("vmb-ovtab", w.slice(4)); } catch (e) {} if (curTab() !== "overlay") go("overlay"); if (window.ovTab) window.ovTab(w.slice(4)); return; }
+    if (inside && w === "tools" && document.documentElement.classList.contains("app")) { try { window.parent.go("tools"); return; } catch (e) {} } // pairing belongs to the app itself, not to its side panel
+    go(w);
+  }
+  function setQ(v) { var q = $("ov-q"); if (!q) return; if (q.value.trim() && q.value.trim() !== v) { BACK.push({ q: q.value, p: PICK, m: MIS, o: ONLY }); if (BACK.length > 20) BACK.shift(); } q.value = v; PICK = ""; MIS = ""; ONLY = ""; find(); }
+  // every place once: stations, planets, moons, belts and spawn areas
+  function placeList() {
+    if (PL) return PL; var by = {}; PL = [];
+    function add(n, sys, k) { var id = norm(n); if (!id || by[id]) return; by[id] = 1; PL.push({ n: n, sys: sys, k: k }); }
+    LOCS.forEach(function (l) { add(l[1], l[0], "loc"); });
+    ["stanton", "pyro", "nyx"].forEach(function (s) { mapNodes(s).forEach(function (n) { add(n.id, s, n.kind); }); });
+    RES.forEach(function (r) { Object.keys(r.sys || {}).forEach(function (s) { spawnSpots(r.sys[s].mine).forEach(function (x) { if (x.pct && x.place.length < 34 && !/^(Mixed|Most|Also|Carries)/.test(x.place) && !/ \(| rocks in /.test(x.place)) add(x.place, s, "area"); }); }); });
+    return PL;
+  }
+  function nyxHits() {
+    var l = [["Nyx I", "Planet: ores, hubs, contracts", "nyx1 planet guild hall"]];
+    NYX1.hubs.forEach(function (h) { l.push([h[0], "Hub: " + h[1], "hub nyx1"]); }); NYX1.guilds.forEach(function (h) { l.push([h[0], h[1], "guild rep nyx1"]); });
+    NYX1.plants.forEach(function (h) { l.push([h[0], h[1], "plant forage nyx1"]); }); NYX1.gems.filter(function (g) { return g[0] === "Sadaryx"; }).forEach(function (g) { l.push([g[0], "Hand gem: " + g[2], "gem nyx1"]); });
+    NYX1.jobs.forEach(function (h) { l.push([h[1], h[0] + " aUEC: " + h[2], "contract job nyx1"]); });
+    NYX1.rock.forEach(function (g) { l.push(["Nyx I, " + g[0], g[3].map(function (o) { return o[0]; }).join(", "), "ground nyx1 " + g[1]]); });
+    return l.map(function (x) { return { kind: "nyx", key: "n:" + x[0], n: x[0], sub: x[1], hay: x[2] }; });
+  }
+  function kindOfHit(h) { return h.o ? "ore" : h.g ? "good" : h.mo || h.c ? "part" : "bp"; }
+  function everything(toks, ship) {
+    var all = SD ? hits(toks, ship) : RES.filter(function (r) { var n = norm(r.name) + "|raw|ore|mining"; return toks.every(function (t) { return n.indexOf(t) > -1; }); }).map(function (r) { return { key: "o:" + r.name, o: r }; });
+    all.forEach(function (h) { h.kind = kindOfHit(h); h.n = h.o ? h.o.name : h.g || (h.mo ? h.mo.n : h.c ? h.c.n : h.b[0]); });
+    function add(kind, key, n, more, extra) { var hay = norm(n) + "|" + String(more || "").split(/\s+/).map(norm).join("|"); if (!toks.every(function (t) { return hay.indexOf(t) > -1; })) return; var h = extra || {}; h.kind = kind; h.key = key; h.n = n; all.push(h); }
+    placeList().forEach(function (p) { if (p.n !== "Nyx I") add("place", "p:" + p.n, p.n, "", { p: p }); });
+    nyxHits().forEach(function (x) { add("nyx", x.key, x.n, x.hay, x); });
+    if (SD) SD.ships.forEach(function (s) { add("ship", "s:" + s.n, s.n, [s.r, s.car, s.hov ? "hoverbike hover bike" : s.veh ? "ground vehicle" : "ship"].join(" "), { s: s }); });
+    ((window.missionList && window.missionList()) || []).forEach(function (m) { add("mis", "x:" + m.name, m.name, (m.g || [""])[0] + " mission contract", { m: m }); });
+    ((window.guideList && window.guideList()) || []).forEach(function (g) { add("guide", "y:" + g[0], g[1], "guide", { y: g }); });
+    OPEN.forEach(function (x) { if (x[1] !== "nyx") add("page", "t:" + x[0], x[0], x[2], { t: x }); });
+    // how close the name is to what you typed: it starts with it, a word in it does, or it is only inside
+    var first = toks[0], full = toks.join("");
+    all.forEach(function (h, i) { var nm = bare(h), id = norm(nm), ty = norm(h.c ? TY[h.c.t] : h.kind === "bp" ? h.b[1] : ""); h.i = i;
+      h.sc = id === full || h.n === "Nyx I" && full === "nyx1" ? 0 : id.indexOf(full) === 0 ? 1 : ty && ty.indexOf(first) === 0 || String(h.n).toLowerCase().split(/[^a-z0-9]+/).some(function (w) { return w.indexOf(first) === 0; }) ? 2 : 3; });
+    all.forEach(function (h) { if (h.s && h.sc === 1 && special(h)) h.sc = 2; }); var top = all.reduce(function (m, h) { return Math.min(m, h.sc); }, 9); if (top < 2) all = all.filter(function (h) { return h.sc < 3; }); // a good hit: leave out what only has the letters somewhere inside
+    if (top === 0) all = all.filter(function (h) { return h.kind !== "nyx" || !h.sc || !all.some(function (x) { return x.n === "Nyx I" && !x.sc; }); }); // its card already holds the rest
+    return all.sort(function (a, b) { return a.sc - b.sc || (a.s && b.s ? special(a) - special(b) : 0) || (a.s && b.s ? a.n.length - b.n.length : 0) || a.i - b.i; });
+  }
+  function special(h) { return /Wikelo|PYAM|Teach's|Alliance|Exec/i.test(h.n) ? 1 : 0; }
+  function bare(h) { return h.s ? h.n.replace(/^(Anvil|Aegis|Drake|RSI|MISC|Origin|Crusader|Argo|Consolidated Outland|Greycat|Tumbril|Esperia|Gatac|Mirai|Kruger|Banu|Aopoa) /i, "") : h.n; }
+  // a typing slip: the name that is one letter off (two in a long word), when nothing matches as typed
+  function near(t) {
+    if (t.length < 3 || !SD) return ""; var best = "", bd = t.length > 6 ? 3 : 2, seen = {};
+    function off(a, b) { var p = [], i, j, q; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { q = [i]; for (j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }
+    function test(n) { [n].concat(n.split(/[\s,()]+/)).forEach(function (w) { var id = norm(w); if (seen[id] || id[0] !== t[0] || Math.abs(id.length - t.length) >= bd) return; seen[id] = 1; var d = off(t, id); if (d < bd) { bd = d; best = w; } }); }
+    RES.forEach(function (r) { test(r.name); }); placeList().forEach(function (p) { test(p.n); }); SD.ships.forEach(function (s) { test(bare({ s: s, n: s.n })); }); Object.keys(SD.comps).forEach(function (k) { test(SD.comps[k].n); });
+    ((window.craftList && window.craftList()) || []).forEach(function (b) { test(b[0]); }); nyxHits().forEach(function (x) { test(x.n); }); if (GD) Object.keys(GD.goods).forEach(test); return best;
+  }
+  function line(h, ship) {
+    if (h.kind === "ore" || h.kind === "good" || h.kind === "part" || h.kind === "bp") return hitLine(h, ship);
+    var sub = "", tag = "";
+    if (h.p) { sub = SYSNAME[h.p.sys]; tag = REFINERIES.indexOf(h.n) > -1 ? "refinery" : { planet: "planet", moon: "moon", beltpt: "belt", lp: "Lagrange point", area: "mining area" }[h.p.k] || ""; }
+    else if (h.s) { sub = [h.s.r || h.s.car, h.s.cargo ? fmt(h.s.cargo) + " SCU" : ""].filter(Boolean).join(" · "); tag = h.s.buy ? short(h.s.buy[0][0]) : ""; }
+    else if (h.m) { sub = (h.m.g || [""])[0]; tag = h.m.bps.length + " blueprint" + (h.m.bps.length === 1 ? "" : "s"); }
+    else if (h.kind === "nyx") sub = h.sub; else tag = "open";
+    return "<li><button type='button' data-fpick='" + esc(h.key) + "'" + (h.key === PICK ? " aria-current='true'" : "") + "><span class='t'><strong>" + esc(h.n) + "</strong> <span class='note'>" + esc(sub) + "</span></span><span class='b'>" + esc(tag) + "</span></button></li>";
+  }
+  function btn(attr, t) { return "<button type='button' class='btn' " + attr + ">" + t + "</button>"; }
+  function oreLinks(l) { return "<div class='ovchips'>" + l.map(function (x) { return "<button type='button' data-ovore='" + esc(x[0]) + "'>" + esc(x[0]) + (x[1] ? " <b>" + x[1] + "</b>" : "") + "</button>"; }).join("") + "</div>"; }
+  function placeCard(p) {
+    var isLoc = LOCS.some(function (l) { return l[1] === p.n; }), out = "<div class='ovdet'>", ores = [], low = p.n.toLowerCase();
+    window.placeOres(low).filter(function (o) { return o.sys === p.sys && (o.place.toLowerCase() === low || o.place.toLowerCase().indexOf(low + " ") === 0); }).forEach(function (o) { o.ores.forEach(function (x) { if (!ores.some(function (y) { return y[0] === x.r.name; })) ores.push([x.r.name, x.p ? x.p + "%" : ""]); }); });
+    var rk = riskOf(p.n), ref = window.refNear ? window.refNear(p.sys, p.n) : null;
+    if (isLoc) { var d = hereData(p.n);
+      out += row("Refinery", d.isRef ? "<span class='good'>Yes, here</span>" : ref ? "Nearest: " + esc(ref) : "None known near");
+      if (d.sells.length) out += row("Sells best", d.sells.slice(0, 4).map(function (x) { return esc(x.name) + " <strong>" + fmt(x.price) + "</strong>"; }).join(" · ")); }
+    else if (ref) out += row("Refinery", "Nearest: " + esc(ref));
+    if (rk) out += row("Risk", "<span class='warn'>" + esc(rk[1]) + "</span>");
+    if (ores.length) out += row("Mine here", "<span class='note'>tap an ore for its ping numbers</span>") + oreLinks(ores);
+    else if (!isLoc) out += "<p class='note'>No mining data for this place.</p>";
+    return out + "<p class='fbtns'>" + (isLoc ? btn("data-fhere='" + esc(p.n) + "'", "Shops and prices here") : "") + "</p></div>";
+  }
+  function shipCard(s) {
+    var guns = {}, own1 = (window.syOwn && window.syOwn() || own())[s.n], out = "<div class='ovdet'>", tot = {};
+    s.slots.forEach(function (sl) { if (sl[0] === "WeaponGun") guns[sl[1]] = (guns[sl[1]] || 0) + 1; else if (TY[sl[0]]) { var k = TY[sl[0]] + " S" + sl[1]; tot[k] = (tot[k] || 0) + 1; } });
+    out += row("Is", esc([s.m, s.car, s.r].filter(Boolean).join(" · ")) + (own1 ? " <span class='good'>· yours</span>" : ""));
+    out += row("Carries", "crew " + (s.crew || "-") + " · " + (s.cargo ? fmt(s.cargo) + " SCU cargo" : "no cargo") + (s.sto ? " · " + s.sto + " SCU storage" : ""));
+    if (Object.keys(guns).length) out += row("Guns", Object.keys(guns).sort().reverse().map(function (z) { return guns[z] + " × S" + z; }).join(", "));
+    if (Object.keys(tot).length) out += row("Parts", esc(Object.keys(tot).map(function (k) { return tot[k] + " × " + k; }).join(", ")));
+    if (s.get) out += row("Get", esc(s.get));
+    out += row("Buy", s.buy && s.buy.length ? "<ul class='buylist'>" + s.buy.slice(0, 3).map(function (x) { return "<li><strong>" + fmt(x[0]) + "</strong> · " + esc(x[1]) + "</li>"; }).join("") + "</ul>" : "<span class='note'>Not sold in game shops.</span>");
+    return out + "<p class='fbtns'>" + btn("data-fship='" + esc(s.n) + "'", "Hologram, loadout and upgrades") + "</p></div>";
+  }
+  function nyxCard(h) {
+    if (h.n !== "Nyx I") { var g = NYX1.rock.filter(function (x) { return "Nyx I, " + x[0] === h.n; })[0];
+      return "<div class='ovdet'><p>" + esc(g ? g[1] + ". " + g[2].replace(/^./, function (c) { return c.toUpperCase(); }) + " there." : h.sub + ".") + "</p>" + (g ? oreLinks(g[3].map(function (o) { return [o[0], o[1] + "%"]; })) : "") + "<p class='fbtns'>" + btn("data-fopen='nyx'", "All about Nyx I") + "</p></div>"; }
+    function sec(t, b, open) { return "<details class='nyxsec'" + (open ? " open" : "") + "><summary>" + t + "</summary>" + b + "</details>"; }
+    function list(l) { return "<ul class='buylist'>" + l.map(function (x) { return "<li><strong>" + esc(x[0]) + "</strong> · " + esc(x[1]) + "</li>"; }).join("") + "</ul>"; }
+    return "<div class='ovdet'>" + sec("Where to mine, by ground", NYX1.rock.map(function (g) { return "<div class='nyxg'><p><strong>" + esc(g[0].replace(/^./, function (c) { return c.toUpperCase(); })) + "</strong> <span class='note'>" + esc(g[1]) + " · " + g[2] + "</span></p>" + oreLinks(g[3].map(function (o) { return [o[0], o[1] + "%"]; })) + "</div>"; }).join("") +
+        "<p class='note'>The number is the share of the rocks on that ground.</p>" + list(NYX1.gems.map(function (g) { return [g[0], (g[1] === "roc" ? "ROC, " : "by hand, ") + g[2]]; })), true) +
+      sec("Contracts that pay best without rank", list(NYX1.jobs.map(function (j) { return [j[0], j[1] + ": " + j[2]]; })) + "<p class='note'>Personal Contracts are on the FIND LOCAL WORK HERE terminals at a hub. They need no rank and give no reputation.</p>") +
+      sec("Hubs", list(NYX1.hubs) + "<p class='note'>Only the hubs with known services. The Starmap shows all of them.</p>") + sec("Guild Halls", list(NYX1.guilds)) + sec("Plants", list(NYX1.plants)) +
+      sec("Before you go", "<ul class='buylist'>" + NYX1.tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>") + "<p class='src'>" + esc(NYX1.src) + "</p></div>";
+  }
+  function answer(h, ship) {
+    if (h.kind === "ore") return "<div class='ovdet'>" + window.oreCard(h.o) + noteRow(h.o.name) + "</div>";
+    if (h.p) return placeCard(h.p); if (h.s) return shipCard(h.s); if (h.kind === "nyx") return nyxCard(h);
+    if (h.m) return misHtml(h.m.name, "", true);
+    if (h.t || h.y) return "";
+    return MIS && !h.g && !h.mo ? misHtml(MIS, h.c ? h.c.n : h.b[0]) : detail(h, ship);
+  }
+  function home() {
+    var g = {}, order = []; OPEN.forEach(function (x) { if (!g[x[3]]) { g[x[3]] = []; order.push(x[3]); } g[x[3]].push(x); });
+    var rec = recent();
+    return (rec.length ? "<h3 class='fh'>Recent</h3><div class='ovchips'>" + rec.map(function (r) { return "<button type='button' data-fq='" + esc(r) + "'>" + esc(r) + "</button>"; }).join("") + "</div>" : "") +
+      "<div class='fhome'>" + order.map(function (k) { return "<h3 class='fh'>" + k + "</h3><div class='ftiles'>" + g[k].map(function (x) { return "<button type='button' data-fopen='" + x[1] + "'>" + x[0] + "</button>"; }).join("") + "</div>"; }).join("") + "</div>";
+  }
+  function recent() { try { return JSON.parse(get("vmb-recent", "[]")).filter(function (x) { return typeof x === "string"; }) || []; } catch (e) { return []; } }
+  function remember(n) { var l = recent().filter(function (x) { return x !== n; }); l.unshift(n); try { localStorage.setItem("vmb-recent", JSON.stringify(l.slice(0, 6))); } catch (e) {} }
   function find() {
-    var out = $("ov-fout"), q = $("ov-fq"); if (!out || !q || !SD) return;
-    // several items at once, split on commas: "FR66, iron"
-    var terms = q.value.split(/[,;]/).map(function (x) { return x.toLowerCase().replace(/silicone/g, "silicon").split(/\s+/).map(norm).filter(Boolean); }).filter(function (x) { return x.length; });
-    var raw = q.value.split(/[,;]/).map(function (x) { return x.trim(); }).filter(function (x) { return norm(x); });
-    if (!terms.length) { out.innerHTML = ""; PICK = ""; MIS = ""; return; }
-    // each item gets its share of the list, so the first one can't crowd out the rest
-    var ship = SD.byName[get("vmb-ovship", "")] || null, per = Math.max(3, Math.floor(MAX / terms.length)), hs = [], seen = {}, missed = [], more = 0;
-    terms.forEach(function (toks, i) { var all = hits(toks, ship); if (!all.length) missed.push(raw[i]); more += Math.max(0, all.length - per);
-      all.slice(0, per).forEach(function (h) { if (!seen[h.key]) { seen[h.key] = 1; hs.push(h); } }); });
-    if (!hs.length) { out.innerHTML = "<p class='none' style='margin:4px 0 0'>Nothing matches. Try part of the name, like FR66 or Palisade.</p>"; return; }
-    var cur = hs.filter(function (h) { return h.key === PICK; })[0]; if (!cur) { cur = hs[0]; PICK = cur.key; MIS = ""; }
-    out.innerHTML = "<ul class='ovhits'>" + hs.map(function (h) { return hitLine(h, ship); }).join("") + "</ul>" +
-      (more ? "<p class='note' style='margin:0'>+" + more + " more, type more of the name</p>" : "") +
-      (missed.length ? "<p class='none' style='margin:0'>Nothing matches “" + esc(missed.join("”, “")) + "”.</p>" : "") +
-      (MIS && !cur.g && !cur.mo && !cur.o ? misHtml(MIS, cur.c ? cur.c.n : cur.b[0]) : detail(cur, ship));
+    var out = $("ov-fout"), q = $("ov-q"); if (!out || !q) return; var v = q.value.trim(), sec = q.closest("section");
+    if (sec) sec.classList.toggle("finding", !!v);
+    var num = /^\d[\d\s,.]*$/.test(v) ? Number(v.replace(/[\s,.]/g, "")) : 0, pn = $("ping-n"); // a bare number is a signature
+    if (pn && pn.value !== String(num || "")) { pn.value = num || ""; pn.dispatchEvent(new Event("input", { bubbles: true })); }
+    var back = BACK.length ? "<p class='fback'><button type='button' class='linkbtn' data-fback>\u2190 Back to " + esc(BACK[BACK.length - 1].q) + "</button></p>" : "";
+    if (!v) { BACK = []; out.innerHTML = home(); return; }
+    if (num) { out.innerHTML = back; return; }
+    ensure();
+    var crack = window.findCrack ? window.findCrack(v) : ""; if (crack) { out.innerHTML = back + crack; return; } // "quant 38k"
+    // several at once, split on commas: "FR66, iron"
+    var raw = v.split(/(?<!\d),|,(?!\d)|;/).map(function (x) { return x.trim(); }).filter(function (x) { return norm(x); });
+    var terms = raw.map(function (x) { return x.toLowerCase().replace(/silicone/g, "silicon").split(/\s+/).map(norm).filter(Boolean); });
+    if (!terms.length || norm(v).length < 2) { out.innerHTML = back + "<p class='note'>Type one more letter.</p>"; return; }
+    var ship = SD && SD.byName[get("vmb-ovship", "")] || null, all = [], seen = {}, missed = [], best = [], guess = [];
+    terms.forEach(function (t, i) { var l = everything(t, ship); if (!l.length && t.some(function (x) { return /...s$/.test(x); })) l = everything(t.map(function (x) { return x.replace(/(...)s$/, "$1"); }), ship); var g = l.length ? "" : near(t.join("")); if (g) { l = everything(g.toLowerCase().split(/\s+/).map(norm).filter(Boolean), ship); guess.push(raw[i] + "\u201d: showing " + g); } if (!l.length) missed.push(raw[i]); else if (l.filter(function (h) { return h.o && h.sc < 2; })[0]) best.push(l.filter(function (h) { return h.o && h.sc < 2; })[0].o);
+      l.forEach(function (h) { if (!seen[h.key]) { seen[h.key] = 1; h.term = i; all.push(h); } }); });
+    var wait = SD && window.craftList && window.craftList() ? "" : "<p class='note'>Loading ships, parts and blueprints\u2026</p>";
+    if (!all.length) { out.innerHTML = back + (wait || "<p class='none'>Nothing matches. Try part of a name, like FR66, Golem or Daymar, or the ping number.</p>"); return; }
+    var by = {}; all.forEach(function (h) { (by[h.kind] = by[h.kind] || []).push(h); });
+    var ks = Object.keys(by).sort(function (a, b) { return by[a][0].sc - by[b][0].sc || KN[a] - KN[b]; }); if (ONLY && !by[ONLY]) ONLY = "";
+    var show = ONLY ? [ONLY] : ks, cap = ONLY ? 40 : terms.length > 1 ? 3 : ks.length > 5 ? 3 : 5, vis = [];
+    var part = show.map(function (k) { var l = by[k];
+      if (!ONLY && terms.length > 1) { var pick = []; terms.forEach(function (t, i) { pick = pick.concat(l.filter(function (h) { return h.term === i; }).slice(0, cap)); }); l = pick; } else l = l.slice(0, cap);
+      vis = vis.concat(l); return [k, l, by[k].length - l.length]; });
+    if (!vis.some(function (h) { return h.key === PICK; })) { PICK = PICK === "-" ? "-" : (vis.filter(function (h) { return !h.t && !h.y; })[0] || { key: "" }).key; MIS = ""; }
+    var html = back + (ks.length > 1 ? "<div class='fkinds' role='group' aria-label='Show only'><button type='button' data-fonly='' aria-pressed='" + !ONLY + "'>All</button>" + ks.map(function (k) { return "<button type='button' data-fonly='" + k + "' aria-pressed='" + (ONLY === k) + "'>" + KINDS[KN[k]][1] + " <b>" + by[k].length + "</b></button>"; }).join("") + "</div>" : "") +
+      (best.length > 1 && window.orePings ? window.orePings(best) : "") + (guess.length ? "<p class='note'>Nothing called \u201c" + esc(guess.join("; \u201c")) + "</p>" : "") + (missed.length && !wait ? "<p class='none'>Nothing matches \u201c" + esc(missed.join("\u201d, \u201c")) + "\u201d.</p>" : "") + wait;
+    part.forEach(function (p) {
+      html += "<h3 class='fh'>" + KINDS[KN[p[0]]][1] + "</h3>" + (p[0] === "part" ? "<div class='fship'>" + shipSel() + "</div>" : "") + "<ul class='ovhits'>" + p[1].map(function (h) { return line(h, ship) + (h.key === PICK ? "<li class='fans'>" + answer(h, ship) + "</li>" : ""); }).join("") + "</ul>" +
+        (p[2] > 0 && !ONLY ? "<p class='fmore'><button type='button' class='linkbtn' data-fonly='" + p[0] + "'>" + p[2] + " more</button></p>" : p[2] > 0 ? "<p class='note'>+" + p[2] + " more, type more of the name</p>" : "");
+    });
+    out.innerHTML = html; CUR = vis;
   }
+  var CUR = [], asked = false;
   function ensure() {
-    if (!$("ov-find")) return;
+    if (asked) return; asked = true;
     if (window.loadCraft) window.loadCraft();
-    if (!SD && window.loadShips) window.loadShips(function (d) { SD = d; var b = $("ov-fship-box"); if (b) b.innerHTML = shipSel(); find(); });
-    if (!GD && !gdLoading) { gdLoading = true; fetch("goods.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { GD = d; find(); }).catch(function () { gdLoading = false; }); }
+    if (window.loadShips) window.loadShips(function (d) { SD = d; if ($("ov-q").value.trim()) find(); });
+    if (!GD && !gdLoading) { gdLoading = true; fetch("goods.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { GD = d; if ($("ov-q").value.trim()) find(); }).catch(function () { gdLoading = false; asked = false; }); }
   }
-  window.ovFindRefresh = find;
-  var od = window.drawOverlay; window.drawOverlay = function () { if (od) od(); ensure(); };
-  document.addEventListener("focusin", function (e) { if (e.target.id === "ov-fq") ensure(); });
-  document.addEventListener("input", function (e) { if (e.target.id === "ov-fq") { PICK = ""; MIS = ""; find(); } });
-  document.addEventListener("change", function (e) { if (e.target.id === "ov-gbox") { try { localStorage.setItem("vmb-gbox", e.target.value); } catch (er) {} find(); var gb = $("ov-gbox"); if (gb) gb.focus(); return; } });
-  document.addEventListener("change", function (e) { if (e.target.id !== "ov-fship") return; try { localStorage.setItem("vmb-ovship", e.target.value); } catch (er) {} find(); });
+  window.ovFindRefresh = function () { if ($("ov-q") && $("ov-q").value.trim()) find(); };
+  window.ovSearch = function (v) { BACK = []; $("ov-q").value = ""; setQ(v); };
+  // the one search box sits on the Start page or on the overlay page, whichever you look at
+  window.placeFind = function (t) { var f = $("find"), slot = t === "welcome" ? $("find-home") : t === "overlay" ? $("find-ov") : null; if (!f || !slot || f.parentNode === slot) return; slot.appendChild(f); find(); };
+  var od = window.drawOverlay; window.drawOverlay = function () { if (od) od(); if (!$("ov-fout").innerHTML) find(); };
+  document.addEventListener("focusin", function (e) { if (e.target.id === "ov-q") ensure(); });
+  document.addEventListener("input", function (e) { if (e.target.id === "ov-q") { PICK = ""; MIS = ""; ONLY = ""; BACK = []; find(); } });
+  document.addEventListener("keydown", function (e) {
+    if (e.target.id === "ov-q" && e.key === "Enter") { e.preventDefault(); var h = CUR.filter(function (x) { return x.key === PICK; })[0] || CUR[0]; if (!h || !e.target.value.trim()) return; if (h.t) openIt(h.t[1]); else if (h.y) openGuide(h.y[0]); else remember(h.n); return; }
+    if (e.target.id === "ov-q" && e.key === "Escape" && e.target.value) { e.target.value = ""; find(); return; }
+    // "/" goes to the search from anywhere, unless you are typing
+    if (e.key === "/" && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !document.querySelector("dialog[open]") && curTab() !== "dash" && curTab() !== "ping") { e.preventDefault(); window.goFind(); }
+  });
+  window.goFind = function () { var pan = document.documentElement.classList.contains("inpanel"), t = pan ? "overlay" : "welcome"; if (curTab() !== t) go(t); if (pan && window.ovTab) window.ovTab("search"); var q = $("ov-q"); if (q) { q.focus(); q.select(); } window.scrollTo(0, 0); };
+  function openGuide(id) { try { localStorage.setItem("vmb-guide", id); } catch (x) {} if (window.drawGuide) window.drawGuide(); openIt("tab:guide"); }
+  document.addEventListener("change", function (e) { if (e.target.id === "ov-gbox") { try { localStorage.setItem("vmb-gbox", e.target.value); } catch (er) {} find(); var gb = $("ov-gbox"); if (gb) gb.focus(); return; }
+    if (e.target.id === "ov-fship") { try { localStorage.setItem("vmb-ovship", e.target.value); } catch (er) {} find(); var fs = $("ov-fship"); if (fs) fs.focus(); } });
   document.addEventListener("click", function (e) {
-    var o = $("ov-fout"); if (!o || !e.target.closest || !o.contains(e.target)) return;
-    var p = e.target.closest("[data-fpick]"); if (p) { PICK = p.dataset.fpick; MIS = ""; find(); var n = o.querySelector("[data-fpick][aria-current]"); if (n) n.focus(); return; }
-    var og = e.target.closest("[data-ovguide]"); if (og) { try { localStorage.setItem("vmb-guide", og.dataset.ovguide); } catch (x) {} if (window.drawGuide) window.drawGuide(); var gb = $("ov-guide"); if (gb) { gb.scrollIntoView({ block: "start" }); var gs = $("ov-gsel"); if (gs) gs.focus(); } return; }
-    var m = e.target.closest("[data-ovmis]"); if (m) { MIS = m.dataset.ovmis; find(); var bk = o.querySelector("[data-ovback]"); if (bk) bk.focus(); return; }
-    if (e.target.closest("[data-ovback]")) { MIS = ""; find(); return; }
-    var ins = e.target.closest("[data-finst]");
-    if (ins) { var sh = SD.byName[ins.dataset.finst]; if (!sh) return;
-      var sl = ins.dataset.fslots.split(",").map(Number), k = ins.dataset.fkey;
+    if (!e.target.closest) return; if (e.target.closest("[data-gofind]")) { window.goFind(); return; }
+    var o = $("find"); if (!o || !o.contains(e.target)) return;
+    var t = e.target.closest("[data-fopen],[data-fq],[data-fonly],[data-fback],[data-ovore],[data-fhere],[data-fship],[data-fpick],[data-ovguide],[data-ovmis],[data-ovback],[data-finst],[data-fnote]"); if (!t) return; var d = t.dataset;
+    if (d.fopen) { openIt(d.fopen); return; }
+    if (d.fq) { setQ(d.fq); return; }
+    if (d.fonly != null) { ONLY = d.fonly; PICK = ""; MIS = ""; find(); return; }
+    if (d.fback != null) { var b0 = BACK.pop(); if (!b0) return; $("ov-q").value = b0.q; PICK = b0.p; MIS = b0.m; ONLY = b0.o; find(); return; }
+    if (d.ovore) { setQ(d.ovore); PICK = "o:" + d.ovore; find(); window.scrollTo(0, 0); return; }
+    if (d.fhere) { if (window.setHere) window.setHere(d.fhere); remember(d.fhere); go("here"); return; }
+    if (d.fship) { remember(d.fship); if (window.syOpen) window.syOpen(d.fship); return; }
+    if (d.fpick) { var h = CUR.filter(function (x) { return x.key === d.fpick; })[0]; if (h && h.t) { openIt(h.t[1]); return; } if (h && h.y) { openGuide(h.y[0]); return; }
+      PICK = PICK === d.fpick ? "-" : d.fpick; MIS = ""; if (h && PICK !== "-") remember(h.n); find(); var n = [].filter.call(o.querySelectorAll("[data-fpick]"), function (x) { return x.dataset.fpick === d.fpick; })[0]; if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: "nearest" }); } return; }
+    if (d.ovguide) { openGuide(d.ovguide); return; }
+    if (d.ovmis) { MIS = d.ovmis; find(); var bk = o.querySelector("[data-ovback]"); if (bk) bk.focus(); return; }
+    if (d.ovback != null) { MIS = ""; find(); return; }
+    if (d.finst) { var sh = SD.byName[d.finst]; if (!sh) return;
+      var sl = d.fslots.split(",").map(Number), k = d.fkey;
       if (window.syInstall) window.syInstall(sh, sl, k);
       else { var all = {}; try { all = JSON.parse(localStorage.getItem("vmb-fit") || "{}") || {}; } catch (er) {} var f = all[sh.n] || {}; sl.forEach(function (i) { f[i] = k; }); all[sh.n] = f; try { localStorage.setItem("vmb-fit", JSON.stringify(all)); } catch (er) {} }
       find(); return; }
-    var b = e.target.closest("[data-fnote]"); if (!b) return;
-    var nn = notes(), v = window.prompt("Where did you find " + b.dataset.fnote + "? (empty removes the note)", nn[b.dataset.fnote] || ""); if (v === null) return;
-    v = v.trim(); if (v) nn[b.dataset.fnote] = v; else delete nn[b.dataset.fnote];
+    var nn = notes(), v = window.prompt("Where did you find " + d.fnote + "? (empty removes the note)", nn[d.fnote] || ""); if (v === null) return;
+    v = v.trim(); if (v) nn[d.fnote] = v; else delete nn[d.fnote];
     try { localStorage.setItem("vmb-partnotes", JSON.stringify(nn)); } catch (er) {} find();
   });
+  window.placeFind(curTab()); find();
 })();
 
 // ---------- Overlay guides: step by step for activities (Breaker Station first) ----------
@@ -4332,6 +4481,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function state(id) { try { return JSON.parse(get("vmb-guide-" + id, "null")) || { step: 0, done: [], codes: {} }; } catch (e) { return { step: 0, done: [], codes: {} }; } }
   function save(id, s) { set("vmb-guide-" + id, JSON.stringify(s)); }
+  window.guideList = function () { return Object.keys(GUIDES).map(function (k) { return [k, GUIDES[k].name]; }); };
   window.drawGuide = function () {
     var box = $("ov-guide"); if (!box) return;
     var gid = get("vmb-guide", "breaker"), g = GUIDES[gid];
@@ -4407,7 +4557,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     fit();
     if (!t || !t.bg) { el.textContent = ""; return; }
     var dark = lum(t.bg) < 0.5;
-    el.textContent = ":root.ovmode:not(#ov-none){--bg:" + t.bg + ";--surface:" + t.surface + ";--fg:" + t.fg + ";--accent:" + t.accent +
+    el.textContent = ":root.ovmode:not(#ov-none),:root.inpanel:not(#ov-none){--bg:" + t.bg + ";--surface:" + t.surface + ";--fg:" + t.fg + ";--accent:" + t.accent +
       ";--accent-fg:" + (lum(t.accent) > 0.55 ? "#000000" : "#ffffff") + ";--muted:" + mix(t.fg, t.bg, 0.35) + ";--line:" + mix(t.bg, t.fg, 0.2) +
       ";--bar-track:" + mix(t.surface, t.fg, 0.1) + ";color-scheme:" + (dark ? "dark" : "light") + "}";
   }
@@ -4437,12 +4587,15 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<div class='ovset'>" + KEYS.map(function (k) { return "<label>" + k[1] + "<input type='color' data-ovcol='" + k[0] + "' value='" + esc(/^#[0-9a-f]{6}$/i.test(cur(k[0])) ? cur(k[0]) : "#000000") + "'></label>"; }).join("") + "</div>" +
       "<p class='note' aria-live='polite'><span id='ov-setmsg'>" + (on === "custom" ? "Using your own colours." : on ? "Using " + PRE[on].name + "." : "Using the site's colours.") + "</span> <button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
   }
+  var TABN = { search: "Search", near: "Refinery", req: "Mining run", guide: "Guides", log: "Server log", spots: "Saved spots" }, TAB = "search";
   function setTab(k) {
-    set("vmb-ovtab", k);
+    if (!TABN[k]) k = "search"; TAB = k; set("vmb-ovtab", k); $("ov-name").textContent = TABN[k];
     document.querySelectorAll("[data-ovtab]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.ovtab === k)); });
-    document.querySelectorAll(".ovl [data-ovp]").forEach(function (p) { var w = p.dataset.ovp; p.hidden = k !== "all" && w !== k; });
-    if (k === "search") { var q = $("ov-q"); if (q) q.focus(); }
+    document.querySelectorAll(".ovl [data-ovp]").forEach(function (p) { p.hidden = p.dataset.ovp !== k; });
+    document.querySelector(".ovl .inbar").hidden = k === "search";
+    if (k === "search" && curTab() === "overlay" && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) { var q = $("ov-q"); if (q) q.focus(); } // no keyboard popping up on a touch screen
   }
+  window.ovTab = function (k) { if (k) setTab(k); return TAB; };
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ovtab],[data-ovpre],[data-ovreset]"); if (!b) return;
     if (b.dataset.ovtab) { setTab(b.dataset.ovtab); return; }
@@ -4464,7 +4617,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var m = $("ov-setmsg"); if (m) m.textContent = "Using your own colours.";
     document.querySelectorAll("[data-ovpre]").forEach(function (b) { b.setAttribute("aria-pressed", "false"); var tk = b.querySelector(".ovtick"); if (tk) tk.textContent = ""; });
   });
-  apply(); if (get("vmb-ovtab", "all") === "settings") set("vmb-ovtab", "all"); setTab(get("vmb-ovtab", "all"));
+  apply(); setTab(get("vmb-ovtab", "search"));
   // one Settings window for the site, the overlay and the second screen
   document.addEventListener("click", function (e) {
     var d = $("setdlg"), t = e.target; if (!t.closest) return;
@@ -4550,7 +4703,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function ask(on) { return fetch(PIN + (on ? "?on=" + on : ""), { cache: "no-store" }).then(function (r) { return r.json(); }).then(show, function () { show(null); }); }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#ov-pin")) ask("t"); });
   // the shortcut can also flip it from the game, so check now and then while the overlay is open
-  function tick() { if (document.getElementById("ov-pin") && /overlay/.test(location.hash)) ask(""); }
+  function tick() { if (document.getElementById("ov-pin") && document.documentElement.classList.contains("inpanel")) ask(""); }
   window.addEventListener("hashchange", tick); setInterval(tick, 5000); setTimeout(tick, 500);
 })();
 // ---------- Live game data: Star Citizen Game Telemetry via tools/telemetry/bridge.mjs (http://localhost:47801) ----------
@@ -4769,7 +4922,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     return "<div>" + l.map(function (d) { return "<p style='margin:0 0 6px'><strong>" + esc(d.name) + "</strong> " + esc(d.ip) + ", allowed " + esc(d.added) + " <button type='button' class='btn' data-forget='" + esc(d.id) + "'>Remove</button></p>"; }).join("") + "<p class='note' style='margin:0'>Remove ends its access at once. If the firewall lets in its address, Windows then asks to close that too.</p></div>";
   }
   function askShow(l) {
-    if (window !== window.top || /overlay|ping/.test(location.hash)) l = []; var b = $("askbar"), a = l[0];
+    if (window !== window.top || /ping/.test(location.hash) || document.documentElement.classList.contains("inpanel")) l = []; var b = $("askbar"), a = l[0];
     if (!a) { if (b && !b.dataset.said) b.remove(); return; } if (b && b.dataset.id === a.id) return; if (!b) { b = document.createElement("div"); b.id = "askbar"; b.className = "askbar"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "A phone wants to connect"); document.body.appendChild(b); }
     b.dataset.id = a.id; b.dataset.said = ""; b.innerHTML = "<p><strong>" + esc(a.name) + "</strong> (" + esc(a.ip) + ") wants to see your live game data and use the buttons. If it is yours, type the number it shows. If not, press No.</p><div class='rowf'><input id='ask-num' type='text' inputmode='numeric' autocomplete='off' maxlength='7' aria-label='Number on the phone' placeholder='6 digits'><button type='button' class='btn primary' data-askok='1'>Allow</button><button type='button' class='btn' data-askok='0'>No</button></div>";
   }
@@ -5374,12 +5527,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitDash(); });
   // the search panel (the overlay page) is only loaded the first time you open it
   function sideDash() {
-    var k = get("vmb-dashpanel", ""), f = $("dash-side"), d = f && f.closest(".screen2"); if (!f) return;
-    var page = k === "missions" ? "#missions" : "#overlay", w = f.contentWindow, tab;
+    var k = get("vmb-dashpanel", ""); if (k && k !== "missions") k = "search"; var f = $("dash-side"), d = f && f.closest(".screen2"); if (!f) return;
+    var page = k === "missions" ? "#missions" : "#overlay", w = f.contentWindow;
     if (k) {
       if (page === "#overlay") put("vmb-ovtab", k);
       if (!f.src) f.src = "index.html?frame=1" + page;
-      else if (f._k !== k) { try { if (w.location.hash !== page) w.location.hash = page; tab = w.document.querySelector("nav [data-ovtab='" + k + "']"); if (tab) tab.click(); } catch (e) {} }
+      else if (f._k !== k) { try { if (w.curTab() !== page.slice(1)) w.go(page.slice(1)); if (page === "#overlay") w.ovTab("search"); } catch (e) {} }
       f._k = k;
     }
     f.hidden = !k; d.classList.toggle("withside", !!k);
@@ -5402,7 +5555,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   document.addEventListener("visibilitychange", function () { if (/dash/.test(location.hash)) keepAwake(); });
   document.addEventListener("click", function (e) {
     var v = e.target.closest("[data-dashview]"); if (v) { put("vmb-dashview", v.dataset.dashview); drawDash(); return; }
-    v = e.target.closest("[data-dashpanel]"); if (v) { put("vmb-dashpanel", get("vmb-dashpanel", "") === v.dataset.dashpanel ? "" : v.dataset.dashpanel); sideDash(); return; }
+    v = e.target.closest("[data-dashpanel]"); if (v) { put("vmb-dashpanel", get("vmb-dashpanel", "") === v.dataset.dashpanel ? "" : v.dataset.dashpanel); sideDash(); if (v.dataset.dashpanel === "search" && !(window.matchMedia && matchMedia("(pointer: coarse)").matches)) try { $("dash-side").contentWindow.focus(); $("dash-side").contentDocument.getElementById("ov-q").focus(); } catch (er) {} return; }
     v = e.target.closest("[data-hstyle]"); if (v) { put("vmb-holo", v.dataset.hstyle); drawDash(); if (window.syHolo) window.syHolo(); return; }
     v = e.target.closest("[data-scan]"); if (v) { var d = v.dataset.scan, g = snap && snap.gear, p = suitPic(g); scRm = d === "ask"; scOpen = d === "open";
       if (d === "start" && g) { SC.state = "start"; SC.left = 0; scanAsk("do=start&helmet=" + (g.helmet.at === "head" ? 1 : 0) + "&wear=" + encodeURIComponent(suitWear(g).join("~"))); } else if (d === "stop") scanAsk("do=stop"); else if (d === "remove" && p) scanAsk("do=remove&id=" + p.id); drawDash(); return; }
@@ -5567,9 +5720,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (b.dataset.spotcopy != null) { var s = spots[+b.dataset.spotcopy]; if (s && navigator.clipboard) navigator.clipboard.writeText("Coordinates: x:" + s.x + " y:" + s.y + " z:" + s.z).then(function () { b.textContent = "Copied"; }); }
   });
   box.addEventListener("input", function (e) { if (e.target.matches("[data-spotpaste]") && parse(e.target.value)) took(e.target.value); });
-  // pasting /showlocation text into the overlay search box works too
+  // pasting /showlocation text into the search box works too
   var q = document.getElementById("ov-q");
-  if (q) q.addEventListener("paste", function (e) { var t = (e.clipboardData || window.clipboardData).getData("text"); if (parse(t)) { e.preventDefault(); took(t); box.scrollIntoView({ block: "nearest" }); } });
+  if (q) q.addEventListener("paste", function (e) { var t = (e.clipboardData || window.clipboardData).getData("text"); if (parse(t)) { e.preventDefault(); if (curTab() !== "overlay") go("overlay"); window.ovTab("spots"); took(t); } });
   window.addEventListener("storage", function (e) { if (e.key === "vmb-spots" || e.key === "vmb-spot-here") { spots = load("vmb-spots", []); here = load("vmb-spot-here", null); draw(); } });
   draw();
 })();
@@ -5829,7 +5982,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       (hits.length > 1 ? "<p class='src' style='margin:0'>More than one match. The one with fewer rocks is usually right; fly closer and scan to be sure.</p>" : "")
       : "<p class='none' style='margin:0'>No clean match. It may be a mixed cluster, a ship or a wreck, or the number was read mid-update. Ping again.</p>";
     if (out2) out2.innerHTML = out.innerHTML;
-    if (out3) out3.innerHTML = out.innerHTML;
+    if (out3) out3.innerHTML = out.innerHTML.replace(/data-resgo=/g, "data-ovore=").replace(/>Where it sells</g, ">Open<");
   }
   var SIGF = "all";
   try { SIGF = localStorage.getItem("vmb-sigf") || "all"; } catch (e) {}
@@ -5895,7 +6048,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function oreMiss() { var o = SIGLOC.ore, x = o && SIGX.filter(function (y) { return rowName(y) === o; })[0], h = x && spotsAt(x); if (!x || !SIGLOC.sys || h === null || h.length) return "";
     var by = {}; oresOf(x).forEach(function (n) { (spots()[n] || []).forEach(function (s) { if (!by[s[1]] || s[3] > by[s[1]].p) by[s[1]] = { p: s[3] || 0, s: s[0] }; }); });
     var best = Object.keys(by).sort(function (a, b) { return (by[b].s === SIGLOC.sys) - (by[a].s === SIGLOC.sys) || by[b].p - by[a].p; }).slice(0, 4);
-    return "<p class='none' style='margin:0 0 6px'>" + esc(o) + (/gems$/.test(o) ? " aren't listed " : " isn't listed ") + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[SIGLOC.sys]) + (placeRows().length ? ", so the table shows everything there." : ".") + (best.length ? " Try " + best.map(function (p) { return esc(p) + " (" + by[p].p + "%)"; }).join(", ") + "." : "") + "</p>"; }
+    return "<p class='none' style='margin:0 0 6px'>" + esc(o) + (/gems$/.test(o) ? " aren't listed " : " isn't listed ") + (SIGLOC.place ? "at " + esc(SIGLOC.place) : "in " + SYSNAME[SIGLOC.sys]) + (placeRows().length ? ", so the table shows everything there." : ".") + (best.length ? " Try " + best.map(function (p) { return esc(p) + (by[p].p ? " (" + by[p].p + "%)" : ""); }).join(", ") + "." : "") + "</p>"; }
   // what the picked ore sells for, the system you are in first
   function priceRange(n) { var q = resByName(n); return q && q.range && !/^no /.test(q.range) ? q.range : ""; }
   function priceBox() { var o = SIGLOC.ore, x = o && SIGX.filter(function (y) { return rowName(y) === o; })[0]; if (!x) return "";

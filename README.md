@@ -6,12 +6,14 @@ A Star Citizen fan companion for mining, selling, crafting and ship loadouts. It
 
 | Menu | Pages |
 |---|---|
-| **Start** | Task tiles, a search for ores, pages, blueprints and ships, and your home location |
+| **Start** | **Search everything**: ores, ping numbers, places, ships, parts, blueprints, missions, goods, guides and pages, all in one box. Also task tiles and your home location |
 | **Mine** | **Plan a run** (a wizard from where you are to the rock, refinery and best sell) · **Scan and crack** (ping decoder plus rock check: can your laser, modules and gadgets break this rock?) · **Spots** (best spawn rates per system, with a map) · **Playbook** (head and gadget per rock type, Golem tips, bring list) |
 | **Sell** | **My haul** (refinery, what to keep over your quality line, where each ore pays most) · **Ore prices** (spawns, sell points and refining for every resource) · **At my location** (what the station sells and buys) |
 | **Craft** | **Blueprints** (recipes, minimum quality, which missions drop them) |
 | **Ships** | **Mining ships** (Golem, Prospector, MOLE, ROC, ATLS and their laser heads) · **Shipyard** (stock loadout, upgrades, and where to buy or rent each ship) |
-| **Tools** | **Tools** (shard watch, live game data and community links) · **Overlay** (a small page to pin on top of the game: signature decoder, nearest refinery and your last ore request; open `myvers/#overlay` in its own window) · **Second screen** (a cockpit for another monitor) · the **Settings** button holds theme, clock, text size, overlay colours and what the live data shows |
+| **Tools** | **Tools** (shard watch, live game data and community links) · **Overlay** (a small window to pin on top of the game, with the same search; every page opens inside it, with a *Back* button; open `myvers/#overlay` in its own window) · **Second screen** (a cockpit for another monitor) · the **Settings** button holds theme, clock, text size, overlay colours and what the live data shows |
+
+**One search.** The same search box is on the Start page, in the overlay and in the side panel of the second screen and the phone app. Try `gold`, `7170` (a ping number), `quant 38k` (can I crack it?), `gold, quant` (ping numbers side by side), `fr66`, `golem`, `daymar` or `nyx 1`. Press `/` on any page to jump to it.
 
 Any ore name opens an ore card with where it spawns, sells and refines.
 
@@ -19,7 +21,7 @@ Any ore name opens an ore card with where it spawns, sells and refines.
 
 **Android app.** On a phone or tablet MyVers opens on the live screen: your ship, your character, the trip, the mission and the buttons, sent from your PC over home Wi-Fi. A built-in guide helps you connect. The other pages are there too and work offline. Download `MyVers.apk` on your phone from the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and open it to install.
 
-Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices and spawns change every patch, so check in game before you trust a number.
+Game data is from patch **4.10.3** (collected 26 to 28 November 2026), with the planet Nyx I added from 5.0 (23 December 2026). Prices and spawns change every patch, so check in game before you trust a number.
 
 ## Download
 
@@ -73,7 +75,7 @@ Also in the folder:
   - **Ship ports and helmet:** *Open ship ports* (also in the phone app) and the *Helmet* button on the PC press the game's own keys. The Helmet button then checks that the helmet really moved. *Emergency: put my helmet on by itself in bad air* in Settings is off by default; it works on foot only and tries at most three times.
   - **Hologram styles:** Solid, X-ray and Wireframe, for the ship and for your character.
   - **Your own armor as a hologram (PC only, optional):** *Scan my armor* on the On foot page takes pictures of your character while you turn the camera around it, and makes a turning hologram of them. It shows whenever you wear that set; other sets keep the drawn shapes. It needs Python with `pip install opencv-python numpy`, and [isnet-general-use.onnx](https://github.com/danielgatis/rembg/releases/tag/v0.0.0) (179 MB) in `tools/cutout/`. Everything runs on your PC. The pictures show Star Citizen's artwork, so keep them to yourself: they stay in `myvers/models/suits/`, which is never in Git.
-  - **Side menu:** big buttons on the right for settings, ping, search, mining, refinery, contracts and more; a second tap folds the panel away.
+  - **Side menu:** big buttons on the right for settings, ping, search, contracts and more; the search opens every other page in the same panel, and a second tap folds it away.
   - **Ping window:** a small window over the game that reads the signature number you aim at, names the ore and says it aloud. Turn on *Display Signature Values* in the game (Game Settings, Emissions HUD). It looks only at the middle of the game's picture and keeps nothing.
   - **Head tracking:** with [OpenTrack](https://github.com/opentrack/opentrack/releases) installed, *Tools* and *Settings* get a Head tracking card: pick the tracker (webcam, Tobii, Eyeware Beam, phone, infrared clip or one of your own profiles), start, stop and recenter. The Flight and On foot pages get a **Head tracker** on/off button that works with your own profiles too. The second screen gets a *Recenter view* button. MyVers makes its own OpenTrack profiles from yours and leaves yours alone. It uses Scroll Lock (recenter), right Ctrl+Insert (start) and right Ctrl+Delete (stop). In the game, set the head tracking source to TrackIR. PC only.
 
