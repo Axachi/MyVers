@@ -50,9 +50,9 @@ Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your s
 3. Open the app. Its **connect guide** shows what to do and this phone's address. On the PC, open **Tools > Live game data**, tick **Let my phone read it over home Wi-Fi**, type the phone's address and press **Let only this phone in**. Windows asks you first. The rule lets that one address reach Node.js on TCP port 47801, on private networks only.
 4. Type the **PC address** into the app and tap **Connect**. The app shows a 6-digit number: type it in MyVers on the PC. The phone and the PC must be on the same Wi-Fi, with any VPN on the phone off. **Find my phone** on Tools lists the devices on your network, for when the phone's address has changed.
 
-Away from home it works over your own [ZeroTier](https://www.zerotier.com) network: let in the phone's ZeroTier address on Tools, and type the PC's ZeroTier address into the app.
+**Away from home (optional).** At home you only need Wi-Fi. To use the app elsewhere, we suggest [ZeroTier](https://www.zerotier.com), a free app that puts your phone and PC on one private network, with nothing to open on your router. Install it on both and let both join your own network. Then open **Tools > Live game data > Away from home** on the PC, press **Allow my ZeroTier network** once (Windows Firewall also checks ZeroTier traffic, so Windows asks you first), and type the PC address shown there into the app. Only the MyVers port opens, only to your ZeroTier network, and each phone must still pair with a number.
 
-Phone access is encrypted, and every phone has its own key, so others on your Wi-Fi can neither read your data nor press a button. A wrong number refuses the phone. **Remove** on Tools ends a phone's access at once. How it works: `tools/telemetry/secure.mjs`.
+Phone access is encrypted, and every phone has its own key, so others on your Wi-Fi can neither read your data nor press a button. A wrong number refuses the phone. **Remove** on Tools ends a phone's access at once and then closes its address in Windows Firewall (Windows asks you first). **Turn ZeroTier access off** does the same for ZeroTier. How it works: `tools/telemetry/secure.mjs`.
 
 ### On a second monitor or touch screen
 

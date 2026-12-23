@@ -4719,8 +4719,15 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
 
   // ---- on the PC: does Windows Firewall let the phone in, and a phone that asks to connect
-  var FW = "", FWip = "", FWzt = "", near = null, fwErr = false, fwAt = 0;
-  function fwAsk(q, ip) { fwAt = Date.now(); return fetch("/firewall" + (q ? "?do=" + q + "&ip=" + encodeURIComponent(ip) : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { fwErr = !!o.error; FW = o.state; FWip = o.ip || ""; FWzt = o.zt || ""; drawTools(); }).catch(function () {}); }
+  var FW = "", FWip = "", FWzt = "", FWpc = "", FWzr = false, near = null, fwErr = false, fwAt = 0, ztOpen = false;
+  function fwAsk(q, ip) { fwAt = Date.now(); return fetch("/firewall" + (q ? "?do=" + q + "&ip=" + encodeURIComponent(ip) : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { fwErr = !!o.error; FW = o.state; FWip = o.ip || ""; FWzt = o.zt || ""; FWpc = o.ztpc || ""; FWzr = !!o.ztrule; drawTools(); }).catch(function () {}); }
+  // after a change Windows asks first, and the rule follows a moment later
+  function fwDo(q, ip) { return fwAsk(q, ip).then(function () { [1500, 4000].forEach(function (ms) { setTimeout(function () { if (!fwErr) fwAsk(""); }, ms); }); }); }
+  // the firewall opening that goes with a phone you remove: its own address, or the one left open once no phone is allowed
+  function fwOf(id) {
+    var l = cfg && cfg.devices || [], d = l.filter(function (x) { return x.id === id; })[0], ips = FW === "only" ? FWip.split(", ") : []; if (!d || location.hostname !== "localhost") return "";
+    return ips.indexOf(d.ip) >= 0 || FWzt === d.ip ? d.ip : l.length === 1 && ips.length === 1 ? ips[0] : "";
+  }
   function fwFind() { near = "wait"; drawTools(); fetch("/firewall?do=find", { headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) { near = o.near || []; drawTools(); }).catch(function () { near = []; drawTools(); }); }
   function nearHtml() {
     if (near === "wait") return "<p class='note' style='margin:0'>Looking for devices\u2026</p>"; if (!near) return ""; if (!near.length) return "<p class='note' style='margin:0'>No devices found. Wake your phone and check that it is on the same network.</p>";
@@ -4730,13 +4737,20 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (location.hostname !== "localhost") return ""; if (Date.now() - fwAt > 8000) setTimeout(function () { fwAsk(""); }, 0); if (!FW) return "";
     var last = cfg.devices && cfg.devices.length ? cfg.devices[cfg.devices.length - 1].ip : "";
     return "<p class='res-note' style='margin:0'>" + (FW === "only" ? "<strong>Windows Firewall lets in only " + esc(FWip) + ".</strong>" : FW === "open" ? "<strong>Windows Firewall lets every device on your home network knock.</strong> Better: let in only your phone." : "<strong>Windows Firewall stops your phone.</strong>") +
-      (FW === "public" ? " Windows also treats this network as public. If it is your home Wi-Fi, open Windows Settings, Network &amp; internet, your Wi-Fi's properties, and pick <em>Private network</em>." : "") + (FWzt ? " <strong>Over ZeroTier it lets in only " + esc(FWzt) + ".</strong>" : "") + (fwErr ? " <strong>Nothing was changed: Windows did not get your Yes, or this is not a home network address.</strong>" : "") + "</p>" +
+      (FW === "public" ? " Windows also treats this network as public. If it is your home Wi-Fi, open Windows Settings, Network &amp; internet, your Wi-Fi's properties, and pick <em>Private network</em>." : "") + (fwErr ? " <strong>The firewall was not changed: Windows did not get your Yes, or this is not a home network address.</strong>" : "") + "</p>" +
       "<div class='rowf'><div><label class='label' for='tel-ip'>Phone's address (the app shows it)</label><input id='tel-ip' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.30' value='" + esc(FW === "only" ? FWip : last) + "'></div><button type='button' class='btn" + (FW === "only" ? "" : " primary") + "' data-fwfix>Let only this phone in</button><button type='button' class='btn' data-fwfind>Find my phone</button></div>" + nearHtml() +
-      "<p class='note' style='margin:0'>For Node.js on TCP port 47801, on private networks only. Windows asks you first. A phone on your ZeroTier network can be let in as well, next to the one on Wi-Fi.</p>";
+      "<p class='note' style='margin:0'>For Node.js on TCP port 47801, on private networks only. Windows asks you first.</p>" + ztHtml();
+  }
+  function ztHtml() {   // optional: the phone away from home, over the user's own ZeroTier network
+    return "<details class='safetips' data-zt><summary>Away from home: ZeroTier (optional)" + (FWpc && FWzt ? ", ready" : "") + "</summary>" +
+      "<p class='note'>You do not need this at home. ZeroTier is a free app that puts your phone and PC on one private network wherever you are, with nothing to open on your router. " + (FWpc ? "" : "To use it, install it from <a href='https://www.zerotier.com' target='_blank' rel='noopener'>zerotier.com</a> on both, and let both join your network.") + "</p>" +
+      (!FWpc ? "" : (FWzt ? "<p class='res-note'><strong>" + (FWzt === "all" ? "Phones on your ZeroTier network can connect." : "Over ZeroTier only " + esc(FWzt) + " can connect.") + "</strong> In the app, type this PC address: <code class='big'>" + esc(FWpc) + "</code></p>" : "<p class='res-note'>ZeroTier runs on this PC, but Windows Firewall still stops the phone. Allow it once, and Windows asks you first.</p>") +
+      (FWzt === "all" ? "" : "<p><button type='button' class='btn' data-fwzt>Allow my ZeroTier network</button></p>") +
+      "<p class='note'>This opens only the MyVers port, and only to your ZeroTier network. Each phone must still show a number that you type here.</p>") + (FWzr ? "<p><button type='button' class='btn' data-fwztoff>Turn ZeroTier access off</button></p>" : "") + "</details>";
   }
   function phonesHtml() {
     var l = cfg.devices || []; if (!l.length) return "<p class='note' style='margin:0'>No phone is allowed yet.</p>";
-    return "<div>" + l.map(function (d) { return "<p style='margin:0 0 6px'><strong>" + esc(d.name) + "</strong> " + esc(d.ip) + ", allowed " + esc(d.added) + " <button type='button' class='btn' data-forget='" + esc(d.id) + "'>Remove</button></p>"; }).join("") + "</div>";
+    return "<div>" + l.map(function (d) { return "<p style='margin:0 0 6px'><strong>" + esc(d.name) + "</strong> " + esc(d.ip) + ", allowed " + esc(d.added) + " <button type='button' class='btn' data-forget='" + esc(d.id) + "'>Remove</button></p>"; }).join("") + "<p class='note' style='margin:0'>Remove ends its access at once. If the firewall lets in its address, Windows then asks to close that too.</p></div>";
   }
   function askShow(l) {
     if (window !== window.top || /overlay|ping/.test(location.hash)) l = []; var b = $("askbar"), a = l[0];
@@ -4774,7 +4788,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     h += "</div>";
     // leave the card alone while it is unchanged, or while you are typing in it
     if (box._h === h || (document.activeElement && box.contains(document.activeElement) && document.activeElement.tagName === "INPUT" && document.activeElement.type !== "checkbox")) return;
-    box._h = h; box.innerHTML = h;
+    box._h = h; box.innerHTML = h; var zd = box.querySelector("[data-zt]"); if (zd) zd.open = ztOpen;
   }
   // the cockpit shield display: the ship from above, with one arc per shield face (front, back, left, right)
   function lvlCol(v) { return v == null ? "var(--line)" : v < 25 ? "var(--bad)" : v < 50 ? "var(--copper)" : "var(--accent)"; }
@@ -5180,7 +5194,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
       "<div class='cform'><div><label class='label' for='g-url'>PC address</label><input id='g-url' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.20' value='" + esc(saved ? base.replace(/^http:\/\//, "").replace(/:47801$/, "") : "") + "'></div><button type='button' class='btn primary' data-gconnect>Connect</button></div>" +
       (reach && live ? "<p><button type='button' class='btn' data-guide='0'>Back to the live screen</button></p>" : "") +
       "<h3>On your PC</h3><ol><li>Install <strong>Node.js</strong> (nodejs.org, the LTS version) and start <strong>MyVers</strong>.</li><li>In Star Citizen: Options, <strong>Comms, FOIP, VR &amp; Head Tracking</strong>. Set <strong>Game Telemetry</strong> to Yes. To use the buttons in this app, set <strong>Game Telemetry Actions</strong> to Yes too.</li><li>Copy the <strong>Game Telemetry Passphrase</strong> there. In MyVers on the PC, open <strong>Tools, Live game data</strong>, paste it and press Save.</li><li>Right below, tick <strong>Let my phone read it over home Wi-Fi</strong>. If Windows asks about Node.js, press Cancel.</li><li>Type <strong>this phone's address</strong> there and press <strong>Let only this phone in</strong>.</li><li>The PC shows a <strong>PC address</strong>. Type it in above and tap <strong>Connect</strong>. This app then shows a number: type it on the PC.</li></ol>" +
-      "<details" + (why === "net" && saved && !reach ? " open" : "") + "><summary>It does not connect</summary><ol><li>The phone and the PC must be on the <strong>same Wi-Fi</strong>, not a guest network. Turn off any VPN on the phone, such as ExpressVPN. Away from home it works over <strong>ZeroTier</strong>: use the PC's ZeroTier address.</li><li>MyVers must be running on the PC: look for the round M icon by the clock.</li><li>Windows Firewall may block it. In MyVers on the PC, open <strong>Tools, Live game data</strong>: this phone's address must be the one let in there. It changes when the phone uses a new random MAC address. <strong>Find my phone</strong> there shows the one it has now.</li><li>The PC's address can change after a restart. Compare it with the one on the PC.</li></ol></details>" +
+      "<details" + (why === "net" && saved && !reach ? " open" : "") + "><summary>It does not connect</summary><ol><li>The phone and the PC must be on the <strong>same Wi-Fi</strong>, not a guest network. Turn off any VPN on the phone, such as ExpressVPN. </li><li>MyVers must be running on the PC: look for the round M icon by the clock.</li><li>Windows Firewall may block it. In MyVers on the PC, open <strong>Tools, Live game data</strong>: this phone's address must be the one let in there. It changes when the phone uses a new random MAC address. <strong>Find my phone</strong> there shows the one it has now.</li><li>The PC's address can change after a restart. Compare it with the one on the PC.</li></ol></details>" +
+      "<details><summary>Away from home (optional)</summary><p>At home you only need Wi-Fi. To use the app elsewhere, we suggest <strong>ZeroTier</strong>, a free app that puts your phone and PC on one private network. Nothing has to be opened on your router.</p><ol><li>Install ZeroTier on the PC and the phone (zerotier.com), and let both join your own network.</li><li>In MyVers on the PC, open <strong>Tools, Live game data, Away from home</strong> and press <strong>Allow my ZeroTier network</strong>. You do this once.</li><li>Type the PC address shown there into the box above and tap <strong>Connect</strong>.</li></ol></details>" +
       "<p><button type='button' class='btn' data-go='welcome'>Use MyVers without live data</button></p></section></div>" };
   }
   // ---- the encrypted connection to a PC on the home network; the other end, and how it works, is tools/telemetry/secure.mjs
@@ -5365,10 +5380,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
       var ab = $("askbar"), yes = t.closest("[data-askok]").dataset.askok === "1", no6 = ($("ask-num").value || "").replace(/\D/g, ""); if (yes && no6.length !== 6) { $("ask-num").focus(); return; }
       ab.dataset.said = "1"; post({ answer: { id: ab.dataset.id, num: yes ? no6 : "" } }).then(function (c) { ab.innerHTML = "<p style='margin:0'>" + (!yes ? "Refused." : c.allowed ? "<strong>Allowed.</strong> The phone connects by itself." : "<strong>That is not the number.</strong> Refused, to be safe. Tap Connect on your phone again in a minute.") + "</p>"; setTimeout(function () { ab.remove(); }, 6000); }, function () { ab.remove(); }); return;
     }
-    if (t.closest("[data-forget]")) { post({ forget: t.closest("[data-forget]").dataset.forget }); return; }
+    if (t.closest("[data-forget]")) { var gone = t.closest("[data-forget]").dataset.forget, gip = fwOf(gone); post({ forget: gone }); if (gip) fwDo("close", gip); return; }
     if (t.closest("[data-fwfind]")) { fwFind(); return; }
+    if (t.closest("[data-zt] summary")) { ztOpen = !t.closest("[data-zt]").open; return; }
     if (t.closest("[data-pickip]")) { $("tel-ip").value = t.closest("[data-pickip]").dataset.pickip; return; }
-    if (t.closest("[data-fwfix]")) { var fb = t.closest("[data-fwfix]"), fip = ($("tel-ip").value || "").trim(); if (!/^\d+\.\d+\.\d+\.\d+$/.test(fip)) { $("tel-ip").focus(); return; } fb.disabled = true; fwAsk("fix", fip).then(function () { [1500, 4000].forEach(function (ms) { setTimeout(function () { if (!fwErr) fwAsk(""); }, ms); }); }); return; }
+    if (t.closest("[data-fwfix],[data-fwzt]")) { var fb = t.closest("[data-fwfix],[data-fwzt]"), fip = fb.hasAttribute("data-fwzt") ? "zerotier" : ($("tel-ip").value || "").trim(); if (fip !== "zerotier" && !/^\d+\.\d+\.\d+\.\d+$/.test(fip)) { $("tel-ip").focus(); return; } fb.disabled = true; fwDo("fix", fip); return; }
+    if (t.closest("[data-fwztoff]")) { t.closest("[data-fwztoff]").disabled = true; fwDo("close", "zerotier"); return; }
     if (t.closest("[data-guide]")) { guide = t.closest("[data-guide]").dataset.guide === "1"; if (guide) go("dash"); drawDash(); return; }
     if (t.closest("[data-telpass]")) { var p = $("tel-pass"); if (p && p.value.trim()) post({ passphrase: p.value.trim() }); }
     else if (t.closest("[data-telsave]")) pair($("tel-url").value || DEF);

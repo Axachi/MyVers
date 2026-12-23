@@ -240,7 +240,7 @@ function Get-SuitReply($q, $r) {
   $s = Get-SuitScan; if ($err) { $s.state = "failed"; $s.why = $err }
   $s | ConvertTo-Json -Compress
 }
-# ---- phone access, the same way: /firewall tells whether Windows Firewall lets the phone in, POST /firewall?do=fix repairs it (Windows asks you first)
+# ---- phone access, the same way: /firewall tells whether Windows Firewall lets the phone in, POST /firewall?do=fix repairs it and ?do=close shuts it again (Windows asks you first)
 . (Join-Path $PSScriptRoot "phone-firewall.ps1")
 $fwExe = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 function Get-FirewallReply($q, $r) {
@@ -248,11 +248,11 @@ function Get-FirewallReply($q, $r) {
   if (-not $fwExe) { return '{"ok":true,"state":""}' }
   if ($q.QueryString["do"] -eq "find") { return (@{ ok = $true; near = @(Find-Phones) } | ConvertTo-Json -Compress -Depth 4) }
   $err = ""; $ip = [string]$q.QueryString["ip"]
-  if ($q.HttpMethod -eq "POST" -and $q.QueryString["do"] -eq "fix") {
-    if (-not (Test-HomeIp $ip)) { $err = "address" }   # it goes on an administrator's command line: nothing but a plain home address
-    else { try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'phone-firewall.ps1')`" -FwFix -FwNode `"$($fwExe.Source)`" -FwPhone $ip" } catch { $err = "declined" } }
+  if ($q.HttpMethod -eq "POST" -and $q.QueryString["do"] -in "fix", "close") {
+    if ($ip -cne "zerotier" -and -not (Test-HomeIp $ip)) { $err = "address" }   # it goes on an administrator's command line: nothing but a plain home address or the word zerotier
+    else { try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'phone-firewall.ps1')`" $(if ($q.QueryString["do"] -eq "close") { "-FwClose" } else { "-FwFix" }) -FwNode `"$($fwExe.Source)`" -FwPhone $ip" } catch { $err = "declined" } }
   }
-  @{ ok = -not $err; error = $err; state = ($f = Get-PhoneFirewall $fwExe.Source 47801).state; ip = $f.ip; zt = $f.zt } | ConvertTo-Json -Compress
+  @{ ok = -not $err; error = $err; state = ($f = Get-PhoneFirewall $fwExe.Source 47801).state; ip = $f.ip; zt = $f.zt; ztpc = $f.ztpc; ztrule = $f.ztrule } | ConvertTo-Json -Compress
 }
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
