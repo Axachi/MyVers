@@ -3,9 +3,12 @@ package space.myvers.app
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -21,6 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 
 // MyVers in a WebView. The web app is served from the APK at https://appassets.androidplatform.net/assets/myvers/,
@@ -60,10 +64,28 @@ class MainActivity : AppCompatActivity() {
         // The connect guide shows this phone's address on the home network, so you can let in just this phone on the PC.
         web.addJavascriptInterface(object {
             @JavascriptInterface
-            fun ip(): String = try {
-                NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && it.name.startsWith("wlan") }.flatMap { it.inetAddresses.toList() }
-                    .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress ?: ""
-            } catch (e: Exception) { "" }
+            fun ip(): String {
+                val found = linkedSetOf<String>()
+                // Wi-Fi first, then a VPN such as ZeroTier; never mobile data
+                try {
+                    val cm = getSystemService(ConnectivityManager::class.java)
+                    for (type in intArrayOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_ETHERNET, NetworkCapabilities.TRANSPORT_VPN)) {
+                        for (n in cm.allNetworks) {
+                            val caps = cm.getNetworkCapabilities(n) ?: continue
+                            if (!caps.hasTransport(type)) continue
+                            val links = cm.getLinkProperties(n) ?: continue
+                            for (l in links.linkAddresses) add(found, l.address)
+                        }
+                    }
+                } catch (e: Exception) { Log.w("MyVers", "networks", e) }
+                try {
+                    for (i in NetworkInterface.getNetworkInterfaces().toList()) {
+                        if (listOf("wlan", "swlan", "eth", "tun").none { i.name.startsWith(it) }) continue
+                        for (a in i.inetAddresses.toList()) add(found, a)
+                    }
+                } catch (e: Exception) { Log.w("MyVers", "interfaces", e) }
+                return found.joinToString(" or ")
+            }
         }, "MyVersPhone")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
@@ -84,6 +106,11 @@ class MainActivity : AppCompatActivity() {
             }
         })
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(home)
+    }
+
+    private fun add(list: MutableSet<String>, a: InetAddress) {
+        val ip = a.hostAddress
+        if (a is Inet4Address && a.isSiteLocalAddress && ip != null) list.add(ip)
     }
 
     private fun hideBars() = WindowInsetsControllerCompat(window, web).apply {

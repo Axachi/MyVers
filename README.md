@@ -48,7 +48,9 @@ Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your s
 1. On the phone, open the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and tap **MyVers.apk** to download it.
 2. Open the downloaded file. Android asks to allow installs from your browser: tap *Settings*, turn on *Allow from this source*, go back and tap **Install**. If Play Protect warns about an unknown app, tap *More details*, then *Install anyway*.
 3. Open the app. Its **connect guide** shows what to do and this phone's address. On the PC, open **Tools > Live game data**, tick **Let my phone read it over home Wi-Fi**, type the phone's address and press **Let only this phone in**. Windows asks you first. The rule lets that one address reach Node.js on TCP port 47801, on private networks only.
-4. Type the **PC address** into the app and tap **Connect**. The app shows a 6-digit number: type it in MyVers on the PC. The phone and the PC must be on the same Wi-Fi.
+4. Type the **PC address** into the app and tap **Connect**. The app shows a 6-digit number: type it in MyVers on the PC. The phone and the PC must be on the same Wi-Fi, with any VPN on the phone off. **Find my phone** on Tools lists the devices on your network, for when the phone's address has changed.
+
+Away from home it works over your own [ZeroTier](https://www.zerotier.com) network: let in the phone's ZeroTier address on Tools, and type the PC's ZeroTier address into the app.
 
 Phone access is encrypted, and every phone has its own key, so others on your Wi-Fi can neither read your data nor press a button. A wrong number refuses the phone. **Remove** on Tools ends a phone's access at once. How it works: `tools/telemetry/secure.mjs`.
 

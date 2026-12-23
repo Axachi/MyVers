@@ -246,12 +246,13 @@ $fwExe = Get-Command node -CommandType Application -ErrorAction SilentlyContinue
 function Get-FirewallReply($q, $r) {
   if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }
   if (-not $fwExe) { return '{"ok":true,"state":""}' }
+  if ($q.QueryString["do"] -eq "find") { return (@{ ok = $true; near = @(Find-Phones) } | ConvertTo-Json -Compress -Depth 4) }
   $err = ""; $ip = [string]$q.QueryString["ip"]
   if ($q.HttpMethod -eq "POST" -and $q.QueryString["do"] -eq "fix") {
     if (-not (Test-HomeIp $ip)) { $err = "address" }   # it goes on an administrator's command line: nothing but a plain home address
     else { try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'phone-firewall.ps1')`" -FwFix -FwNode `"$($fwExe.Source)`" -FwPhone $ip" } catch { $err = "declined" } }
   }
-  @{ ok = -not $err; error = $err; state = ($f = Get-PhoneFirewall $fwExe.Source 47801).state; ip = $f.ip } | ConvertTo-Json -Compress
+  @{ ok = -not $err; error = $err; state = ($f = Get-PhoneFirewall $fwExe.Source 47801).state; ip = $f.ip; zt = $f.zt } | ConvertTo-Json -Compress
 }
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }

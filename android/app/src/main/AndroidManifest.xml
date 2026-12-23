@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Internet: ship pictures from the wiki, and live game data from your own PC on home Wi-Fi -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To show this phone's own address in the connect guide -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:label="MyVers"
         android:icon="@mipmap/ic_launcher"
