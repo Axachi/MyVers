@@ -240,6 +240,19 @@ function Get-SuitReply($q, $r) {
   $s = Get-SuitScan; if ($err) { $s.state = "failed"; $s.why = $err }
   $s | ConvertTo-Json -Compress
 }
+# ---- phone access, the same way: /firewall tells whether Windows Firewall lets the phone in, POST /firewall?do=fix repairs it (Windows asks you first)
+. (Join-Path $PSScriptRoot "phone-firewall.ps1")
+$fwExe = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+function Get-FirewallReply($q, $r) {
+  if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }
+  if (-not $fwExe) { return '{"ok":true,"state":""}' }
+  $err = ""; $ip = [string]$q.QueryString["ip"]
+  if ($q.HttpMethod -eq "POST" -and $q.QueryString["do"] -eq "fix") {
+    if (-not (Test-HomeIp $ip)) { $err = "address" }   # it goes on an administrator's command line: nothing but a plain home address
+    else { try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'phone-firewall.ps1')`" -FwFix -FwNode `"$($fwExe.Source)`" -FwPhone $ip" } catch { $err = "declined" } }
+  }
+  @{ ok = -not $err; error = $err; state = ($f = Get-PhoneFirewall $fwExe.Source 47801).state; ip = $f.ip } | ConvertTo-Json -Compress
+}
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
 function Send-Reply($ctx) {
@@ -252,6 +265,7 @@ function Send-Reply($ctx) {
   elseif ($path -eq "/headtrack") { $b = [Text.Encoding]::UTF8.GetBytes((Get-HeadReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/power") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PowerReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/ping") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PingReply $ctx.Request $r)); $r.ContentType = "application/json" }
+  elseif ($path -eq "/firewall") { $b = [Text.Encoding]::UTF8.GetBytes((Get-FirewallReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/suitscan") { $b = [Text.Encoding]::UTF8.GetBytes((Get-SuitReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/shards.json" -or (-not $Site -and $path -eq "/")) { $b = [Text.Encoding]::UTF8.GetBytes((Get-Json)); $r.ContentType = "application/json" }
   elseif ($Site) {

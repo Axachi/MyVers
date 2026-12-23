@@ -7,14 +7,15 @@
 //   node bridge.mjs --port N   serve on another port
 //   node bridge.mjs --log F    read your gear from this Game.log (found by itself otherwise)
 //
-// Endpoints (CORS open, so the MyVers page on :47800 can read them):
+// Endpoints (on this PC only the MyVers page may read them):
 //   GET  /telemetry.json        the latest summary
 //   GET  /telemetry/stream      the same summary as Server-Sent Events, at most four times a second
-//   GET  /telemetry/config      settings status (the pairing code only to this PC)
+//        /telemetry/pair        a phone asks to connect; you allow it on this PC by typing the number it shows
+//   GET  /telemetry/config      settings status, this PC only
 //   POST /telemetry/press       a tapped button: { do: "lights", on: true }. Only the buttons in PRESS below
-//   POST /telemetry/config      this PC only: { passphrase, lan, newPair }
-// With phone access on, the server also listens on the home network, and every request from another
-// device must carry the pairing code (?key=CODE or the X-MyVers-Key header).
+//   POST /telemetry/config      this PC only: { passphrase, lan, answer, forget }
+// With phone access on, the server also listens on the home network. Another device gets nothing readable there: the stream is encrypted
+// with a key only that phone has, and a button only counts when it is sealed with it (secure.mjs).
 
 import http from "node:http";
 import os from "node:os";
@@ -22,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { makePairing, seal, unseal, sessionKeys } from "./secure.mjs";
 import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
 import { findLog, followGear } from "./gear.mjs";
@@ -34,11 +36,11 @@ const SHARDS = arg("--shards", "http://127.0.0.1:47800/shards.json");
 const SETTINGS = arg("--settings", path.join(DIR, "settings.json"));
 
 // ---------- settings
-function newPair() { return String(crypto.randomInt(100000, 1000000)); }
 function loadSettings() {
   let s = {};
   try { s = JSON.parse(fs.readFileSync(SETTINGS, "utf8")); } catch {}
-  return { passphrase: typeof s.passphrase === "string" ? s.passphrase : "", lan: !!s.lan, pair: /^\d{6}$/.test(s.pair || "") ? s.pair : newPair() };
+  return { passphrase: typeof s.passphrase === "string" ? s.passphrase : "", lan: !!s.lan,
+    devices: (Array.isArray(s.devices) ? s.devices : []).filter((d) => d && /^[0-9a-f]{16}$/.test(d.id) && Buffer.from(String(d.key), "base64").length === 32) }; // phones you allowed, each with its own key
 }
 let settings = loadSettings();
 function saveSettings() { fs.writeFileSync(SETTINGS, JSON.stringify(settings, null, 2)); }
@@ -133,7 +135,7 @@ function press(b) {
   }));
 }
 // A website you have open could reach this PC's helper too. Browsers say which site a request comes from, so a press is only
-// taken from MyVers on this PC (or from a phone with the pairing code)
+// taken from MyVers on this PC (or from a phone you allowed)
 function fromMyVers(req) {
   const home = (h) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(h || "");
   return home(req.headers.host) && (!req.headers.origin || home(req.headers.origin.replace(/^http:\/\//, "")));
@@ -272,51 +274,77 @@ function lanAddresses() {
 const isLocal = (req) => ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
 function send(res, code, body, type = "application/json") {
   res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Private-Network": "true", "Access-Control-Allow-Headers": "Content-Type, X-MyVers-Key", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
+    "Access-Control-Allow-Private-Network": "true", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
   res.end(typeof body === "string" ? body : JSON.stringify(body));
 }
-function configView(local) {
-  const urls = lanAddresses().map((a) => `http://${a}:${PORT}`);
-  return { ok: true, hasPassphrase: !!settings.passphrase, lan: settings.lan, port: PORT, urls: local ? urls : undefined, pair: local ? settings.pair : undefined, status: snap.status };
+function configView() { // only for MyVers on this PC, and never the keys
+  return { ok: true, hasPassphrase: !!settings.passphrase, lan: settings.lan, port: PORT, urls: lanAddresses().map((a) => `http://${a}:${PORT}`), status: snap.status,
+    devices: settings.devices.map((d) => ({ id: d.id, name: d.name, ip: d.ip, added: d.added })) };
 }
 function readBody(req) {
   return new Promise((ok, bad) => { let b = ""; req.on("data", (d) => { b += d; if (b.length > 4096) { bad(new Error("too big")); req.destroy(); } }); req.on("end", () => ok(b)); });
 }
 
+// ---------- phones: pairing and the encrypted connection (secure.mjs explains it)
+const pairing = makePairing({ devices: () => settings.devices, save: saveSettings });
+const phones = new Map(); // open connections
+const ipOf = (req) => String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+async function jsonBody(req) { try { return JSON.parse((await readBody(req)) || "{}") || {}; } catch { return null; } }
+// Everything another device can ask for. All of it is useless without a key you gave out: the stream is encrypted, a button must be sealed.
+async function fromPhone(req, res, url) {
+  if (!settings.lan) return send(res, 403, { ok: false, error: "off" });
+  const p = url.pathname;
+  if (p === "/telemetry/pair" && req.method === "GET") return send(res, 200, { ok: true, known: settings.devices.some((d) => d.id === url.searchParams.get("d")), ip: ipOf(req) });
+  if (p === "/telemetry/pair" && req.method === "POST") { const b = await jsonBody(req); return b ? send(res, ...pairing.request(ipOf(req), b)) : send(res, 400, { ok: false }); }
+  if (p === "/telemetry/stream") {
+    const d = settings.devices.find((x) => x.id === url.searchParams.get("d")), s = url.searchParams.get("s") || "";
+    if (!d || !/^[0-9a-f]{32}$/.test(s)) return send(res, 403, { ok: false, error: "pair" });
+    const mine = [...phones.values()].filter((x) => x.d === d.id); if (mine.length >= 4) mine[0].res.end();
+    const r = crypto.randomBytes(16).toString("hex"), k = sessionKeys(Buffer.from(d.key, "base64"), s, r), me = { d: d.id, res, k, last: 0 }; phones.set(r, me);
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true", Connection: "keep-alive" });
+    res.write("event: hello\ndata: " + r + "\n\n"); let seen = -1, n = 0, at = 0;
+    const t = setInterval(() => { if (seen === version && Date.now() - at < 5000) return; seen = version; at = Date.now(); res.write("data: " + seal(k.down, ++n, JSON.stringify(snap)) + "\n\n"); }, 250);
+    listeners.add(res); res.on("close", () => { clearInterval(t); listeners.delete(res); phones.delete(r); });
+    return;
+  }
+  if (p === "/telemetry/press" && req.method === "POST") {
+    const b = await jsonBody(req), c = b && phones.get(String(b.r)), m = c && unseal(c.k.up, c.last, b.m); if (!m) return send(res, 403, { ok: false, error: "pair" });
+    c.last = m.n; let x; try { x = JSON.parse(m.text); } catch { x = {}; }
+    return send(res, 200, { m: seal(c.k.re, m.n, JSON.stringify(await press(x || {}))) });
+  }
+  send(res, 403, { ok: false, error: "pair" });
+}
+
 async function handle(req, res) {
   if (req.method === "OPTIONS") return send(res, 204, "");
   const url = new URL(req.url, "http://x"); const local = isLocal(req);
-  if (!local) {
-    const key = url.searchParams.get("key") || req.headers["x-myvers-key"];
-    const a = Buffer.from(String(key || "")), b = Buffer.from(settings.pair);
-    if (!settings.lan || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return send(res, 403, { ok: false, error: "pair" });
-  }
+  if (!local) return fromPhone(req, res, url);
+  if (!fromMyVers(req)) return send(res, 403, { ok: false, error: "refused" }); // another web page open on this PC
   if (url.pathname === "/telemetry.json") return send(res, 200, snap);
   if (url.pathname === "/telemetry/stream") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true", Connection: "keep-alive" });
-    let seen = -1;
-    const tick = () => { if (seen !== version) { seen = version; res.write("data: " + JSON.stringify(snap) + "\n\n"); } };
+    let seen = -1, asked = -1; 
+    const tick = () => { { const l = pairing.list(), av = pairing.version(); if (asked !== av) { asked = av; res.write("event: ask\ndata: " + JSON.stringify(l) + "\n\n"); } } if (seen !== version) { seen = version; res.write("data: " + JSON.stringify(snap) + "\n\n"); } };
     tick(); const t = setInterval(tick, 250), ping = setInterval(() => res.write(": ping\n\n"), 15000);
     listeners.add(res); req.on("close", () => { clearInterval(t); clearInterval(ping); listeners.delete(res); });
     return;
   }
   if (url.pathname === "/telemetry/press") {
-    if (req.method !== "POST" || (local && !fromMyVers(req))) return send(res, 403, { ok: false, error: "refused" });
+    if (req.method !== "POST") return send(res, 403, { ok: false, error: "refused" });
     let b; try { b = JSON.parse((await readBody(req)) || "{}"); } catch { return send(res, 400, { ok: false, error: "bad json" }); }
     return send(res, 200, await press(b || {}));
   }
-  if (url.pathname === "/telemetry/config" && local && !fromMyVers(req)) return send(res, 403, { ok: false, error: "refused" }); // it holds the pairing code
-  if (url.pathname === "/telemetry/config" && req.method === "GET") return send(res, 200, configView(local));
+  if (url.pathname === "/telemetry/config" && req.method === "GET") return send(res, 200, configView());
   if (url.pathname === "/telemetry/config" && req.method === "POST") {
-    if (!local) return send(res, 403, { ok: false, error: "only on this PC" });
     let b; try { b = JSON.parse((await readBody(req)) || "{}"); } catch { return send(res, 400, { ok: false, error: "bad json" }); }
     let reconnect = false, rebind = false;
     if (typeof b.passphrase === "string") { const p = b.passphrase.trim(); if (p.length > 128 || /[^\x20-\x7e]/.test(p)) return send(res, 400, { ok: false, error: "The passphrase is up to 128 plain characters." }); settings.passphrase = p; reconnect = true; }
     if (typeof b.lan === "boolean" && b.lan !== settings.lan) { settings.lan = b.lan; rebind = true; }
-    if (b.newPair) { settings.pair = newPair(); for (const r of listeners) r.end(); }
+    const allowed = b.answer && typeof b.answer === "object" ? pairing.answer(b.answer) : undefined;
+    if (typeof b.forget === "string") { settings.devices = settings.devices.filter((d) => d.id !== b.forget); for (const c of phones.values()) if (c.d === b.forget) c.res.end(); }
     saveSettings();
     if (reconnect) { retry = 2000; connect(); }
-    send(res, 200, configView(true));
+    send(res, 200, { ...configView(), allowed });
     if (rebind) setTimeout(listen, 100);
     return;
   }

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -19,6 +20,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 // MyVers in a WebView. The web app is served from the APK at https://appassets.androidplatform.net/assets/myvers/,
 // so it works offline. It opens on the live screen, or on its connect guide until it has found the MyVers helper on your PC.
@@ -54,6 +57,14 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             userAgentString = "$userAgentString MyVersApp/${BuildConfig.VERSION_NAME}"
         }
+        // The connect guide shows this phone's address on the home network, so you can let in just this phone on the PC.
+        web.addJavascriptInterface(object {
+            @JavascriptInterface
+            fun ip(): String = try {
+                NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && it.name.startsWith("wlan") }.flatMap { it.inetAddresses.toList() }
+                    .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress ?: ""
+            } catch (e: Exception) { "" }
+        }, "MyVersPhone")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 loader.shouldInterceptRequest(request.url)

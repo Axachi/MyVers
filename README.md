@@ -47,10 +47,10 @@ Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your s
 
 1. On the phone, open the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and tap **MyVers.apk** to download it.
 2. Open the downloaded file. Android asks to allow installs from your browser: tap *Settings*, turn on *Allow from this source*, go back and tap **Install**. If Play Protect warns about an unknown app, tap *More details*, then *Install anyway*.
-3. Open the app. Its **connect guide** shows what to do. On the PC, open **Tools > Live game data** and tick **Let my phone read it over home Wi-Fi**. If Windows asks about Node.js and the firewall, allow **Private networks** only.
-4. The PC now shows a **PC address** and a 6-digit **pairing code**. Type both into the app and tap **Connect**. The phone and the PC must be on the same Wi-Fi.
+3. Open the app. Its **connect guide** shows what to do and this phone's address. On the PC, open **Tools > Live game data**, tick **Let my phone read it over home Wi-Fi**, type the phone's address and press **Let only this phone in**. Windows asks you first. The rule lets that one address reach Node.js on TCP port 47801, on private networks only.
+4. Type the **PC address** into the app and tap **Connect**. The app shows a 6-digit number: type it in MyVers on the PC. The phone and the PC must be on the same Wi-Fi.
 
-If the app gets no answer, Windows Firewall may block it: open *Windows Security > Firewall & network protection > Allow an app through firewall* and tick **Node.js JavaScript Runtime** for **Private** (program `C:\Program Files\nodejs\node.exe`, TCP port 47801).
+Phone access is encrypted, and every phone has its own key, so others on your Wi-Fi can neither read your data nor press a button. A wrong number refuses the phone. **Remove** on Tools ends a phone's access at once. How it works: `tools/telemetry/secure.mjs`.
 
 ### On a second monitor or touch screen
 
