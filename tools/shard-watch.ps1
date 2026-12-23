@@ -112,11 +112,11 @@ public static class MvApp {
   if ($exe) { Start-Process $exe -ArgumentList "--app=$base$Path" } else { Start-Process "$base$Path" }
 }
 
-# ---- the question at startup: second screen, overlay or the full app
+# ---- the question at startup: second screen, overlay, the full app or phone only
 . (Join-Path $PSScriptRoot "start-choice.ps1")
 function Open-Overlay { $c = Join-Path (Split-Path $PSScriptRoot -Parent) "start-overlay.cmd"; if (Test-Path $c) { Start-Process cmd.exe -ArgumentList "/c", "`"$c`"" -WindowStyle Hidden } else { Start-Process "$base/#overlay" } }
 function Open-Second { Start-Process powershell.exe -ArgumentList "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", "`"$PSScriptRoot\second-screen.ps1`"", "-Port", $Port -WindowStyle Hidden }
-function Open-Pick([string]$w) { if ($w -eq "second") { Open-Second } elseif ($w -eq "overlay") { Open-Overlay } elseif ($w -eq "app") { Open-App } }
+function Open-Pick([string]$w) { if ($w -eq "second") { Open-Second } elseif ($w -eq "overlay") { Open-Overlay } elseif ($w -eq "app") { Open-App } elseif ($w -eq "server") { $script:serverTip = 5 } }   # server: no window; Step-Phone tells how to connect
 $startForm = $null
 function Show-StartForm { if ($script:startForm -and -not $script:startForm.IsDisposed) { $script:startForm.Activate(); return }; $script:startForm = New-StartForm; $script:startForm.Show(); $script:startForm.Activate() }
 
@@ -125,7 +125,8 @@ if (-not $NoWatch) {
 $http = New-Object Net.HttpListener; $http.Prefixes.Add("$base/")
 try { $http.Start() } catch {
   Write-Host "MyVers is already running on $base." -ForegroundColor Cyan
-  if ($Open -eq "/") { $w = Get-StartChoice; if (-not $w) { [void](New-StartForm).ShowDialog(); $w = $script:startPick }; Open-Pick $w }
+  if ($Open -eq "/") { $w = Get-StartChoice; if (-not $w) { [void](New-StartForm).ShowDialog(); $w = $script:startPick }
+    if ($w -eq "server") { Add-Type -AssemblyName System.Windows.Forms; [void][Windows.Forms.MessageBox]::Show("MyVers is already running in the background, so your phone can connect. You can close its windows.", "MyVers", 'OK', 'Information') } else { Open-Pick $w } }
   elseif ($Open) { Open-App $Open }
   return
 }
@@ -353,6 +354,25 @@ if ($Tray) {
     }
   }
 }
+# ---- phone only (server mode): a message by the clock says what to type in the app, or what is missing. In every mode it also says
+# when a phone waits for its number and no MyVers page is open to type it in. A click on the message opens Tools
+$tipOpen = ""; $asked = 0; $phonePort = if ($env:MYVERS_TELEMETRY_PORT) { $env:MYVERS_TELEMETRY_PORT } else { 47801 }
+function Show-Tip([string]$title, [string]$text, [string]$page = "", [int]$ms = 6000) { $script:tipOpen = $page; Write-Host "$title. $text"; if ($ni) { $ni.ShowBalloonTip($ms, $title, $text, 'Info') } }
+if ($ni) { $ni.add_BalloonTipClicked({ if ($script:tipOpen) { Open-App $script:tipOpen } }) }
+function Step-Phone {
+  if (-not $script:serverTip -and -not $bridge) { return }
+  $c = $null
+  try { $q = [Net.WebRequest]::Create("http://127.0.0.1:$phonePort/telemetry/config"); $q.Proxy = $null; $q.Timeout = 1000; $a = $q.GetResponse(); try { $c = (New-Object IO.StreamReader($a.GetResponseStream())).ReadToEnd() | ConvertFrom-Json } finally { $a.Close() } } catch {}
+  if ($script:serverTip) {
+    if ($c) { $script:serverTip = 0
+      if (-not $c.hasPassphrase) { Show-Tip "Phone only: one thing missing" "MyVers needs your Game Telemetry passphrase. Click here to add it." "/#tools" 10000 }
+      elseif (-not $c.lan) { Show-Tip "Phone only: phone access is off" "Click here to turn it on under Live game data." "/#tools" 10000 }
+      else { $ips = @($c.urls | ForEach-Object { ([Uri]$_).Host }) -join " or "; Show-Tip "MyVers is ready for your phone" $(if ($ips) { "PC address for the app: $ips" } else { "This PC has no home network right now." }) "" 10000 } }
+    elseif (-not $bridge) { $script:serverTip = 0; Show-Tip "Phone only needs Node.js" "Install the LTS version from nodejs.org, then start MyVers again." "" 10000 }
+    elseif (($script:serverTip -= 1) -le 0) { Show-Tip "The live data helper does not answer" "Quit MyVers and start it again." "" 10000 }
+  }
+  if ($c) { if ($c.asks -gt $script:asked -and $c.pages -le 0) { Show-Tip "A phone wants to connect" "Click here and type the number the phone shows." "/#tools" 10000 }; $script:asked = [int]$c.asks }
+}
 function Set-TrayText([string]$t) { if ($ni) { $ni.Text = if ($t.Length -gt 63) { $t.Substring(0, 63) } else { $t } } }
 if ($all.Count) { $j = $all[$all.Count - 1]; Set-TrayText "MyVers - last shard $($j.Number) ($($j.Time.ToString('HH:mm')))" }
 
@@ -367,6 +387,7 @@ try {
     if ($ni) { [Windows.Forms.Application]::DoEvents(); Step-Start; if ([MvHot]::Hits) { [MvHot]::Hits = 0; [void](Set-Pin "t") }; if ([MvHot]::HideHits) { [MvHot]::HideHits = 0; [void](Set-Pin "" "t") } }
     if ((Get-Date) -lt $next) { continue }
     $next = (Get-Date).AddSeconds($Every)
+    Step-Phone
     if ((Get-Date).Date -ne $today) { $today = (Get-Date).Date; $since = Get-Since; $keep = @($all | Where-Object { $_.Time -ge $since }); $all.Clear(); foreach ($j in $keep) { [void]$all.Add($j) } }   # drop days older than -Days
     if (-not $log -or -not (Test-Path $log)) { continue }
     $gi = Get-Item $log; $len = $gi.Length
@@ -380,11 +401,11 @@ try {
     $before = $all.Count; $wasLeft = if ($all.Count) { $all[$all.Count - 1].Left } else { 1 }
     Read-Joins $lines $all; $was = @{}; foreach ($k in $orders.Keys) { $was[$k] = $orders[$k].Last }; Read-Orders $lines
     $new = @($orders.Keys | Where-Object { -not $was.ContainsKey($_) -or $orders[$_].Last -gt $was[$_] })
-    if ($ni -and $new.Count) { $ni.ShowBalloonTip(6000, "Refinery work order ready", ($new -join ", "), 'Info') }
+    if ($ni -and $new.Count) { $script:tipOpen = ""; $ni.ShowBalloonTip(6000, "Refinery work order ready", ($new -join ", "), 'Info') }
     for ($i = $before; $i -lt $all.Count; $i++) { $j = $all[$i]
       Write-Host ("{0}  JOINED  {1}   (region {2}, shard {3}, {4})" -f $j.Time.ToString('HH:mm:ss'), $j.Shard, $j.Region, $j.Number, $j.Server) -ForegroundColor Green
       Set-TrayText "MyVers - on shard $($j.Number) since $($j.Time.ToString('HH:mm'))"
-      if ($ni) { $ni.ShowBalloonTip(5000, "Joined shard $($j.Number)", "$($j.Shard)  $($j.Server)", 'Info') } }
+      if ($ni) { $script:tipOpen = ""; $ni.ShowBalloonTip(5000, "Joined shard $($j.Number)", "$($j.Shard)  $($j.Server)", 'Info') } }
     if ($before -and $before -eq $all.Count -and -not $wasLeft -and $all[$all.Count - 1].Left) { $j = $all[$all.Count - 1]
       Write-Host ("{0}  LEFT    {1}" -f $j.Left.ToString('HH:mm:ss'), $j.Shard) -ForegroundColor DarkYellow
       Set-TrayText "MyVers - left shard $($j.Number) at $($j.Left.ToString('HH:mm'))" }

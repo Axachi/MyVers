@@ -279,6 +279,7 @@ function send(res, code, body, type = "application/json") {
 }
 function configView() { // only for MyVers on this PC, and never the keys
   return { ok: true, hasPassphrase: !!settings.passphrase, lan: settings.lan, port: PORT, urls: lanAddresses().map((a) => `http://${a}:${PORT}`), status: snap.status,
+    asks: pairing.list().length, pages: listeners.size - phones.size, // phones waiting for their number, and MyVers pages open on this PC to type it in
     devices: settings.devices.map((d) => ({ id: d.id, name: d.name, ip: d.ip, added: d.added })) };
 }
 function readBody(req) {

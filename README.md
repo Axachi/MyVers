@@ -26,7 +26,7 @@ Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices an
 Current version: **v1.6.0** (game data from patch 4.10.3; live game data needs Alpha 5.0). Windows; Node.js is optional, for live game data. There is also an [Android app](https://github.com/Axachi/MyVers/releases/tag/android).
 
 1. **[Download MyVers](https://github.com/Axachi/MyVers/archive/refs/heads/main.zip)** and unzip it: right-click the file and pick *Extract All*.
-2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers asks where you want it: **Second screen**, **Overlay** or **Full app**. Tick *Remember this* to skip the question next time (change it with *Startup choice* on the M icon). It opens in its own window (no browser tabs), and a round **M** icon appears by the clock.
+2. In the unzipped folder, double-click **`start-myvers.cmd`**. MyVers asks where you want it: **Second screen**, **Overlay**, **Full app** or **Phone only (server mode)**, which opens no window and just sends live data to the phone app. Tick *Remember this* to skip the question next time (change it with *Startup choice* on the M icon). It opens in its own window (no browser tabs), and a round **M** icon appears by the clock.
 3. Next time, start **MyVers** from the Start menu or the desktop (added on the first start). To stop it, right-click the M icon and pick *Quit MyVers*.
 
 If Windows says it protected your PC, click *More info*, then *Run anyway*.
@@ -103,7 +103,7 @@ myvers/ships.json      ships, their components, and buy/rent prices
 tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
 tools/ship-power.ps1  presses the game's keys for the power level, chat and invite buttons
 tools/head-tracking.ps1  starts, stops and recenters OpenTrack and switches its tracker
-tools/start-choice.ps1  the question at startup: second screen, overlay or full app
+tools/start-choice.ps1  the question at startup: second screen, overlay, full app or phone only
 tools/ping-reader.ps1  reads the signature number for the Ping window
 tools/suit-scan.py, suit-scan.ps1  make a hologram of your own armor from pictures (Scan my armor)
 tools/overlay-opacity.ps1  makes the overlay window see-through
