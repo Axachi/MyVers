@@ -1,18 +1,22 @@
 // What your character wears and carries, read from Star Citizen's Game.log (telemetry has nothing about it).
 // The game writes an <AttachmentReceived> line each time an item lands in a slot, and lists the whole outfit again
-// when you spawn. There is no line for "taken off", so:
+// when you spawn. So:
+//   - a <StoreItem> line means it was put away in an inventory: it is no longer worn (it comes back if the game refuses)
 //   - an item that shows up in a new slot has left its old one (it keeps its id number)
 //   - a new full listing replaces everything: what is not in it is not worn
 import fs from "node:fs";
 import path from "node:path";
 
 const LINE = /^<(\S+?)>.*<AttachmentReceived> Player\[[^\]]*\] Attachment\[[^,\]]*, ([^,\]]*), (\d+)\] Status\[\w+\] Port\[([^\]]*)\]/;
+const STORE = /<StoreItem> Request\[(\d+)\] store '[^']*' \[(\d+)\]/, DONE = /<Player Inventory Request Complete> Request\[(\d+)\].* Result\[(\w+)\]/;
+export const wanted = (l) => l.includes("<AttachmentReceived>") || l.includes("<StoreItem>") || l.includes("<Player Inventory Request Complete>");
 const SLOTS = { Armor_Undersuit: "suit", Armor_Torso: "torso", Armor_Arms: "arms", Armor_Legs: "legs", backpack: "pack", wep_stocked_2: "gun1", wep_stocked_3: "gun2", wep_sidearm: "sidearm", utility_attach_1: "util1", utility_attach_2: "util2",
   weapon_attach_hand_right: "hand", weapon_attach_hand_left: "left", Armor_Helmet: "head", helmethook_attach: "hook" };
 const ARMOR = ["torso", "arms", "legs", "pack"];
 
 export function gearTracker() {
   let slots = {}, seen = false, batch = [], batchAt = 0;
+  const away = new Map(); // request number -> what it took off
   const cls = new Map(); // id -> class name: the game writes "Default" while an item is still loading
   function put(slot, id, name) {
     for (const k in slots) if (slots[k] && slots[k].id === id) delete slots[k];
@@ -29,6 +33,10 @@ export function gearTracker() {
   }
   return {
     line(l) {
+      let q = STORE.exec(l);
+      if (q) { flush(); for (const k in slots) if (slots[k] && slots[k].id === q[2]) { away.set(q[1], [k, slots[k]]); delete slots[k]; } return; }
+      q = DONE.exec(l);
+      if (q) { const a = away.get(q[1]); away.delete(q[1]); if (a && !/^succe/i.test(q[2]) && !slots[a[0]]) slots[a[0]] = a[1]; return; }
       const m = LINE.exec(l); if (!m) return;
       const at = Date.parse(m[1]), slot = SLOTS[m[4]] || null;
       if (at - batchAt > 700) flush();
@@ -37,7 +45,7 @@ export function gearTracker() {
       if (slot || m[4] === "Body_ItemPort") batch.push({ port: m[4], slot, id: m[3], name: cls.get(m[3]) || null });
     },
     flush,
-    reset() { slots = {}; seen = false; batch = []; batchAt = 0; cls.clear(); },
+    reset() { slots = {}; seen = false; batch = []; batchAt = 0; cls.clear(); away.clear(); },
     // null until the first full listing. helmet: where it is, and "off" when the last listing had none
     state() {
       if (!seen) return null;
@@ -71,7 +79,7 @@ export function followGear(file, onChange, every = 1000) {
       if (size > pos) {
         quiet = 0;
         const s = fs.createReadStream(file, { start: pos, end: size - 1 }), dec = new TextDecoder("utf-8");
-        for await (const part of s) { pos += part.length; const t = (rest + dec.decode(part, { stream: true })).split("\n"); rest = t.pop(); for (const l of t) if (l.includes("<AttachmentReceived>")) g.line(l); }
+        for await (const part of s) { pos += part.length; const t = (rest + dec.decode(part, { stream: true })).split("\n"); rest = t.pop(); for (const l of t) if (wanted(l)) g.line(l); }
       } else quiet++;
       if (quiet) g.flush();
       const now = g.state(), key = JSON.stringify(now);

@@ -49,7 +49,7 @@ function frame(t, first) {
     const s = t % 10, missile = fight && s > 2 && s < 7, N = "ANNUNCIATOR_STATE_NOMINAL";
     f.weapons = { weapons: [1, 2, 3, 4].map((i) => ({ name: "gun" + i, is_powered: true, ready_to_fire: i !== 4 })), countermeasures: [{ type: "COUNTERMEASURE_TYPE_DECOY", amount: 48 }, { type: "COUNTERMEASURE_TYPE_NOISE", amount: 5 }] };
     const qt = fight ? { state: "QUANTUM_TRAVEL_STATE_IDLE" } : phase === 1
-      ? { state: "QUANTUM_TRAVEL_STATE_ALIGNING", spool_ratio: (t % 10) / 10, calibration_ratio: 0.5, destination: L("NewBabbage", "New Babbage") }
+      ? { state: "QUANTUM_TRAVEL_STATE_ALIGNING", spool_ratio: (t % 10) / 10, calibration_ratio: Math.max(0, (t % 10) / 10 - 0.2) * 1.25, destination: L("NewBabbage", "New Babbage") }
       : { state: "QUANTUM_TRAVEL_STATE_TRAVELING", spool_ratio: 1, destination: L("NewBabbage", "New Babbage"), eta_seconds: 10 - (t % 10), remaining_distance_m: (10 - (t % 10)) * 25000000 };
     f.vehicle = { state: { name: SHIP, class_name: "ORIG_m80", manufacturer: "Origin Jumpworks", health: fight ? 0.2 : 0.92, shields: phase === 2 ? { level: 0, faces: [0, 0, 0, 0] } : { level: 0.54, faces: [0.9, 0.2 + 0.2 * Math.sin(t), 0.6, 0.45] },
       annunciators: { pwr: N, wpn: N, thr: N, shld: phase === 2 ? "ANNUNCIATOR_STATE_OFF" : N, cool: fight ? "ANNUNCIATOR_STATE_MINOR_ON" : N, qdrv: N, radr: N, prox: N, hit: fight ? "ANNUNCIATOR_STATE_MAJOR_ON" : N, misl: missile ? "ANNUNCIATOR_STATE_MAJOR_FLASHING" : N },

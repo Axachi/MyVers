@@ -115,11 +115,20 @@ public static class MvPin {
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
   [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-  public static List<IntPtr> Find() {
+  public static List<IntPtr> Find() { return Find("MyVers overlay"); }
+  public static List<IntPtr> Find(string prefix) {
     var hits = new List<IntPtr>();
-    EnumWindows((h, p) => { if (!IsWindowVisible(h)) return true; var sb = new StringBuilder(256); GetWindowText(h, sb, 256); if (sb.ToString().StartsWith("MyVers overlay")) hits.Add(h); return true; }, IntPtr.Zero);
+    EnumWindows((h, p) => { if (!IsWindowVisible(h)) return true; var sb = new StringBuilder(256); GetWindowText(h, sb, 256); if (sb.ToString().StartsWith(prefix)) hits.Add(h); return true; }, IntPtr.Zero);
     return hits;
   }
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+  [StructLayout(LayoutKind.Sequential)] struct MON { public int Size; public RECT All, Work; public uint Flags; }
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+  [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MON i);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  // the ping window: top right on the screen of "on" (the game), on top; WM_CLOSE closes it
+  public static void Corner(IntPtr h, IntPtr on, int w, int ht) { var i = new MON(); i.Size = Marshal.SizeOf(typeof(MON)); GetMonitorInfo(MonitorFromWindow(on, 1), ref i); SetWindowPos(h, new IntPtr(-1), i.Work.R - w - 24, i.Work.T + 60, w, ht, 0x0010); }
+  public static void Close(IntPtr h) { PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
   public static bool IsTop(IntPtr h) { return (GetWindowLong(h, -20) & 0x8) != 0; }
   // HWND_TOPMOST / HWND_NOTOPMOST, without moving, resizing or focusing the window
   public static void SetTop(IntPtr h, bool on) { SetWindowPos(h, new IntPtr(on ? -1 : -2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
@@ -157,6 +166,17 @@ function Get-PowerReply($q, $r) {
   $err = ""; if ($q.HttpMethod -eq "POST") { try { $err = [string](Send-Power $q.QueryString["do"] $Live $GameProcess) } catch { $err = "failed" } }
   @{ ok = -not $err; error = $err; can = @((Get-PowerKeys $Live).Keys) } | ConvertTo-Json -Compress
 }
+# ---- the ping window, the same way: /ping gives the numbers seen where you aim, POST /ping?do=open|close|start|stop
+. (Join-Path $PSScriptRoot "ping-reader.ps1")
+function Get-PingReply($q, $r) {
+  if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }
+  $pingBox.Asked = Get-Date
+  if ($q.HttpMethod -eq "POST") { switch ($q.QueryString["do"]) {
+    "start" { Start-PingRead $GameProcess } "stop" { Stop-PingRead }
+    "open" { Start-PingRead $GameProcess; Open-PingWindow "$base/?v=$(Get-Random)#ping" $GameProcess } "close" { Stop-PingRead; Close-PingWindow } } }
+  $bad = $pingBox.State -in "noreader", "failed"
+  @{ ok = -not $bad; error = $(if ($bad) { $pingBox.State } else { "" }); on = $pingBox.On; state = $pingBox.State; at = $pingBox.At; nums = @($pingBox.Nums); ms = $pingBox.Ms; win = [bool]($pingWait -or [MvPin]::Find("MyVers ping").Count) } | ConvertTo-Json -Compress
+}
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
 function Send-Reply($ctx) {
@@ -167,6 +187,7 @@ function Send-Reply($ctx) {
   if ($path -eq "/pin") { $on = $ctx.Request.QueryString["on"]; if ($on -notin @("1", "0", "t")) { $on = "" }; $sh = $ctx.Request.QueryString["show"]; if ($sh -notin @("1", "0", "t")) { $sh = "" }; $b = [Text.Encoding]::UTF8.GetBytes((Set-Pin $on $sh)); $r.ContentType = "application/json" }
   elseif ($path -eq "/headtrack") { $b = [Text.Encoding]::UTF8.GetBytes((Get-HeadReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/power") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PowerReply $ctx.Request $r)); $r.ContentType = "application/json" }
+  elseif ($path -eq "/ping") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PingReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/shards.json" -or (-not $Site -and $path -eq "/")) { $b = [Text.Encoding]::UTF8.GetBytes((Get-Json)); $r.ContentType = "application/json" }
   elseif ($Site) {
     $rel = if ($path -eq "/") { "index.html" } else { $path.TrimStart('/') -replace '/', '\' }
@@ -295,6 +316,7 @@ $next = (Get-Date).AddSeconds($Every)
 try {
   while (-not $quit) {
     while ($pending.Wait(150)) { $ctx = $pending.Result; $pending = $http.GetContextAsync(); try { Send-Reply $ctx } catch {} }
+    Step-PingWindow $GameProcess
     if ($ni) { [Windows.Forms.Application]::DoEvents(); if ([MvHot]::Hits) { [MvHot]::Hits = 0; [void](Set-Pin "t") }; if ([MvHot]::HideHits) { [MvHot]::HideHits = 0; [void](Set-Pin "" "t") } }
     if ((Get-Date) -lt $next) { continue }
     $next = (Get-Date).AddSeconds($Every)
@@ -320,4 +342,4 @@ try {
       Write-Host ("{0}  LEFT    {1}" -f $j.Left.ToString('HH:mm:ss'), $j.Shard) -ForegroundColor DarkYellow
       Set-TrayText "MyVers - left shard $($j.Number) at $($j.Left.ToString('HH:mm'))" }
   }
-} finally { $http.Stop(); if ($bridge -and -not $bridge.HasExited) { try { $bridge.Kill() } catch {} }; if ($ni) { $ni.Visible = $false; $ni.Dispose() } }
+} finally { Stop-PingRead; $http.Stop(); if ($bridge -and -not $bridge.HasExited) { try { $bridge.Kill() } catch {} }; if ($ni) { $ni.Visible = $false; $ni.Dispose() } }

@@ -54,6 +54,7 @@
     d = mix(d, ell(x, y, z, .222, 1.32, .012, .043, .085, .046), .03);
     d = mix(d, limb(x, y, z, EL, WR, .042, .027), .03);
     d = mix(d, ell(x, y, z, .276, 1.1, -.012, .043, .075, .045), .03);
+    if (y > .96) return d; // the hand is further down
     d = mix(d, box(x, y, z, .303, .862, .058, .017, .047, .036, .014), .025);
     // a relaxed hand: four fingers side by side, curled a little, and the thumb in front
     for (var i = 0; i < 4; i++) { var fz = .032 + i * .0175, fl = i === 0 ? .012 : i === 3 ? .006 : 0; d = mix(d, limb(x, y, z, [.304, .825, fz], [.302, .79, fz + .004], .0105, .01), .008); d = mix(d, limb(x, y, z, [.302, .79, fz + .004], [.284, .755 + fl, fz + .008], .01, .0085), .006); }
@@ -266,7 +267,8 @@
     fn(q);
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], all = [h, g];
     all.forEach(function (o) { o.t.forEach(function (t) { t.forEach(function (p) { for (var i = 0; i < 3; i++) { if (p[i] < lo[i]) lo[i] = p[i]; if (p[i] > hi[i]) hi[i] = p[i]; } }); }); });
-    var k = (stand ? .87 : 1) * Math.min(1.96 / (hi[2] - lo[2]), .96 / Math.max(hi[0], .01), (stand ? .95 : .84) / (hi[1] - lo[1])), cz = (lo[2] + hi[2]) / 2, low = stand ? -.35 : Math.max(-.33, -(hi[1] - lo[1]) * k / 2 - .02), dy = low - lo[1] * k;
+    var mid = (lo[2] + hi[2]) / 2, far = .01; all.forEach(function (o) { o.t.forEach(function (t) { t.forEach(function (p) { far = Math.max(far, Math.hypot(p[0], p[2] - mid)); }); }); }); // a wide ship keeps its corners inside the panel when it turns
+    var k = (stand ? .87 : 1) * Math.min(1.96 / (hi[2] - lo[2]), .96 / Math.max(hi[0], .01), (stand ? .95 : .84) / (hi[1] - lo[1]), 1.02 / far), cz = mid, low = stand ? -.35 : Math.max(-.33, -(hi[1] - lo[1]) * k / 2 - .02), dy = low - lo[1] * k;
     function fit(p) { return [p[0] * k, p[1] * k + dy, (p[2] - cz) * k]; }
     all.forEach(function (o) { o.t = o.t.map(function (t) { return t.map(fit); }); o.l = o.l.map(fit); });
     G = G.map(function (e) { var p = fit(e); return [p[0], p[1], p[2], e[3] * k]; });
@@ -275,20 +277,44 @@
     if (!G.length) G.push([0, 0, 0, .0001]);
     var o = done(h, g, feet && legs(feet), G); o.stand = stand; return o;
   }
-  function hullKey(S) { var H = window.MVHulls, k = H && S.name ? H.find(S.name) : ""; return k ? "hull:" + k : "ship:" + S.kind; }
+  // real ship models, only when you put them in myvers/models/ yourself (tools/ship-model.py makes them): name of the ship -> [file, 1 when it stands on the floor, turn]
+  function plain(n) { return String(n || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  var found = {};
+  function realOf(S) { // a special edition we do not know gets the model of the ship its name starts with
+    var R = W.MVModels, n = S.name; if (!R || !n) return null; if (found.of !== R) found = { of: R }; if (found[n] !== undefined) return found[n]; var p = plain(n), b = "";
+    if (!R[p]) for (var k in R) if (k.length > 8 && k.length > b.length && p.indexOf(k) === 0) b = k; return found[n] = R[p] || R[b] || null;
+  }
+  function hullKey(S) { var r = realOf(S); if (r && M["real:" + r[0]] !== false) return "real:" + r[0]; var H = window.MVHulls, k = H && S.name ? H.find(S.name) : ""; return k ? "hull:" + k : "ship:" + S.kind; }
 
   // ---------- WebGL
   var gl, cv, P = {}, M = {}, box0 = null, S = null, raf = 0, last = 0, T0 = 0, dead = false, fb = null, ed = null, drag = { yaw: 0, on: false, at: 0 }, amt = {}, view = { yaw: 0, bank: 0, pitch: 0, warp: 0, hdg: null, turn: 0 }, hit = [0, 0, 0, 0], wasFaces = null;
-  var MESH_V = "layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 vp, m; uniform vec3 eye; out vec3 N, V, W; void main(){ vec4 w = m * vec4(p,1.); W = w.xyz; N = mat3(m) * n; V = eye - w.xyz; gl_Position = vp * w; }";
+  var MESH_V = "layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 vp, m; uniform vec3 eye; uniform vec4 mo; uniform vec2 yw; uniform float gl0; out vec3 N, V, W; float hs(float n){ return fract(sin(n*12.9898)*43758.5453); }" +
+    // the figure is alive: mo = time, on, where the head looks, how deep it breathes. Everything it wears and carries moves with it
+    " vec3 ty(vec3 v, float a){ float c = cos(a), s = sin(a); return vec3(c*v.x + s*v.z, v.y, c*v.z - s*v.x); } void main(){ vec4 w = m * vec4(p,1.); N = mat3(m) * n; if (mo.y > 0.) { float c = yw.x, s = yw.y, t = mo.x; vec3 q = vec3(c*w.x - s*w.z, w.y, s*w.x + c*w.z), k = vec3(c*N.x - s*N.z, N.y, s*N.x + c*N.z);" +
+    " float br = sin(t*1.55)*mo.w, up = smoothstep(.9,1.3,q.y), ch = up*(1. - smoothstep(1.45,1.56,q.y)), ar = smoothstep(.19,.27,abs(q.x))*(1. - smoothstep(1.2,1.42,q.y))*smoothstep(.45,.75,q.y), hd = smoothstep(1.5,1.6,q.y), sd = sign(q.x);" +
+    " q.z *= 1. + .028*br*ch; q.x *= 1. + .012*br*ch*(1. - ar); q.y += .0045*br*smoothstep(1.2,1.42,q.y); float d = 1.42 - q.y; q.z += ar*d*(.045*sin(t*.8 + sd*.7) + .02*sin(t*1.7 + sd*2.)); q.x += ar*d*sd*(.02 + .02*sin(t*.63 + sd));" +
+    " float tw = up*.07*sin(t*.42); q = ty(q, tw); k = ty(k, tw); q = ty(q, hd*mo.z); k = ty(k, hd*mo.z); float sh = smoothstep(.08,.95,q.y); q.x += .017*sin(t*.42)*sh; q.y -= .003*(1. - cos(t*.84))*sh;" +
+    " w.xyz = vec3(c*q.x + s*q.z, q.y, c*q.z - s*q.x); N = vec3(c*k.x + s*k.z, k.y, c*k.z - s*k.x); } W = w.xyz; V = eye - w.xyz; gl_Position = vp * w;" +
+    // now and then the picture slips sideways for a moment, like a real projection
+    " if (gl0 > 0.) { float i = floor(mo.x*18.), y0 = .15 + 1.5*hs(floor(mo.x/7.) + 3.); gl_Position.x += gl_Position.w*gl0*(hs(i) - .35)*.05*step(abs(W.y - y0), .03 + .07*hs(i + 9.)); } }";
   // every colour is written as (colour * strength, strength) and added up; the last step turns that into a see-through picture
   var MESH_F = "in vec3 N, V, W; uniform vec3 col; uniform vec4 k; uniform float t, sweep, lines, form; out vec4 o; void main(){ vec3 n = normalize(N), v = normalize(V); float f = abs(dot(n,v)), rim = pow(1.-f, k.z);" +
-    " float sc = mix(.14, .05, form), scan = 1. - sc + sc * sin(W.y * lines - t * 3.); float d = W.y - sweep, band = exp(-d*d*420.) + .35 * smoothstep(-.35,0.,d) * step(d,0.); float lit = .5 + .5 * dot(n, normalize(vec3(.35,.8,.5)));" +
-    " float a = (k.x * mix(.55 + .75*lit, .02 + 1.75*lit*lit*lit, form) + k.y * rim) * scan + band * (.12 + .5*rim) * step(.02, k.y); a *= k.w; vec3 c = mix(col, vec3(1), clamp(rim*rim*.55 + band*.12, 0., .7)); o = vec4(c*a, a); }";
+    " float sc = mix(.14, .27, form), scan = 1. - sc + sc * sin(W.y * lines - t * 3.); float d = W.y - sweep, band = exp(-d*d*420.) + .35 * smoothstep(-.35,0.,d) * step(d,0.); float lit = .5 + .5 * dot(n, normalize(vec3(.35,.8,.5)));" +
+    " float sd = max(dot(n, normalize(vec3(-.8,.25,.35))), 0.), lo = max(-n.y, 0.) * .5 + smoothstep(.8, 0., W.y) * .3; float a = (k.x * mix(.55 + .75*lit, .02 + 1.75*lit*lit*lit, form) + form * step(.02, k.y) * (.62*sd*sd*sd + .1*lo) + k.y * rim) * scan * (1. - form*.12*step(.93, fract(sin(floor(t*12.))*437.5))) + band * (.12 + .5*rim) * step(.02, k.y); a *= k.w; vec3 c = mix(col, vec3(1), clamp(rim*rim*.55 + band*.12, 0., .7)); o = vec4(c*a, a); }";
+  // the figure: dark inside, a strong light from behind on one side, a weak one on the other, crisp scan lines
+  var SUIT_F = "in vec3 N, V, W; uniform vec3 col; uniform vec4 k; uniform float t, sweep, lines; out vec4 o; void main(){ vec3 n = normalize(N), v = normalize(V); if (dot(n,v) < 0.) n = -n; float f = dot(n,v), rim = pow(1.-f, 3.);" +
+    " float key = max(dot(n, normalize(vec3(.86,.3,.02))), 0.), side = max(dot(n, normalize(vec3(-.93,.12,.1))), 0.), front = max(dot(n, normalize(vec3(.42,.62,.66))), 0.);" +
+    " float lit = .95*pow(key,2.2) + .34*pow(side,3.) + .24*pow(front,6.) + .05*max(n.y,0.); float s = sin(W.y*lines - t*2.5), scan = mix(.5, 1., smoothstep(-.55,.25,s));" +
+    " float d = W.y - sweep, band = exp(-d*d*900.) * .16 * step(.05, k.y); float a = (.035 + k.x*.35 + step(.05,k.y)*lit + k.y*.62*rim) * scan * (1. - .1*step(.94, fract(sin(floor(t*12.))*437.5))) + band; a *= k.w;" +
+    " vec3 deep = mix(col*col, col, .35), c = mix(deep, col, smoothstep(.04,.4,a)); c = mix(c, vec3(1), smoothstep(.62,1.25,a)*.6); o = vec4(c*a, min(1., a + .1*k.w*step(.05,k.y))); }";
+  // a real ship model: a solid, dark body with light from above and one side, so every panel shows
+  var REAL_F = "in vec3 N, V, W; uniform vec3 col; uniform vec4 k; uniform float t, lines; out vec4 o; void main(){ vec3 n = normalize(N), v = normalize(V); if (dot(n,v) < 0.) n = -n; float f = dot(n,v), rim = pow(1.-f, 2.6);" +
+    " float a = .12 + .62*pow(max(dot(n, normalize(vec3(.6,.7,.3))), 0.), 1.8) + .13*max(dot(n, normalize(vec3(-.9,.15,.4))), 0.) + .4*rim; a *= (.9 + .1*sin(W.y*lines - t*3.)) * k.w; vec3 c = mix(col*mix(.55, 1., smoothstep(.05,.5,a)), vec3(1), smoothstep(.6,1.2,a)*.5); o = vec4(c*a, min(1., a + .35*k.w)); }";
   // the suit's drawn lines: its directions and distances go into a picture of their own, and every sudden change there becomes a line
   var EDGE_F = "in vec3 N, V, W; uniform vec3 eye; uniform float id; out vec4 o; void main(){ vec3 n = normalize(N); if (dot(n,V) < 0.) n = -n; float d = clamp((length(V) - id) * .5 + .5, 0., 1.) * 255.; o = vec4(n.xz * .5 + .5, floor(d) / 255., fract(d)); }";
   var INK_F = "in vec2 u; uniform sampler2D s; uniform vec3 col; uniform vec2 d; uniform float a; out vec4 o; vec4 g(vec2 p){ vec4 c = texture(s, p); return vec4(c.xy * 2. - 1., (c.z * 255. + c.w) / 255. * 2., 0.); }" +
-    " float e(vec2 p){ vec4 c = g(p), l = g(p - vec2(d.x,0.)), r = g(p + vec2(d.x,0.)), b = g(p - vec2(0.,d.y)), t = g(p + vec2(0.,d.y)); float n = max(length(l.xy - r.xy), length(b.xy - t.xy)), z = max(abs(l.z + r.z - 2.*c.z), abs(b.z + t.z - 2.*c.z)); return max(smoothstep(.28, .85, n) * .8, smoothstep(.012, .03, z)); }" +
-    " void main(){ vec2 h = d * .5; float i = (e(u + h*vec2(.5,.5)) + e(u + h*vec2(-.5,.5)) + e(u + h*vec2(.5,-.5)) + e(u + h*vec2(-.5,-.5))) * .25 * a; o = vec4(mix(col, vec3(1), .35) * i, i); }";
+    " float e(vec2 p){ vec4 c = g(p), l = g(p - vec2(d.x,0.)), r = g(p + vec2(d.x,0.)), b = g(p - vec2(0.,d.y)), t = g(p + vec2(0.,d.y)); float n = max(length(l.xy - r.xy), length(b.xy - t.xy)), z = max(abs(l.z + r.z - 2.*c.z), abs(b.z + t.z - 2.*c.z)); return max(smoothstep(.42, 1.15, n) * .55, smoothstep(.014, .04, z) * .8); }" +
+    " void main(){ vec2 h = d * .5; float i = (e(u + h*vec2(.5,.5)) + e(u + h*vec2(-.5,.5)) + e(u + h*vec2(.5,-.5)) + e(u + h*vec2(-.5,-.5))) * .25 * a; o = vec4(mix(col, vec3(1), .18) * i, i); }";
   var LINE_V = "layout(location=0) in vec3 p; uniform mat4 vp, m; void main(){ gl_Position = vp * m * vec4(p,1.); gl_Position.z -= .0006 * gl_Position.w; }";
   var FLAT_F = "uniform vec3 col; uniform float a; out vec4 o; void main(){ o = vec4(col*a, a); }";
   // the light ring on the floor
@@ -309,7 +335,7 @@
   var STAR_F = "in float b; uniform vec3 col; uniform float a; out vec4 o; void main(){ float i = b*a; o = vec4(mix(col,vec3(1),.45)*i, i); }";
   var QUAD_V = "out vec2 u; void main(){ u = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(u*2.-1., 0., 1.); }";
   var BLUR_F = "in vec2 u; uniform sampler2D s; uniform vec2 d; out vec4 o; void main(){ o = texture(s,u)*.227; o += (texture(s,u+d*1.385)+texture(s,u-d*1.385))*.316; o += (texture(s,u+d*3.231)+texture(s,u-d*3.231))*.0703; }";
-  var LAST_F = "in vec2 u; uniform sampler2D s, g; uniform float light; out vec4 o; void main(){ vec4 c = texture(s,u) + texture(g,u)*mix(.7,.25,light); float a = clamp(c.a, 0., 1.); vec3 h = c.rgb / max(c.a, .001); vec3 r = mix(c.rgb, h*a, light); o = vec4(min(r, vec3(1)), max(a*mix(.8,1.,light), 0.)); o.rgb = mix(o.rgb, min(o.rgb, vec3(o.a)), light); }";
+  var LAST_F = "in vec2 u; uniform sampler2D s, g; uniform float light, glow; out vec4 o; void main(){ vec4 c = texture(s,u) + texture(g,u)*glow; float a = clamp(c.a, 0., 1.); vec3 h = c.rgb / max(c.a, .001); vec3 r = mix(c.rgb, h*a, light); o = vec4(min(r, vec3(1)), max(a*mix(.8,1.,light), 0.)); o.rgb = mix(o.rgb, min(o.rgb, vec3(o.a)), light); }";
 
   function prog(v, f) {
     var p = gl.createProgram(), u = {}, n, i;
@@ -326,6 +352,22 @@
     if (m.idx) buf(gl.ELEMENT_ARRAY_BUFFER, m.idx); gl.bindVertexArray(null);
     if (m.line && m.line.length) o.line = up({ pos: m.line }); return o;
   }
+  // a model file: points and directions as small whole numbers, triangles, and the edge lines. Scaled the way recipe() scales our own shapes
+  function real(b, stand, spin) {
+    var d = new DataView(b), n = d.getUint32(4, true), t = d.getUint32(8, true), l = d.getUint32(12, true); if (d.getUint32(0, true) !== 0x314d564d || b.byteLength !== 16 + n * 12 + t * 12 + l * 4) throw Error("not a ship model");
+    var pos = new Int16Array(b, 16, n * 4), nor = new Int8Array(b, 16 + n * 8, n * 4), i, x, y, z, far = .01, hx = .01, lo = 9, hi = -9, zl = .01, U = 1 / 32767, c = Math.cos(spin || 0), s = Math.sin(spin || 0);
+    for (i = 0; i < n * 4; i += 4) { x = pos[i] * U; y = pos[i + 1] * U; z = pos[i + 2] * U; far = Math.max(far, x * x + z * z); hx = Math.max(hx, Math.abs(c * x + s * z)); zl = Math.max(zl, Math.abs(c * z - s * x)); if (y < lo) lo = y; if (y > hi) hi = y; }
+    var k = (stand ? .87 : 1) * Math.min(.98 / zl, .96 / hx, (stand ? .95 : .84) / (hi - lo), 1.02 / Math.sqrt(far)), dy = (stand ? -.35 : Math.max(-.33, -(hi - lo) * k / 2 - .02)) - lo * k;
+    // how crowded the model is: many small parts would burn out to white, so their lines and surfaces shine less
+    var tri = new Uint32Array(b, 16 + n * 12, t * 3), ln = new Uint32Array(b, 16 + n * 12 + t * 12, l), len = 0, area = 0, q = k * U, p, r, v, ux, uy, uz, vx, vy, vz;
+    for (i = 0; i < l; i += 2) { p = ln[i] * 4; r = ln[i + 1] * 4; len += Math.hypot(pos[p] - pos[r], pos[p + 1] - pos[r + 1], pos[p + 2] - pos[r + 2]); }
+    for (i = 0; i < t * 3; i += 3) { p = tri[i] * 4; r = tri[i + 1] * 4; v = tri[i + 2] * 4; ux = pos[r] - pos[p]; uy = pos[r + 1] - pos[p + 1]; uz = pos[r + 2] - pos[p + 2]; vx = pos[v] - pos[p]; vy = pos[v + 1] - pos[p + 1]; vz = pos[v + 2] - pos[p + 2]; area += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; }
+    var room = 8 * hx * zl * k * k; len *= q / room; area *= q * q / room;
+    var o = { n: t * 3, idx: true, thin: Math.min(1, Math.pow(80 / len, .8)), thick: Math.min(1, Math.pow(1.5 / area, .8)), va: gl.createVertexArray(), edges: { n: l, va: gl.createVertexArray() } }, vb = [buf(gl.ARRAY_BUFFER, pos), buf(gl.ARRAY_BUFFER, nor)];
+    [[o.va, tri], [o.edges.va, ln]].forEach(function (g) {
+      gl.bindVertexArray(g[0]); gl.bindBuffer(gl.ARRAY_BUFFER, vb[0]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.SHORT, true, 8, 0); gl.bindBuffer(gl.ARRAY_BUFFER, vb[1]); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 4, 0); buf(gl.ELEMENT_ARRAY_BUFFER, g[1]); }); gl.bindVertexArray(null);
+    return { real: true, stand: !!stand, hull: o, fit: chain(move(0, dy, 0), ry(spin || 0), size(k)), glow: null };
+  }
   // meshes are made one at a time, so the page never stalls for long
   var MAKE = {
     rifle: function () { return net(rifle, [-.04, -.16, -.37], [.04, .12, .62], .007); }, pistol: function () { return net(pistol, [-.035, -.11, -.08], [.035, .07, .17], .006); }
@@ -341,7 +383,9 @@
   }
   function make() {
     if (making || !S || dead) return; var k = (S.kind === "suit" ? dress() : [hullKey(S)]).find(function (x) { return !M[x]; }); if (!k) return;
-    making = true; setTimeout(function () { making = false; if (dead) return;
+    making = true;
+    if (k.indexOf("real:") === 0) { var w = realOf(S); fetch("models/" + w[0]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!dead) M[k] = real(b, w[1], w[2]); }).catch(function () { M[k] = false; }).then(function () { making = false; make(); }); return; } // without its file the ship gets our own shape
+    setTimeout(function () { making = false; if (dead) return;
       if (k.indexOf("p:") === 3 || k.indexOf("l:") === 3) { var f = k[0] === "h" ? recipe(window.MVHulls.get(k.slice(5))) : SHIPS[k.slice(5)](); M[k] = { stand: f.stand, hull: up(f.hull), glass: up(f.glass), legs: f.legs && up(f.legs), glow: up({ pos: f.glow }) }; } else M[k] = up(MAKE[k] ? MAKE[k]() : A.make(k));
       make(); }, 0);
   }
@@ -363,7 +407,7 @@
   function setup() {
     cv = document.createElement("canvas"); cv.className = "h3d"; cv.setAttribute("aria-hidden", "true");
     gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return false;
-    P.mesh = prog(MESH_V, MESH_F); P.line = prog(LINE_V, FLAT_F); P.edge = prog(MESH_V, EDGE_F); P.ink = prog(QUAD_V, INK_F); P.disc = prog(DISC_V, DISC_F); P.wall = prog(WALL_V, WALL_F); P.dust = prog(DUST_V, DUST_F); P.star = prog(STAR_V, STAR_F); P.blur = prog(QUAD_V, BLUR_F); P.last = prog(QUAD_V, LAST_F);
+    P.mesh = prog(MESH_V, MESH_F); P.suit = prog(MESH_V, SUIT_F); P.real = prog(MESH_V, REAL_F); P.line = prog(LINE_V, FLAT_F); P.edge = prog(MESH_V, EDGE_F); P.ink = prog(QUAD_V, INK_F); P.disc = prog(DISC_V, DISC_F); P.wall = prog(WALL_V, WALL_F); P.dust = prog(DUST_V, DUST_F); P.star = prog(STAR_V, STAR_F); P.blur = prog(QUAD_V, BLUR_F); P.last = prog(QUAD_V, LAST_F);
     M.none = gl.createVertexArray();
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); dead = true; cancelAnimationFrame(raf); raf = 0; if (W.MVHolo.onlost) W.MVHolo.onlost(); });
     cv.addEventListener("pointerdown", function (e) { drag.on = true; drag.x = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -386,12 +430,13 @@
     if (!drag.on && now2() - drag.at > 6000) drag.yaw += (Math.round(drag.yaw / (Math.PI * 2)) * Math.PI * 2 - drag.yaw) * Math.min(1, dt * 1.5); // turns back by itself
     target(w, h);
     // the camera: a little above, far enough back that everything fits
-    var pitch = suit ? .13 : .47, hh = suit ? 1 : .74, hw = suit ? .52 : 1.02, dist = Math.max(hh / Math.tan(fov / 2), hw / Math.tan(fov / 2) / asp) + (suit ? .3 : .3), mid = suit ? .93 : -.02;
+    var pitch = suit ? .13 : .47, hh = suit ? .97 : .74, hw = suit ? .5 : 1.02, dist = Math.max(hh / Math.tan(fov / 2), hw / Math.tan(fov / 2) / asp) + (suit ? .14 : .3), mid = suit ? .93 : -.02;
     eye = [0, mid + Math.sin(pitch) * dist, Math.cos(pitch) * dist]; vp = chain(persp(fov, asp, .1, 40), move(0, 0, -dist), rx(pitch), move(0, -mid, 0));
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.bindVertexArray(M.none);
-    function use(p, col, a) { gl.useProgram(P[p].p); var u = P[p].u; if (u.vp) gl.uniformMatrix4fv(u.vp, false, vp); if (u.t) gl.uniform1f(u.t, t); if (u.col) gl.uniform3fv(u.col, col); if (u.a && a != null) gl.uniform1f(u.a, a); return u; }
+    function use(p, col, a) { gl.useProgram(P[p].p); var u = P[p].u; if (u.mo) { gl.uniform4f(u.mo, t, suit && !still ? 1 : 0, look, S.bpm > 100 ? 1.5 : 1); gl.uniform2f(u.yw, Math.cos(turn), Math.sin(turn)); gl.uniform1f(u.gl0, suit && !still && t % 7 < .3 ? 1 : 0); } if (u.vp) gl.uniformMatrix4fv(u.vp, false, vp); if (u.t) gl.uniform1f(u.t, t); if (u.col) gl.uniform3fv(u.col, col); if (u.a && a != null) gl.uniform1f(u.a, a); return u; }
+    var turn = drag.yaw + (still ? .45 : .35 + t * .24), look = still ? 0 : .42 * Math.sin(t * .37) * Math.sin(t * .23 + 1); // a slow turn all the way round, looking about
     var u, floor = suit ? -.005 : -.36, warp = suit ? 0 : ease("warp", S.quantum ? 1 : 0, dt, 1.6);
     if (warp > .01) { u = use("star", acc, warp * .9); gl.drawArrays(gl.LINES, 0, 260); }
     u = use("disc", acc); gl.uniform2f(u.at, floor, 0); gl.uniform1f(u.r, suit ? .6 : 1.26); gl.uniform1f(u.mode, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -402,14 +447,14 @@
     function part(k, m, col, fill, rim, pw, a) { if (L && suit) fill += col === acc ? .3 : .22; k = typeof k === "string" ? M[k] : k; if (k && a > .01) parts.push([k, m, col, [fill, rim, pw, a]]); }
     var ship = !suit && M[hullKey(S)], stands = ship && ship.stand != null ? ship.stand : S.kind === "rover" || S.kind === "mech"; // those two stand on the floor: no floating, no nose up
     if (suit) {
-      m0 = ry(drag.yaw + (still ? .45 : .35 + Math.sin(t * .32) * .75)); sweep = -.2 + (t * .42 % 2.6); var g = S.gear || {}, a = {}, hm = g.helmet, hp, at = function (x, y, z) { var q = A ? A.pose(x, y, z) : [x, y, z]; return move(q[0], q[1], q[2]); };
+      m0 = ry(turn); sweep = -.2 + (t * .42 % 2.6); var g = S.gear || {}, a = {}, hm = g.helmet, hp, at = function (x, y, z) { var q = A ? A.pose(x, y, z) : [x, y, z]; return move(q[0], q[1], q[2]); };
       ["torso", "arms", "legs", "pack", "gun1", "gun2", "sidearm", "hand"].forEach(function (k) { a[k] = ease(k, g[k] || (worn.all && g.torso && (k === "arms" || k === "legs")) ? 1 : 0, dt, 3); });
       if (M[worn.body]) worn.shown = worn.body; part(worn.shown, m0, tint, .07, .75 - .2 * a.torso, 1.9, 1);
-      part(worn.torso, m0, acc, .15, 1.25, 1.55, a.torso); part(worn.arms, m0, acc, .15, 1.25, 1.55, a.arms); part(worn.legs, m0, acc, .15, 1.25, 1.55, a.legs);
-      part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .13, 1.1, 1.6, a.pack);
+      part(worn.torso, m0, acc, .07, 1.05, 1.7, a.torso); part(worn.arms, m0, acc, .07, 1.05, 1.7, a.arms); part(worn.legs, m0, acc, .07, 1.05, 1.7, a.legs);
+      part(worn.pack, mul(m0, move(0, 1.31, -.2)), acc, .06, .95, 1.75, a.pack);
       if (hm === "head" || hm === "left" || hm === "hand" || hm === "hook") { // on the head, in a hand or hanging from the belt
-        hp = hm === "head" ? m0 : chain(m0, hm === "hook" ? chain(move(-.215, .9, -.06), ry(-1.3), rz(.25)) : chain(at(hm === "left" ? .33 : -.33, .66, .1), ry(hm === "left" ? .6 : -.6), rx(.25)), size(.96), move(0, -1.69, 0));
-        part(worn.helmet, hp, acc, .15, 1.25, 1.55, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .05 : .55, clear ? .9 : .9, clear ? 1.8 : 1.2, 1); }
+        hp = hm === "head" ? m0 : chain(m0, hm === "hook" ? chain(move(.215, .9, -.06), ry(1.3), rz(-.25)) : chain(at(hm === "left" ? .33 : -.33, .66, .1), ry(hm === "left" ? .6 : -.6), rx(.25)), size(.96), move(0, -1.69, 0));
+        part(worn.helmet, hp, acc, .07, 1.05, 1.7, 1); var clear = worn.visor && A.glass(worn.visor) === "clear"; part(worn.visor, hp, hm === "head" ? acc : tint, clear ? .05 : .55, clear ? .9 : .9, clear ? 1.8 : 1.2, 1); }
       var back = -.155 - .13 * a.pack; // longer guns hang on the back, outside the pack
       part("rifle", chain(m0, move(-.1, 1.12, back), rz(.2), rx(-Math.PI / 2), rz(Math.PI / 2)), tint, .22, .9, 1.6, a.gun1); part("rifle", chain(m0, move(.1, 1.12, back - .012), rz(-.2), rx(-Math.PI / 2), rz(-Math.PI / 2)), tint, .22, .9, 1.6, a.gun2);
       part("pistol", chain(m0, at(-.215, .78, .0), rx(1.45), rz(0)), tint, .24, .9, 1.6, a.sidearm); part(g.small ? "pistol" : "rifle", chain(m0, at(-.302, .87, .08), rx(.5), ry(.12)), tint, .3, 1.1, 1.5, a.hand);
@@ -419,21 +464,25 @@
       var bank = ease("bank", still ? 0 : Math.max(-.6, Math.min(.6, view.turn * .03)), dt, 2), nose = ease("nose", still ? 0 : Math.max(-.32, Math.min(.32, Math.atan2(S.vs || 0, Math.max(60, S.speed || 0)) * .6)), dt, 1.5);
       m0 = chain(ry(drag.yaw), ry(Math.PI + .62 + (still ? 0 : Math.sin(t * .16) * .3) * (1 - warp) - warp * .22), stands ? move(0, .005, 0) : move(0, still ? .04 : .04 + Math.sin(t * .9) * .012, 0), rx(stands ? 0 : -nose), rz(stands ? 0 : bank * (S.kind === "capital" ? .35 : 1)), size(.98)); sweep = -9;
       var sw = still ? -9 : Math.sin(t * .5) * .8; view.sweep = sw; var legs = ease("legs3", S.gear3 || 0, dt, 2.2);
-      if (ship) part(ship.hull, m0, tint, .06, .85, 1.9, 1); if (ship) part(ship.glass, m0, acc, .3, .8, 1.5, 1); if (ship) part(ship.legs, mul(m0, move(0, .1 * (1 - legs), 0)), tint, .2, .8, 1.6, legs);
+      if (ship) part(ship.hull, ship.fit ? mul(m0, ship.fit) : m0, tint, .06, .85, 1.9, 1); if (ship) part(ship.glass, m0, acc, .3, .8, 1.5, 1); if (ship) part(ship.legs, mul(m0, move(0, .1 * (1 - legs), 0)), tint, .2, .8, 1.6, legs);
     }
     gl.disable(gl.CULL_FACE);
-    function each(xray, solid) { u = use("mesh", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.sweep, sweep); gl.uniform1f(u.form, suit ? 1 : 0); gl.uniform1f(u.lines, Math.min(suit ? 420 : 260, h * .45)); parts.forEach(function (p) { if (solid && p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform3fv(u.col, p[2]); var k = p[3]; gl.uniform4f(u.k, xray ? .012 : k[0], xray ? (suit ? .035 : .13) : k[1], xray ? k[2] + .6 : k[2], k[3]); gl.bindVertexArray(p[0].va); if (p[0].idx) gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, p[0].n); }); }
-    each(true);                                                                 // faintly through everything
+    var style = suit ? "solid" : S.style === "xray" || S.style === "wire" ? S.style : "solid", model = ship && ship.real, near = Math.max(.45, Math.min(1, Math.min(w, h * 1.4) / 850)); // lines stay one dot wide, so a small picture needs weaker ones
+    function each(xray, solid) { u = use(suit ? "suit" : model && !xray ? "real" : "mesh", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.sweep, sweep); if (!suit) gl.uniform1f(u.form, 0); gl.uniform1f(u.lines, suit ? Math.min(450, h * .62) : Math.min(260, h * .45)); parts.forEach(function (p) { if (solid && p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform3fv(u.col, p[2]); var k = p[3]; gl.uniform4f(u.k, xray ? .012 : k[0], xray ? (suit ? .035 : model ? .13 * p[0].thick : style === "xray" ? .42 : .13) : k[1], xray ? k[2] + .6 : k[2], k[3]); gl.bindVertexArray(p[0].va); if (p[0].idx) gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.TRIANGLES, 0, p[0].n); }); }
+    function edges(a) { u = use("line", tint); parts.forEach(function (p) { var e = p[0].edges || p[0].line; if (!e) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform1f(u.a, a * p[3][3] * (p[0].thin ? p[0].thin * near : 1)); gl.bindVertexArray(e.va); if (p[0].edges) gl.drawElements(gl.LINES, e.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(gl.LINES, 0, e.n); }); }
+    if (style === "xray") { each(true); edges(model ? .07 : .3); }              // everything shines through
+    else if (style === "wire") edges(model ? .05 : .16);                        // the lines behind, faintly
+    else if (!model) each(true);                                                // faintly through everything
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); each(false, suit); // what is in front
     gl.colorMask(true, true, true, true); gl.depthMask(false);
-    if (suit) { gl.blendColor(.4, .4, .4, .4); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit hides most of what is behind it
-    each(false);    // and that part drawn brightly
+    if (suit || (model && style === "solid")) { gl.blendColor(.1, .1, .1, .1); gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR); each(false, true); gl.blendFunc(gl.ONE, gl.ONE); } // the suit, or a real ship, hides most of what is behind it
+    if (style === "solid") each(false);    // and that part drawn brightly
     if (ship) {
-      u = use("line", tint, .62); parts.forEach(function (p) { if (!p[0].line) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.uniform1f(u.a, .6 * p[3][3]); gl.bindVertexArray(p[0].line.va); gl.drawArrays(gl.LINES, 0, p[0].line.n); });
-      var burn = ease("burn", S.quantum ? 1.6 : S.boost ? 1.3 : S.speed ? .35 + Math.min(.5, S.speed / 900) : .08, dt, 3); u = use("line", acc.map(function (c) { return c * .5 + .5; }), burn * (still ? 1 : .9 + .1 * Math.sin(t * 31))); gl.uniformMatrix4fv(u.m, false, m0); gl.bindVertexArray(ship.glow.va); gl.drawArrays(gl.TRIANGLES, 0, ship.glow.n);
+      if (style === "wire") edges(model ? .55 : .85); else if (style === "solid") edges(model ? .5 : .6);
+      var burn = ease("burn", S.quantum ? 1.6 : S.boost ? 1.3 : S.speed ? .35 + Math.min(.5, S.speed / 900) : .08, dt, 3); u = use("line", acc.map(function (c) { return c * .5 + .5; }), burn * (still ? 1 : .9 + .1 * Math.sin(t * 31))); gl.uniformMatrix4fv(u.m, false, m0); if (ship.glow) { gl.bindVertexArray(ship.glow.va); gl.drawArrays(gl.TRIANGLES, 0, ship.glow.n); }
     }
     gl.bindVertexArray(M.none);
-    if (suit) { u = use("wall", acc); gl.uniform4f(u.g, 0, Math.PI * 2, .43, .5); gl.uniform2f(u.h, floor, 1.5); gl.uniform4f(u.k, 0, .08, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 82); }
+    if (suit) { u = use("wall", acc.map(function (c) { return c * c; })); gl.uniform4f(u.g, 0, Math.PI * 2, .43, .5); gl.uniform2f(u.h, floor, 1.5); gl.uniform4f(u.k, 0, .03, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 82); }
     else walls();
     gl.disable(gl.DEPTH_TEST);
     if (suit) ink();
@@ -442,7 +491,7 @@
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.t[0].f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(P.blur.p); gl.uniform1i(P.blur.u.s, 0);
     [[0, 1, 1, 0], [1, 2, 0, 1], [2, 1, 1.9, 0], [1, 2, 0, 1.9]].forEach(function (b) { var to = fb.t[b[1]]; gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, fb.t[b[0]].t); gl.uniform2f(P.blur.u.d, b[2] / to.w, b[3] / to.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(P.last.p); gl.uniform1i(P.last.u.s, 0); gl.uniform1i(P.last.u.g, 1); gl.uniform1f(P.last.u.light, L); gl.bindTexture(gl.TEXTURE_2D, fb.t[0].t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fb.t[2].t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.useProgram(P.last.p); gl.uniform1i(P.last.u.s, 0); gl.uniform1i(P.last.u.g, 1); gl.uniform1f(P.last.u.light, L); gl.uniform1f(P.last.u.glow, L ? (suit ? .1 : .25) : suit ? .3 : .7); gl.bindTexture(gl.TEXTURE_2D, fb.t[0].t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fb.t[2].t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
 
     function ink() {
       var W2 = w * 2, H2 = h * 2;
@@ -456,7 +505,7 @@
       u = use("edge", acc); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.id, dist);
       parts.forEach(function (p) { if (p[3][3] < .5) return; gl.uniformMatrix4fv(u.m, false, p[1]); gl.bindVertexArray(p[0].va); gl.drawElements(gl.TRIANGLES, p[0].n, gl.UNSIGNED_INT, 0); });
       gl.bindVertexArray(M.none); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ed.t);
-      u = use("ink", acc, .95); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      u = use("ink", acc, L ? .9 : .8); gl.uniform1i(u.s, 0); gl.uniform2f(u.d, 1 / W2, 1 / H2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     // one curved wall per shield face, turned with the ship: front, back, left, right as the game sends them
     function walls() {

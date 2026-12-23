@@ -46,7 +46,7 @@ android {
 
 // Copy the web app into the APK at build time, so the repository keeps one copy of it.
 val copyMyVers by tasks.registering(Copy::class) {
-    from(rootProject.file("../myvers"))
+    from(rootProject.file("../myvers")) { exclude("models/**", "__*") } // ship models stay on your own PC
     into(layout.buildDirectory.dir("generated/myvers-assets/myvers"))
 }
 tasks.named("preBuild") { dependsOn(copyMyVers) }

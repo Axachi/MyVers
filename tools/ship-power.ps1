@@ -14,6 +14,10 @@ $POWER["reset"] = @{ Act = "v_engineering_assignment_reset"; Key = "f8"; Ms = 70
 $POWER["chat"] = @{ Act = "toggle_chat"; Key = "f12"; Ms = 70 }
 $POWER["commlink"] = @{ Act = "toggle_contact"; Key = "f11"; Ms = 70 }
 $POWER["accept"] = @{ Act = "ui_notification_accept"; Key = "lbracket"; Ms = 70 }
+# the helmet: Telemetry can do it on foot only, the key works in a seat too
+$POWER["helmet"] = @{ Act = "toggleAttachHelmet"; Key = "lalt+h"; Ms = 70 }
+# opens and closes the ship's ports (weapons, components); Telemetry has no action for it
+$POWER["ports"] = @{ Act = "v_toggle_all_portlocks"; Key = "rctrl+k"; Ms = 70 }
 $POWER["reject"] = @{ Act = "ui_notification_decline"; Key = "rbracket"; Ms = 70 }
 Add-Type -TypeDefinition @"
 using System; using System.Runtime.InteropServices; using System.Threading;

@@ -20,7 +20,32 @@ MyVers is built on the work of the Star Citizen community. Thank you to everyone
 ## Images
 
 Ship pictures are loaded from the Star Citizen Wiki and show ships © Cloud Imperium Games. They are not stored in this repository.
-The hologram shapes (`holo.js`, `hulls.js`, `suits.js`) are our own, made from formulas after how the ships and armor look in the wiki's pictures. They hold no game models or textures.
+The hologram shapes (`holo.js`, `hulls.js`, `suits.js`) are our own, made from formulas after how the ships and armor look in the wiki's pictures. They hold no game models or textures. The hologram can also show ship models you put on your own PC yourself; none come with MyVers.
+
+## Icons
+
+Most icons are [Tabler Icons](https://tabler.io/icons), some with a soft fill added. MIT License, Copyright (c) 2020-2024 Paweł Kuna:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+>
+> This licence covers the code only. Game data, images and trademarks belong to
+> their owners; see CREDITS.md.
 
 ## Fonts
 

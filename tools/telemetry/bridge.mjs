@@ -163,6 +163,7 @@ function summarize(f) {
     out.loc = h.length ? { path: h, system: h[0] || null, place: h[h.length - 1], body: h.length > 2 ? h[h.length - 2] : null,
       jurisdiction: name(st.location?.jurisdiction), armistice: !!st.location?.armistice_zone } : null;
     out.uec = st.uec_balance != null ? Number(st.uec_balance) : null;
+    out.who = st.player_name || null; // your character's name, shown on your own screens only
     out.crime = st.crime_stat != null ? Number(st.crime_stat) : 0;
     out.onFoot = enumName(st.locomotion, "ACTOR_LOCOMOTION_STATE_");
     // the game sends the details once per revision and leaves them out after that: keep the last ones
@@ -203,7 +204,7 @@ function summarize(f) {
       landed: !!v.flight?.state?.is_landed, gear: enumName(v.flight?.state?.gear, "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"), mode };
     const qs = enumName(qt.state, "QUANTUM_TRAVEL_STATE_");
     out.qt = qs && qs !== "off" && qs !== "idle" ? { state: qs, to: name(qt.destination), eta: qt.eta_seconds != null ? Math.round(qt.eta_seconds) : null,
-      km: qt.remaining_distance_m != null ? Math.round(Number(qt.remaining_distance_m) / 1000) : null, spool: pct(qt.spool_ratio) } : null;
+      km: qt.remaining_distance_m != null ? Math.round(Number(qt.remaining_distance_m) / 1000) : null, spool: pct(qt.spool_ratio), cal: pct(qt.calibration_ratio) } : null;
   } else { out.ship = null; out.qt = null; }
   return out;
 }

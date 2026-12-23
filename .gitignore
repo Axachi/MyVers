@@ -12,3 +12,6 @@ tools/myvers.ico
 # Telemetry bridge packages (installed on first start)
 tools/telemetry/node_modules/
 tools/telemetry/settings.json
+
+# Ship models from RSI, for personal use on this PC only. Never upload them
+myvers/models/
