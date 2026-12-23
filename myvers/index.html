@@ -380,6 +380,11 @@ h2 { letter-spacing: -0.005em; }
 .crset { display: grid; gap: 6px; }
 /* ---- second screen: a full-window touch cockpit on another monitor. Flight and On foot layouts, a hologram, an event log, a red alert and one status line; the overlay opens as a side panel ---- */
 html.dashmode .topbar, html.dashmode .appfoot { display: none; }
+/* the phone and tablet app: live data first. What only works on the PC itself is left out */
+.apponly { display: none !important; } html.app .apponly { display: flex !important; } html.app .tabs .apponly { order: -1; align-items: center; justify-content: center; }
+html.app [data-go="overlay"], html.app .tasks li:has([data-go="overlay"]), html.app [data-ovshow], html.app [data-pingwin], html.app [data-dashfull], html.app [data-dashpanel="log"], html.app [data-go="ping"], html.app .pconly, html.app [data-htcard] { display: none !important; }
+.cguide { max-width: 720px; margin: 0 auto; } .cguide ol { margin: 10px 0; padding-left: 1.4em; display: grid; gap: 10px; } .cguide li { line-height: 1.45; } .cguide h3 { margin: 18px 0 4px; font-size: 1.15rem; } .cguide p { margin: 6px 0; line-height: 1.45; }
+.cguide .cform { display: grid; grid-template-columns: 1fr 8.5em; gap: 10px; margin: 12px 0; } .cguide .cform .btn { grid-column: 1 / -1; min-height: 52px; font-size: 1.1rem; } .cguide input { width: 100%; min-height: 48px; font-size: 1.1rem; box-sizing: border-box; } .cguide .cstate { padding: 10px 12px; border: 1px solid var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, transparent); } .cguide .btn { min-height: 48px; }
 html.dashmode body { margin: 0; padding: 0; }
 html.dashmode .wrap { max-width: none; margin: 0; padding: 0; }
 @media (min-aspect-ratio: 1/1) { html.dashmode, html.dashmode body { height: 100%; overflow: hidden; } } /* one screen, no page scroll bar (the overlay scrolls inside its own frame) */
@@ -412,6 +417,11 @@ html.pingmode .topbar, html.pingmode .appfoot, html.inframe .topbar, html.infram
 .dashtop .btn { min-height: 40px; }
 .dashside { width: 100%; height: 100%; min-height: 420px; border: 0; border-left: 1px solid var(--line); background: var(--bg); }
 @media (max-aspect-ratio: 1/1) { .screen2, .screen2.withside { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; } .dashrail { order: 0; position: sticky; top: 0; z-index: 5; flex-direction: row; overflow-x: auto; border-left: 0; border-bottom: 1px solid var(--line); } .dashrail button { flex: 1 0 74px; min-height: 64px; border-bottom: 0; } .dashside { height: 70vh; } .dashfit { overflow: visible; } }
+/* the app held upright: the menu at the bottom under your thumb, a short header */
+@media (max-aspect-ratio: 1/1) { html.app .screen2 { grid-template-rows: minmax(0, 1fr) auto; } html.app .dashmain { grid-template-rows: auto auto auto; align-content: start; } html.app .dashrail { order: 3; top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid var(--line); } html.app .dashrail button { flex: 1 0 58px; min-height: 58px; font-size: .74rem; } html.app .dashrail svg { width: 24px; height: 24px; }
+  html.app .dashtop { padding: 4px 10px 0; gap: 0 10px; } html.app .dashtop h2 { display: none; } html.app .dashwhere { order: 1; flex: 1 1 0; } html.app .dashclock { order: 2; } html.app .dashtop .tabs { order: 3; flex: 1 1 100%; } html.app .dashtop .tab { flex: 1 1 0; min-height: 46px; padding-left: 4px; padding-right: 4px; } html.app .dashwhere:empty { display: block; min-height: 30px; } html.app .dashfit { margin: 8px; }
+  html.app .dashside { position: fixed; inset: 0 0 59px; z-index: 4; width: 100%; height: calc(100% - 59px); min-height: 0; border: 0; } html.app .dashstatus .pf { display: none; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) { html.app .dashrail button { flex: 1 1 0; min-height: 0; gap: 2px; font-size: .68rem; } html.app .dashrail svg { width: 20px; height: 20px; } html.app .dashtop h2, html.app .dashstatus { display: none; } html.app .dashtop .tab { min-height: 40px; } html.app .dashtop { flex-wrap: nowrap; } html.app .dashwhere > b { font-size: 1rem; } html.app .dashwhere > b.alarmtxt { font-size: 1.1rem; } }
 /* the live area: laid out at a design size and scaled to the window by fitDash */
 #dash-live { overflow: hidden; }
 #dash-live.tall { overflow: visible; }
@@ -507,6 +517,7 @@ html.pingmode .topbar, html.pingmode .appfoot, html.inframe .topbar, html.infram
 /* the 3D hologram (holo.js) */
 .holo.h3 { display: block; position: relative; perspective: none; touch-action: pan-y; } .tall .holo.h3 { min-height: 440px; } .h3d { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; } .h3d:active { cursor: grabbing; }
 .hstyle { margin: 8px 0; display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; } .hstyle button { min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--muted); font: 600 .95rem var(--font-mono); cursor: pointer; touch-action: manipulation; } .hstyle [aria-pressed=true] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.scan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; } .scan:empty { display: none; } .scan button { flex: 1 1 130px; min-height: 44px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); color: var(--text); font: 600 .95rem var(--font-mono); cursor: pointer; touch-action: manipulation; } .scan button.go { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); } .scan p { flex: 1 1 100%; margin: 0; font-size: .95rem; line-height: 1.35; } .scan b { font-family: var(--font-mono); } .scan .bad { color: var(--bad); }
 .gearl { position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 7px; width: 33%; right: 16px; pointer-events: none; } .foot .left .h3d { width: 68%; }
 .gearl div { --c: var(--accent); padding: 8px 10px 9px; border: 1px solid color-mix(in srgb, var(--c) 38%, transparent); background: linear-gradient(150deg, color-mix(in srgb, var(--c) 26%, transparent), color-mix(in srgb, var(--bg) 78%, transparent) 68%); }
 .gearl span { display: block; font: 600 .76rem/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); } .gearl b { display: block; margin-top: 2px; font: 600 1rem/1.12 var(--font-mono); overflow-wrap: anywhere; }
@@ -865,6 +876,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
     <button type="button" class="backbtn" id="back-btn" disabled aria-label="Back to the previous page">&#8249; Back</button>
     <button type="button" class="brand" data-go="welcome">MyVers</button>
     <nav class="tabs" aria-label="Sections">
+      <button type="button" class="tab apponly" data-go="dash" data-group="live">Live</button>
       <button type="button" class="tab" data-go="welcome" data-group="start">Start</button>
       <button type="button" class="tab" data-go="plan" data-group="mine">Mine</button>
       <button type="button" class="tab" data-go="haul" data-group="sell">Sell</button>
@@ -1079,18 +1091,18 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
 
   <section data-tab="tools" class="ships" aria-labelledby="tl-h" hidden>
     <h2 id="tl-h">Tools</h2>
-    <p class="res-note">The overlay, the second screen, your live game data, and community sites worth knowing.</p>
-    <ul class="tasks two" aria-label="Screens to use while you play">
+    <p class="res-note"><span class="pconly">The overlay, the second screen, your live game data, and community sites worth knowing.</span><span class="apponly">Your live game data, and community sites worth knowing.</span></p>
+    <ul class="tasks two pconly" aria-label="Screens to use while you play">
       <li><button type="button" class="task" data-go="overlay"><strong>Overlay</strong><span>A small page to pin on top of Star Citizen: signature decoder, guides, nearest refinery and your mining run. start-overlay.cmd opens it in its own window.</span></button></li>
       <li><button type="button" class="task" data-go="dash"><strong>Second screen</strong><span>A cockpit for a second monitor or touch screen: your ship and its systems, speed, quantum trip, mission, vitals and an event log. It switches between Flight and On foot by itself. start-second-screen.cmd opens it full size.</span></button></li>
     </ul>
 
-    <h3 class="sub-h" id="tl-shard-h">Shard watch</h3>
-    <p class="res-note" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
-    <div id="tl-shard" aria-live="polite"></div>
+    <h3 class="sub-h pconly" id="tl-shard-h">Shard watch</h3>
+    <p class="res-note pconly" style="margin:0">Which shard you are on, and every shard you joined today. The current shard also shows in the header on every page.</p>
+    <div id="tl-shard" class="pconly" aria-live="polite"></div>
 
     <h3 class="sub-h" id="tl-tel-h">Live game data</h3>
-    <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC in the overlay, and follows where you are. It never does anything in the game by itself: only when you tap a button on the second screen.</p>
+    <p class="res-note" style="margin:0">With Game Telemetry on (Alpha 5.0 and later), MyVers shows your ship, quantum trip, mission and aUEC while you play, and follows where you are. It never does anything in the game by itself: only when you tap a button on the live screen.</p>
     <div id="tl-tel" aria-live="polite"></div>
 
     <div data-htcard hidden></div>
@@ -2929,11 +2941,15 @@ var GROUPS = {
   fly: [["ships", "Mining ships"], ["shipyard", "Shipyard"]],
   tools: [["tools", "Tools"], ["overlay", "Overlay"], ["dash", "Second screen"], ["ping", "Ping window"]]
 };
+// the Android app opens on the live screen, and has no overlay or ping window (the side panel in a frame still uses the overlay page)
+var INAPP = /MyVersApp\//.test(navigator.userAgent), APPTOP = INAPP && window === window.top;
+if (INAPP) document.documentElement.classList.add("app");
+if (APPTOP) { GROUPS.live = [["dash", "Live"]]; GROUPS.tools = [["tools", "Tools"]]; }
 var TABS = [], GROUP_OF = {}, LASTIN = {};
 Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (p) { TABS.push(p[0]); GROUP_OF[p[0]] = g; }); });
 function showTab(t) {
   if (SYS.indexOf(t) > -1) { state.sys = t; render(); t = "spots"; }
-  if (TABS.indexOf(t) < 0) t = "welcome";
+  if (TABS.indexOf(t) < 0) t = APPTOP ? "dash" : "welcome";
   document.querySelectorAll("section[data-tab]").forEach(function (s) { s.hidden = s.dataset.tab !== t; });
   document.documentElement.classList.toggle("ovmode", t === "overlay");
   document.documentElement.classList.toggle("dashmode", t === "dash"); document.documentElement.classList.toggle("pingmode", t === "ping");
@@ -2962,6 +2978,12 @@ document.addEventListener("click", function (e) {
 });
 var NAVBACK = [];
 function curTab() { var s = document.querySelector("section[data-tab]:not([hidden])"); return s ? s.dataset.tab : "welcome"; }
+// the phone's own back button: close what is open, then go back to the live screen; 0 lets the app close
+window.mvBack = function () {
+  var d = document.querySelector("dialog[open]"); if (d) { d.close(); return 1; }
+  if (curTab() === "dash") { var p = document.querySelector("[data-dashpanel][aria-pressed='true']"); if (p) { p.click(); return 1; } return 0; }
+  if (NAVBACK.length) { document.getElementById("back-btn").click(); return 1; } go("dash", true); return 1;
+};
 function backBtn() { var b = document.getElementById("back-btn"); if (b) b.disabled = !NAVBACK.length; }
 function go(t, noPush) {
   var from = curTab();
@@ -4389,10 +4411,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
     function cur(k) { return t[k] || (cs.getPropertyValue("--" + k) || "#000000").trim(); }
     var on = Object.keys(PRE).filter(function (k) { var p = PRE[k]; return t.bg === p.bg && t.surface === p.surface && t.fg === p.fg && t.accent === p.accent; })[0] || (t.bg ? "custom" : "");
     function tick(attr, on, t) { return "<label class='own'><input type='checkbox' " + attr + (on ? " checked" : "") + "> " + t + "</label>"; }
+    var app = document.documentElement.classList.contains("app"); // what only the PC can do is left out in the Android app
     box.innerHTML = "<h3 class='sub-h'>Show</h3><div class='setchk'>" + tick("data-perfpick", perfPref(), "Performance: FPS, CPU, GPU, ping and server") + tick("data-vitpick", vitPref(), "Vitals: health, oxygen, food, water and helmet") +
-      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + tick("data-autohelm", get("vmb-autohelm", "0") === "1", "Emergency: put my helmet on by itself in bad air (on foot, presses Alt+H)") + tick("data-pingsay", get("vmb-pingsay", "1") === "1", "Say the ore out loud after a ping") + tick("data-tappick", get("vmb-tap", "1") === "1", "Second screen buttons: a tap switches it in the game") + tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow") + "</div>" +
-      "<label class='setsize'><span>Text size, overlay and second screen</span><input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label>" +
-      "<h3 class='sub-h'>Overlay colours</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
+      tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + (app ? "" : tick("data-autohelm", get("vmb-autohelm", "0") === "1", "Emergency: put my helmet on by itself in bad air (on foot, presses Alt+H)") + tick("data-pingsay", get("vmb-pingsay", "1") === "1", "Say the ore out loud after a ping")) + tick("data-tappick", get("vmb-tap", "1") === "1", "Second screen buttons: a tap switches it in the game") + (app ? "" : tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow")) + "</div>" +
+      "<label class='setsize'><span>" + (app ? "Text size, live screen" : "Text size, overlay and second screen") + "</span><input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label>" +
+      "<h3 class='sub-h'>" + (app ? "Side panel colours" : "Overlay colours") + "</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
         return "<button type='button' class='ovsw' data-ovpre='" + k + "' aria-pressed='" + (on === k) + "' style='background:" + p.bg + ";color:" + p.fg + ";border-color:" + (on === k ? p.accent : p.surface) + "'>" +
           "<span class='ovdots'><i style='background:" + p.surface + "'></i><i style='background:" + p.fg + "'></i><i style='background:" + p.accent + "'></i></span>" +
           "<span>" + p.name + "</span><span class='ovtick' style='color:" + p.accent + "'>" + (on === k ? "\u2713" : "") + "</span></button>"; }).join("") + "</div>" +
@@ -4529,6 +4552,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function isLocal(b) { return !APP && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(b); }
   var base = get("vmb-tel-url", DEF).replace(/\/+$/, ""), key = get("vmb-tel-key", "");
   var local = isLocal(base);
+  var guide = false, why = "", trying = false; // the app's connect guide
   var snap = null, reach = false, cfg = null, es = null, pollT = null, lastMsg = 0;
   function url(p) { return base + p + (key && !local ? (p.indexOf("?") > -1 ? "&" : "?") + "key=" + encodeURIComponent(key) : ""); }
   var blocked = !APP && location.protocol === "https:" && /^http:/.test(base) && !local;
@@ -4698,15 +4722,16 @@ document.getElementById("systems").addEventListener("click", function (e) {
     h += "<p class='res-note' style='margin:0'><strong>" + (blocked ? "Blocked by the browser" : !reach ? "No connection to the MyVers telemetry helper" : esc(STATUS[st] || st)) + "</strong>" +
       (reach && snap && snap.detail ? " " + esc(snap.detail) : "") + (reach && st === "live" && snap.shard ? " Shard " + esc(snap.shard) + "." : "") + "</p>";
     if (reach && st === "live") h += "<p class='note' style='margin:0'>" + (snap.acts ? "Second screen buttons are ready." : "Second screen buttons are off. To use them, set <strong>Game Telemetry Actions</strong> to Yes in the game, right below Game Telemetry.") + "</p>";
+    if (APP) { h += "<div class='rowf'><button type='button' class='btn primary' data-guide='1'>" + (reach ? "Change the PC connection" : "Connect to your PC") + "</button></div></div>"; if (box._h !== h) { box._h = h; box.innerHTML = h; } return; }
     if (blocked) h += "<p class='note' style='margin:0'>This page is on https, and browsers do not let it read the PC over plain http. Use the MyVers Android app or open MyVers from the PC.</p>";
     if (!reach && local) h += "<p class='note' style='margin:0'>Start MyVers with <strong>start-myvers.cmd</strong>. It starts the helper when Node.js is installed (nodejs.org, the LTS version). Or run <code>node tools/telemetry/bridge.mjs</code> in the MyVers folder.</p>";
     if (local && reach && cfg) {
       h += "<div class='rowf'><div><label class='label' for='tel-pass'>Game Telemetry passphrase</label><input id='tel-pass' type='password' autocomplete='off' spellcheck='false' placeholder='" + (cfg.hasPassphrase ? "Saved. Paste a new one to change it" : "From the game's options") + "' style='min-width:280px'></div><button type='button' class='btn primary' data-telpass>Save</button></div>";
       h += "<label class='own'><input type='checkbox' id='tel-follow'" + (get("vmb-tel-follow", "1") === "1" ? " checked" : "") + "> Set <em>I am at</em> from the game</label>";
       h += "<label class='own'><input type='checkbox' id='tel-lan'" + (cfg.lan ? " checked" : "") + "> Let my phone read it over home Wi-Fi</label>";
-      if (cfg.lan) h += "<p class='res-note' style='margin:0'>In the MyVers app on the phone, open Tools and enter<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
+      if (cfg.lan) h += "<p class='res-note' style='margin:0'>Open the MyVers app on the phone. Its connect guide asks for these two:<br>PC address <code class='big'>" + esc((cfg.urls || [])[0] || "no home network found") + "</code>" +
         ((cfg.urls || []).length > 1 ? " <span class='note'>(or " + esc(cfg.urls.slice(1).join(", ")) + ")</span>" : "") + "<br>Pairing code <code class='big'>" + esc(cfg.pair) + "</code> <button type='button' class='btn' data-telnewpair>New code</button></p>" +
-        "<p class='note' style='margin:0'>Windows may ask once to let Node.js through the firewall: allow it on private networks only. Only devices with the code can read your data.</p>";
+        "<p class='note' style='margin:0'>Windows may ask once to let Node.js through the firewall: allow it on private networks only. Does the phone not get through? Open Windows Security, Firewall &amp; network protection, <em>Allow an app through firewall</em>, and tick <em>Node.js JavaScript Runtime</em> for Private (program <code>C:\\Program Files\\nodejs\\node.exe</code>, TCP port <code>47801</code>). Only devices with the code can read your data.</p>";
     }
     if (!local || !reach) {
       h += "<details class='safetips'" + (!local ? " open" : "") + "><summary>Read it from another device (phone)</summary><div class='rowf' style='margin-top:6px'>" +
@@ -4791,7 +4816,31 @@ document.getElementById("systems").addEventListener("click", function (e) {
     function js(u, then) { var x = document.createElement("script"); x.src = u; x.onload = then; x.onerror = then; document.head.appendChild(x); }
     fetch("models/index.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (m) { window.MVModels = m; }).catch(function () {}); // only there when you added real ship models yourself
     js("hulls.js", function () { js("suits.js", function () { js("holo.js", function () { if (!window.MVHolo) return; h3state = 2; window.MVHolo.onlost = function () { drawDash(); }; drawDash(); }); }); }); // the ship and armor shapes first, then the drawing
+    loadSuits(); if (location.hostname === "localhost") scanAsk("");
     fetch("gear.json").then(function (r) { return r.json(); }).then(function (g) { GEAR = g; drawDash(); }).catch(function () {});
+  }
+  // ---- your own armor from pictures (tools/suit-scan.py): the sets you scanned, and the button that starts a scan. PC only
+  var SUITS = null, SC = null, scOpen = false, scRm = false, scT = 0;
+  var SCWHY = { nogame: "The game is not running.", minimized: "The game is minimized. Open it and try again.", black: "The game's picture was black. Try borderless window in the game's graphics settings.", noturn: "I did not see the camera turn. Turn it slowly the whole time, until the second beep.", notround: "The camera did not come all the way round. Turn a little faster, and end where you started.",
+    nobody: "I could not find you in the pictures. Stand in a bright, open place.", close: "Your head or feet were outside the picture. Zoom out until all of you is in it.", nomodel: "The cutout model is missing. See the README.", error: "That did not work. Please try again." };
+  function loadSuits() { return fetch("models/suits/index.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (l) { SUITS = Array.isArray(l) ? l : l ? [l] : null; drawDash(); }).catch(function () {}); }
+  function suitWear(g) { return ["suit", "torso", "arms", "legs", "pack"].map(function (k) { return String(g && g[k] || "").replace(/[^\w-]/g, ""); }); }
+  function suitPic(g) { // the same clothes and the helmet on or off as in the pictures; another backpack is fine
+    if (!SUITS || !g) return null; var w = suitWear(g), on = g.helmet.at === "head", l = SUITS.filter(function (x) { return !!x.helmet === on && [0, 1, 2, 3].every(function (i) { return (x.wear[i] || "") === w[i]; }); });
+    return l.find(function (x) { return (x.wear[4] || "") === w[4]; }) || l[0] || null;
+  }
+  function scBusy() { return !!SC && /^(start|ready|turn|cut)$/.test(SC.state); }
+  function scanAsk(q) {
+    clearTimeout(scT);
+    return fetch("/suitscan" + (q ? "?" + q : ""), { method: q ? "POST" : "GET", headers: { "X-MyVers": "1" }, cache: "no-store" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (o) {
+      var was = scBusy(); SC = o; if (scBusy()) scT = setTimeout(function () { scanAsk(""); }, 600); if (q.indexOf("do=remove") === 0 || (was && o.state === "done")) loadSuits(); drawDash(); }, function () { if (scBusy()) scT = setTimeout(function () { scanAsk(""); }, 1500); });
+  }
+  function scanHtml(g) {
+    if (!SC || !SC.can || !g) return ""; var has = suitPic(g), st = SC.state;
+    function b(d, t, go) { return "<button type='button' data-scan='" + d + "'" + (go ? " class='go'" : "") + ">" + t + "</button>"; }
+    if (scBusy()) return "<p role='status'>" + (st === "cut" ? "Making your hologram: <b>" + (SC.done || 0) + "%</b>. You can move again." : st === "turn" ? "Turn the camera slowly all the way round: <b>" + SC.left + " s</b>" : "Get ready" + (SC.left ? ": <b>" + SC.left + "</b>" : "") + ". Stand still, camera behind you.") + "</p>" + b("stop", "Cancel");
+    if (scOpen) return "<p>1. Stand still in a bright, open place, in third person (F4), with the camera <b>behind you</b> and all of you in the picture.<br>2. Tap Start and go back to the game. After the long beep, hold free look (Z) and turn the camera slowly all the way round, always the same way, until the two last beeps.</p>" + b("start", "Start", true) + b("close", "Not now");
+    return (st === "failed" ? "<p class='bad' role='status'>" + (SCWHY[SC.why] || SCWHY.error) + "</p>" : "") + b("open", has ? "Scan again" : "Scan my armor") + (has ? b(scRm ? "remove" : "ask", scRm ? "Tap again to remove" : "Remove scan") : "");
   }
   function h3can(kind) { h3load(); return h3state === 2 && window.MVHolo.has(kind) && window.MVHolo.ok(); }
   function h3cols(x) { // the page's own colours, so every theme fits
@@ -5063,7 +5112,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function footView(s) {
     var me = vitPref() && s.me, f = {}, mid = "", g = s.gear, three = me && h3can("suit"), h3 = null, tint = me && (me.health == null ? "var(--accent)" : lvlCol(me.health));
     if (me) {
-      if (three) h3 = h3cols({ kind: "suit", style: get("vmb-holo", "solid"), tint: tint, bpm: me && me.bpm, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {} });
+      if (three) h3 = h3cols({ kind: "suit", style: get("vmb-holo", "solid"), tint: tint, bpm: me && me.bpm, gear: g ? { torso: g.torso != null, arms: g.arms != null, legs: g.legs != null, pack: g.pack != null, gun1: g.gun1 != null, gun2: g.gun2 != null, sidearm: g.sidearm != null, hand: isGun(g.hand), small: /pistol|multitool|medgun|tractor/i.test(g.hand || ""), helmet: g.helmet.at } : {}, wear: g ? ["suit", "torso", "arms", "legs", "pack", "helmet"].reduce(function (o, k) { var c = k === "helmet" ? g.helmet.name : g[k]; o[k] = c ? c + "|" + gearName(c) : ""; return o; }, {}) : {}, photo: suitPic(g) });
       else f.body = holo("suit", tint, true);
       if (g) { f.gearl = gearRight(g, me) + gearLeft(g); }
       f.air = head("helmet", "Air") + "<div class='airbig " + (airBad(me) ? "bad" : me.air === false ? "warn" : "good") + "'>" + (airTxt(me) || "-") + "</div>"; f.acts = actRow(["helmet", "torch", "visor", "mobi", "map", "tracker", "track", "recenter"]);
@@ -5073,12 +5122,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
       f.atm = head("press", "Pressure") + big(me.atm == null ? "-" : me.atm.toFixed(2), "atm", "", me.atm < 0.5 ? "bad" : "") + scale(me.atm, 0, 2, "var(--bad), var(--accent) 40% 62%, var(--copper)");
       f.out = head("temp", "Outside") + big(me.outside == null ? "-" : me.outside, "\u00b0C", "") + scale(me.outside, -80, 100, WARMTH);
       f.temp = head("body", "Body temp") + big(me.temp == null ? "-" : me.temp, "\u00b0C", "") + scale(me.temp, 30, 43, WARMTH);
-      f.life = lifeHtml(me); f.who = whoHtml(s); if (three) f.hstyle = holoStyles(); f.beat = me.bpm ? beatHtml(me.bpm) : "";
+      f.life = lifeHtml(me); f.who = whoHtml(s); if (three) { f.hstyle = holoStyles(); f.scan = scanHtml(g); } f.beat = me.bpm ? beatHtml(me.bpm) : "";
       f.rad = head("rad", "Radiation") + big(me.rad || 0, "rad/s", "", me.rad ? "bad" : "") + scale(me.rad || 0, 0, 20, "var(--good), var(--copper) 40%, var(--bad)");
       mid += ["out", "temp", "rad", "g", "atm", "air"].map(function (k) { return slot(k); }).join("") + "<section class='panel quick'>" + head("mobi", "Quick actions") + slot("acts", "", "div") + "</section>" + slot("mission", "panel wideone");
     }
     f.mission = missionHtml(s.contract); f.log = logHtml();
-    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'>" + slot("who", "", "div") + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl", "div") : "") + "</div>" + (three ? slot("hstyle", "hstyle", "div") : "") + slot("mood", "chips", "div") + "<div class='life'>" + slot("life", "lifel", "div") + slot("beat", "", "div") + "</div></div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + (me ? "" : slot("mission")) + slot("log", "panel grow") + "</div></div>" };
+    return { f: f, h3: h3, html: "<div class='hud foot" + (me ? "" : " one") + "'>" + (me ? "<div class='panel left'>" + slot("who", "", "div") + (three ? "<div class='holo h3' data-h3d>" : "<div class='holo up' style='position:relative'><div class='stage'>" + slot("body", "layers", "div") + "</div>") + (g ? slot("gearl", "gearl", "div") : "") + "</div>" + (three ? slot("hstyle", "hstyle", "div") + slot("scan", "scan", "div") : "") + slot("mood", "chips", "div") + "<div class='life'>" + slot("life", "lifel", "div") + slot("beat", "", "div") + "</div></div><div class='midcol'>" + mid + "</div>" : "") + "<div class='rightcol'>" + (me ? "" : slot("mission")) + slot("log", "panel grow") + "</div></div>" };
   }
   var LAMP = [["qdrv", "Quantum"], ["prox", "Proximity"], ["hit", "Hit"], ["misl", "Missile"]], LAMPT = { ok: "normal", off: "off", minor: "minor warning", major: "warning" };
   function statusHtml(s) {
@@ -5088,12 +5137,36 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (perfPref() && s.perf) h += "<span class='pf'>" + perfList(s.perf).filter(function (x) { return x[2] || /^(FPS|CPU|GPU|Ping|Server FPS)$/.test(x[0]); }).map(function (x) { return "<span" + (x[2] ? " class='bad'" : "") + ">" + x[0] + " <b>" + esc(x[1]) + "</b></span>"; }).join("") + "</span>";
     return h;
   }
+  // ---- the connect guide in the Android app: what to do on the PC, the two fields, and what is wrong when it does not work
+  function guideView(live) {
+    var st = snap && snap.status, saved = base !== DEF, col = "var(--accent)", msg = "";
+    if (trying) msg = "Looking for your PC\u2026";
+    else if (reach) { col = "var(--good)"; msg = "<strong>Connected to your PC.</strong> " + ({ live: "Live data is coming in.", "no-game": "Now start Star Citizen, with Game Telemetry on (see below).", "no-passphrase": "The PC still needs the passphrase from the game: step 3.", "bad-passphrase": "The game refused the passphrase. Copy it again from the game: step 3." }[st] || esc(STATUS[st] || "") + "."); }
+    else if (why === "code") { col = "var(--bad)"; msg = "<strong>The PC answers, but refuses the code.</strong> Check the pairing code, and that the tick in step 4 is on."; }
+    else if (saved && why) { col = "var(--copper)"; msg = "<strong>No answer from your PC.</strong> The app keeps trying. See <em>It does not connect</em> below."; }
+    return { f: {}, html: "<div class='hud wait'><section class='panel cguide'>" + head("here", "Connect to your PC") +
+      (msg ? "<p class='cstate' role='status' style='--c:" + col + "'>" + msg + "</p>" : "<p>MyVers on your PC reads the game and sends it to this app over your home Wi-Fi. You set this up once.</p>") +
+      "<div class='cform'><div><label class='label' for='g-url'>PC address</label><input id='g-url' type='text' inputmode='decimal' autocomplete='off' placeholder='192.168.1.20' value='" + esc(saved ? base.replace(/^http:\/\//, "").replace(/:47801$/, "") : "") + "'></div><div><label class='label' for='g-key'>Pairing code</label><input id='g-key' type='text' inputmode='numeric' autocomplete='off' maxlength='6' placeholder='6 digits' value='" + esc(key) + "'></div><button type='button' class='btn primary' data-gconnect>Connect</button></div>" +
+      (reach && live ? "<p><button type='button' class='btn' data-guide='0'>Back to the live screen</button></p>" : "") +
+      "<h3>On your PC</h3><ol><li>Install <strong>Node.js</strong> (nodejs.org, the LTS version) and start <strong>MyVers</strong>.</li><li>In Star Citizen: Options, <strong>Comms, FOIP, VR &amp; Head Tracking</strong>. Set <strong>Game Telemetry</strong> to Yes. To use the buttons in this app, set <strong>Game Telemetry Actions</strong> to Yes too.</li><li>Copy the <strong>Game Telemetry Passphrase</strong> there. In MyVers on the PC, open <strong>Tools, Live game data</strong>, paste it and press Save.</li><li>Right below, tick <strong>Let my phone read it over home Wi-Fi</strong>. If Windows asks about Node.js, allow <strong>private networks</strong> only.</li><li>The PC now shows a <strong>PC address</strong> and a <strong>pairing code</strong>. Type them in above.</li></ol>" +
+      "<details" + (why === "net" && saved && !reach ? " open" : "") + "><summary>It does not connect</summary><ol><li>The phone and the PC must be on the <strong>same Wi-Fi</strong>, not a guest network, and the phone not on a VPN or mobile data.</li><li>MyVers must be running on the PC: look for the round M icon by the clock.</li><li>Windows Firewall may block it. On the PC, open <strong>Windows Security, Firewall &amp; network protection, Allow an app through firewall</strong>, press Change settings and tick <strong>Node.js JavaScript Runtime</strong> for <strong>Private</strong>. Not in the list? Press Allow another app and pick <code>C:\\Program Files\\nodejs\\node.exe</code>. MyVers uses TCP port <code>47801</code>.</li><li>The PC's address can change after a restart. Compare it with the one on the PC.</li></ol></details>" +
+      "<p><button type='button' class='btn' data-go='welcome'>Use MyVers without live data</button></p></section></div>" };
+  }
+  function pair(u, k) {
+    u = u.trim().replace(/\/+$/, ""); k = k.replace(/\D/g, ""); if (u && !/^https?:\/\//.test(u)) u = "http://" + u; if (u && !/:\d+$/.test(u)) u += ":47801";
+    if (!u) return; base = u; key = k; local = isLocal(base); blocked = false; put("vmb-tel-url", u); put("vmb-tel-key", k); reach = false; snap = null; why = ""; trying = true; start(); check();
+  }
+  function check() { // says why it does not work: wrong code, or no answer at all
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 6000), b = base;
+    fetch(url("/telemetry.json"), { cache: "no-store", signal: c.signal }).then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) { clearTimeout(t); if (b !== base) return; trying = false; why = ""; guide = false; onSnap(d); }, function (e) { clearTimeout(t); if (b !== base) return; trying = false; why = e === 403 ? "code" : "net"; draw(); });
+  }
   function msgView(icon, k, t, sub, btn) { return { f: {}, html: "<div class='hud wait'><section class='panel'>" + head(icon, k) + "<div class='ht big'>" + esc(t) + "</div><div class='hs'>" + sub + "</div>" + (btn || "") + "</section></div>" }; }
   function setHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; }
   function drawDash() {
     var box = $("dash-live"); if (!box || box.closest("section").hidden) return;
     var s = snap, live = s && s.status === "live", v, refit = false;
-    if (!live) v = msgView("here", "Live data", blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status,
+    if (APP && (guide || !live)) v = guideView(live);
+    else if (!live) v = msgView("here", "Live data", blocked ? "Blocked by the browser" : !reach || !s ? "No connection to the MyVers helper" : STATUS[s.status] || s.status,
       reach ? "This screen fills in as soon as you are in the game with Game Telemetry on." : "Start MyVers with start-myvers.cmd (needs Node.js), then set up Live game data on Tools.", "<p><button type='button' class='btn primary' data-go='tools'>Open Tools</button></p>");
     else if (viewNow(s) === "social") v = socialView();
     else if (viewNow(s) === "flight") v = s.ship ? flightView(s) : msgView("ship", "Flight", "You are not in a ship", "Take a seat and this screen fills in, or pick Auto at the top.");
@@ -5107,15 +5180,16 @@ document.getElementById("systems").addEventListener("click", function (e) {
     setHtml($("dash-where"), a ? "<b class='alarmtxt'>" + ic("crime") + esc(a[0]) + "</b>" : live ? "<b class='poi'>" + ic("here") + esc(l.place || "Unknown") + "</b>" + (l.jurisdiction || l.body ? "<span" + (l.armistice ? " class='good'" : "") + ">" + esc(l.armistice ? "Armistice zone" : l.body && l.body !== l.place ? l.body : (l.jurisdiction || "")) + "</span>" : "") + (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") + (s.uec != null ? "<span>" + num(s.uec) + " aUEC</span>" : "") : "");
     if (al._k !== key) { al._k = key; al.className = "alarm" + (a ? a[1] ? " on loop" : " on" : ""); }
     [].forEach.call(document.querySelectorAll("[data-dashview]"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.dashview === viewPref())); });
-    if (refit) fitDash();
+    if (refit || box._sc !== v.f.scan) { box._sc = v.f.scan; fitDash(); }
   }
   // The layout is drawn at a fixed design size and scaled to the window, so it fills any screen. Text size from the
   // overlay settings scales it further, as far as everything still fits.
   function fitDash() {
     var box = $("dash-live"), main = box && box.parentElement; if (!main || box.closest("section").hidden) return;
-    var W = main.clientWidth, H = main.clientHeight, tall = W < H * 0.95, size = 1;
+    var W = main.clientWidth, H = main.clientHeight, app = document.documentElement.classList.contains("app"), tall = app ? innerWidth < innerHeight * 0.95 : W < H * 0.95, low = app && !tall && innerHeight < 520, size = 1;
     try { size = ((JSON.parse(localStorage.getItem("vmb-ovtheme") || "null") || {}).size || 100) / 100; } catch (e) {}
     box.classList.toggle("tall", tall);
+    if (box.querySelector(".cguide")) { box.classList.add("tall"); box.style.zoom = "1"; box.style.height = "auto"; main.style.overflowY = "auto"; return; } main.style.overflowY = low ? "auto" : ""; if (low) H = W / 1100 * 740; // the connect guide is read, not glanced at; a phone on its side scrolls instead of shrinking
     var f = size * (tall ? Math.min(1.5, W / 640) : Math.min(W / 1320, H / 740));
     for (var i = 0; i < 6; i++) {
       box.style.zoom = String(Math.round(f * 1000) / 1000); box.style.height = tall ? "auto" : Math.floor(H / f) + "px";
@@ -5159,6 +5233,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var v = e.target.closest("[data-dashview]"); if (v) { put("vmb-dashview", v.dataset.dashview); drawDash(); return; }
     v = e.target.closest("[data-dashpanel]"); if (v) { put("vmb-dashpanel", get("vmb-dashpanel", "") === v.dataset.dashpanel ? "" : v.dataset.dashpanel); sideDash(); return; }
     v = e.target.closest("[data-hstyle]"); if (v) { put("vmb-holo", v.dataset.hstyle); drawDash(); return; }
+    v = e.target.closest("[data-scan]"); if (v) { var d = v.dataset.scan, g = snap && snap.gear, p = suitPic(g); scRm = d === "ask"; scOpen = d === "open";
+      if (d === "start" && g) { SC.state = "start"; SC.left = 0; scanAsk("do=start&helmet=" + (g.helmet.at === "head" ? 1 : 0) + "&wear=" + encodeURIComponent(suitWear(g).join("~"))); } else if (d === "stop") scanAsk("do=stop"); else if (d === "remove" && p) scanAsk("do=remove&id=" + p.id); drawDash(); return; }
     if (e.target.closest("[data-ovshow]")) { overlayWin("t").then(function (o) { note(!o.found ? "The overlay window is not open" : o.shown ? "Overlay shown" : "Overlay hidden", o.found ? "good" : "warn"); drawDash(); }, function () { note("No answer from MyVers", "bad"); drawDash(); }); return; }
     if (!e.target.closest("[data-dashfull]")) return;
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
@@ -5178,15 +5254,18 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function start() {
     if (es) { es.close(); es = null; } clearInterval(pollT);
     if (blocked || (APP && base === DEF)) { reach = false; draw(); return; }
-    if (window.EventSource) {
+    function stream() {
+      if (!window.EventSource) return; if (es) es.close();
       es = new EventSource(url("/telemetry/stream"));
       es.onmessage = function (e) { try { onSnap(JSON.parse(e.data)); } catch (er) {} };
       es.onerror = function () { if (Date.now() - lastMsg > 4000 && reach) { reach = false; snap = null; draw(); } };
     }
+    stream();
     // a slow poll as well: it notices the helper starting, and keeps working where streams are cut
     pollT = setInterval(function () {
+      if (es && es.readyState === 2 && Date.now() - lastMsg < 8000) stream(); // the phone slept, or the PC restarted: open the stream again
       if (Date.now() - lastMsg < 4000) return;
-      fetch(url("/telemetry.json"), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(onSnap, function () { if (reach) { reach = false; snap = null; draw(); } });
+      fetch(url("/telemetry.json"), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { why = ""; onSnap(d); }, function (e) { var w = e && e.message === "403" ? "code" : "net"; if (APP && w !== why && !trying) { why = w; draw(); } if (reach) { reach = false; snap = null; draw(); } });
     }, 5000);
     readCfg();
   }
@@ -5196,6 +5275,8 @@ document.getElementById("systems").addEventListener("click", function (e) {
 
   document.addEventListener("click", function (e) {
     var t = e.target;
+    if (t.closest("[data-gconnect]")) { if (document.activeElement) document.activeElement.blur(); pair($("g-url").value || "", $("g-key").value || ""); return; }
+    if (t.closest("[data-guide]")) { guide = t.closest("[data-guide]").dataset.guide === "1"; if (guide) go("dash"); drawDash(); return; }
     if (t.closest("[data-telpass]")) { var p = $("tel-pass"); if (p && p.value.trim()) post({ passphrase: p.value.trim() }); }
     else if (t.closest("[data-telnewpair]")) post({ newPair: true });
     else if (t.closest("[data-telsave]")) {
@@ -5211,6 +5292,11 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (e.target.id === "tel-follow") { put("vmb-tel-follow", e.target.checked ? "1" : "0"); if (e.target.checked && snap) follow(snap.loc); }
     if (e.target.id === "tel-lan") post({ lan: e.target.checked });
   });
+  if (APP) { // a wrong label helps nobody: in the app this button leads to the other pages
+    var ex = document.querySelector(".dashrail [data-go='tools']"); if (ex) { ex.dataset.go = "welcome"; ex.querySelector("span").textContent = "All pages"; }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && base !== DEF && Date.now() - lastMsg > 4000) start(); });
+    if (base !== DEF) check();
+  }
   window.telemetryNow = function () { return snap; };
   window.telDraw = function () { draw(); };
   start();

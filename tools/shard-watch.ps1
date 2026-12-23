@@ -232,6 +232,14 @@ function Get-PingReply($q, $r) {
   $bad = $pingBox.State -in "noreader", "failed"
   @{ ok = -not $bad; error = $(if ($bad) { $pingBox.State } else { "" }); on = $pingBox.On; state = $pingBox.State; at = $pingBox.At; nums = @($pingBox.Nums); ms = $pingBox.Ms; win = [bool]($pingWait -or [MvPin]::Find("MyVers ping").Count) } | ConvertTo-Json -Compress
 }
+# ---- the armor scan, the same way: /suitscan tells how far it is, POST /suitscan?do=start|stop|remove
+. (Join-Path $PSScriptRoot "suit-scan.ps1")
+function Get-SuitReply($q, $r) {
+  if (-not (Test-FromPage $q)) { $r.StatusCode = 403; return '{"ok":false,"error":"refused"}' }
+  $err = ""; if ($q.HttpMethod -eq "POST") { try { $err = [string](Invoke-SuitScan $q.QueryString) } catch { $err = "error" } }
+  $s = Get-SuitScan; if ($err) { $s.state = "failed"; $s.why = $err }
+  $s | ConvertTo-Json -Compress
+}
 $TYPES = @{ ".html" = "text/html; charset=utf-8"; ".json" = "application/json"; ".js" = "text/javascript"; ".css" = "text/css"; ".png" = "image/png"; ".jpg" = "image/jpeg"; ".svg" = "image/svg+xml"; ".ico" = "image/x-icon"; ".webp" = "image/webp"; ".webmanifest" = "application/manifest+json" }
 if ($Site) { $Site = (Resolve-Path $Site).Path.TrimEnd('\') }
 function Send-Reply($ctx) {
@@ -239,10 +247,12 @@ function Send-Reply($ctx) {
   $r.Headers.Add("Access-Control-Allow-Origin", "*"); $r.Headers.Add("Access-Control-Allow-Private-Network", "true"); $r.Headers.Add("Cache-Control", "no-store")
   if ($ctx.Request.HttpMethod -eq "OPTIONS") { $r.Headers.Add("Access-Control-Allow-Methods", "GET"); $r.StatusCode = 204; $r.Close(); return }
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath)
+  if ($path -like "/models/*") { $r.Headers.Remove("Access-Control-Allow-Origin") }   # your own models and scans: not for other sites
   if ($path -eq "/pin") { $on = $ctx.Request.QueryString["on"]; if ($on -notin @("1", "0", "t")) { $on = "" }; $sh = $ctx.Request.QueryString["show"]; if ($sh -notin @("1", "0", "t")) { $sh = "" }; $b = [Text.Encoding]::UTF8.GetBytes((Set-Pin $on $sh)); $r.ContentType = "application/json" }
   elseif ($path -eq "/headtrack") { $b = [Text.Encoding]::UTF8.GetBytes((Get-HeadReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/power") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PowerReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/ping") { $b = [Text.Encoding]::UTF8.GetBytes((Get-PingReply $ctx.Request $r)); $r.ContentType = "application/json" }
+  elseif ($path -eq "/suitscan") { $b = [Text.Encoding]::UTF8.GetBytes((Get-SuitReply $ctx.Request $r)); $r.ContentType = "application/json" }
   elseif ($path -eq "/shards.json" -or (-not $Site -and $path -eq "/")) { $b = [Text.Encoding]::UTF8.GetBytes((Get-Json)); $r.ContentType = "application/json" }
   elseif ($Site) {
     $rel = if ($path -eq "/") { "index.html" } else { $path.TrimStart('/') -replace '/', '\' }

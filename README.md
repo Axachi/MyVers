@@ -17,7 +17,7 @@ Any ore name opens an ore card with where it spawns, sells and refines.
 
 **Live game data (Alpha 5.0 and later).** With Star Citizen's Game Telemetry on, the overlay shows where you are, your ship's hull, shields and fuel, your quantum trip with its ETA, your tracked mission and your aUEC, and MyVers sets *I am at* for you. It only sends an action to the game when you tap a button on the second screen, or when you turn on the emergency helmet in Settings. See Tools > Live game data.
 
-**Android app.** MyVers also runs as an Android app, with everything built in so it works offline. On home Wi-Fi it can show the live game data from your PC. Download `MyVers.apk` on your phone from the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and open it to install.
+**Android app.** On a phone or tablet MyVers opens on the live screen: your ship, your character, the trip, the mission and the buttons, sent from your PC over home Wi-Fi. A built-in guide helps you connect. The other pages are there too and work offline. Download `MyVers.apk` on your phone from the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and open it to install.
 
 Game data is from patch **4.10.3** (collected 26 to 28 November 2026). Prices and spawns change every patch, so check in game before you trust a number.
 
@@ -47,8 +47,10 @@ Optional: set *Game Telemetry Debug Info* to Yes as well, and MyVers gets your s
 
 1. On the phone, open the [MyVers for Android release](https://github.com/Axachi/MyVers/releases/tag/android) and tap **MyVers.apk** to download it.
 2. Open the downloaded file. Android asks to allow installs from your browser: tap *Settings*, turn on *Allow from this source*, go back and tap **Install**. If Play Protect warns about an unknown app, tap *More details*, then *Install anyway*.
-3. For live game data on the phone: on the PC, open **Tools > Live game data** and tick **Let my phone read it over home Wi-Fi**. If Windows asks about Node.js and the firewall, allow **Private networks** only.
-4. The PC now shows a **PC address** and a 6-digit **pairing code**. In the app, open **Tools > Live game data**, type both in and tap **Connect**. The phone and the PC must be on the same Wi-Fi.
+3. Open the app. Its **connect guide** shows what to do. On the PC, open **Tools > Live game data** and tick **Let my phone read it over home Wi-Fi**. If Windows asks about Node.js and the firewall, allow **Private networks** only.
+4. The PC now shows a **PC address** and a 6-digit **pairing code**. Type both into the app and tap **Connect**. The phone and the PC must be on the same Wi-Fi.
+
+If the app gets no answer, Windows Firewall may block it: open *Windows Security > Firewall & network protection > Allow an app through firewall* and tick **Node.js JavaScript Runtime** for **Private** (program `C:\Program Files\nodejs\node.exe`, TCP port 47801).
 
 ### On a second monitor or touch screen
 
@@ -66,6 +68,7 @@ Also in the folder:
   - **Social:** a page with all 33 emotes, selfie cam and voice channel through the official Telemetry, so they need no keybinds. On the PC it also has Accept invite, Reject invite, Chat window and CommLink; those press the game's key ([, ], F12 and F11, or the keyboard keys you chose).
   - **Ship ports and helmet (PC only):** *Open ship ports* and the *Helmet* button press the game's own keys. The Helmet button then checks that the helmet really moved. *Emergency: put my helmet on by itself in bad air* in Settings is off by default; it works on foot only and tries at most three times.
   - **Hologram styles:** Solid, X-ray and Wireframe, for the ship and for your character.
+  - **Your own armor as a hologram (PC only, optional):** *Scan my armor* on the On foot page takes pictures of your character while you turn the camera around it, and makes a turning hologram of them. It shows whenever you wear that set; other sets keep the drawn shapes. It needs Python with `pip install opencv-python numpy`, and [isnet-general-use.onnx](https://github.com/danielgatis/rembg/releases/tag/v0.0.0) (179 MB) in `tools/cutout/`. Everything runs on your PC. The pictures show Star Citizen's artwork, so keep them to yourself: they stay in `myvers/models/suits/`, which is never in Git.
   - **Side menu:** big buttons on the right for settings, ping, search, mining, refinery, contracts and more; a second tap folds the panel away.
   - **Ping window:** a small window over the game that reads the signature number you aim at, names the ore and says it aloud. Turn on *Display Signature Values* in the game (Game Settings, Emissions HUD). It looks only at the middle of the game's picture and keeps nothing.
   - **Head tracking:** with [OpenTrack](https://github.com/opentrack/opentrack/releases) installed, *Tools* and *Settings* get a Head tracking card: pick the tracker (webcam, Tobii, Eyeware Beam, phone, infrared clip or one of your own profiles), start, stop and recenter. The Flight and On foot pages get a **Head tracker** on/off button that works with your own profiles too. The second screen gets a *Recenter view* button. MyVers makes its own OpenTrack profiles from yours and leaves yours alone. It uses Scroll Lock (recenter), right Ctrl+Insert (start) and right Ctrl+Delete (stop). In the game, set the head tracking source to TrackIR. PC only.
@@ -98,6 +101,7 @@ tools/ship-power.ps1  presses the game's keys for the power level, chat and invi
 tools/head-tracking.ps1  starts, stops and recenters OpenTrack and switches its tracker
 tools/start-choice.ps1  the question at startup: second screen, overlay or full app
 tools/ping-reader.ps1  reads the signature number for the Ping window
+tools/suit-scan.py, suit-scan.ps1  make a hologram of your own armor from pictures (Scan my armor)
 tools/overlay-opacity.ps1  makes the overlay window see-through
 tools/ship-prices.py   refreshes ship prices in ships.json from UEX Corp (run after a patch)
 tools/gear-names.py    refreshes the armor and weapon names in gear.json from the Star Citizen Wiki API (run after a patch)

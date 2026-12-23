@@ -17,3 +17,6 @@ tools/telemetry/settings.json
 
 # Ship models from RSI, for personal use on this PC only. Never upload them
 myvers/models/
+
+# The cutout model for tools/suit-scan.py (179 MB, download it yourself)
+tools/cutout/

@@ -5,6 +5,7 @@
    state: { kind: "suit" | "fighter" | "hornet" | "heavy" | "hauler" | "capital" | "rover" | "bike" | "mech", tint, bad, warn, accent: "#rrggbb", light: true on a light page,
             gear: {torso, arms, legs, pack, gun1, gun2, sidearm, hand: true/false, helmet: "head"|"left"|"hand"|"hook"|"off"},
             wear: {suit, torso, arms, legs, pack, helmet: "class name|shop name"} picks the armor shapes in suits.js, name: "Drake Cutlass Black" the hull in hulls.js,
+            photo: a turning set of pictures of your own armor made by tools/suit-scan.py (one entry of models/suits/index.json), drawn in place of our own shapes,
             faces: [front, back, left, right] in % or null, faceCol: ["#rrggbb"], hdg, vs, speed, boost, gear3: 0..1, quantum, alert } */
 (function () {
   "use strict";
@@ -317,6 +318,16 @@
     " void main(){ vec2 h = d * .5; float i = (e(u + h*vec2(.5,.5)) + e(u + h*vec2(-.5,.5)) + e(u + h*vec2(.5,-.5)) + e(u + h*vec2(-.5,-.5))) * .25 * a; o = vec4(mix(col, vec3(1), .18) * i, i); }";
   var LINE_V = "layout(location=0) in vec3 p; uniform mat4 vp, m; void main(){ gl_Position = vp * m * vec4(p,1.); gl_Position.z -= .0006 * gl_Position.w; }";
   var FLAT_F = "uniform vec3 col; uniform float a; out vec4 o; void main(){ o = vec4(col*a, a); }";
+  // your own armor from pictures: two neighbouring views, each moved part of the way to the other, so the turn is smooth. In a view red is
+  // light and shadow, green the drawn lines, blue the distance to the outline
+  var PHOTO_V = "uniform mat4 vp; uniform vec4 r; out vec2 u; out float y; void main(){ vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); u = vec2(q.x, 1. - q.y); y = mix(r.z, r.w, q.y); gl_Position = vp * vec4(mix(r.x, r.y, q.x), y, 0., 1.); }";
+  var PHOTO_F = "in vec2 u; in float y; uniform sampler2D s, mv; uniform vec3 col; uniform vec4 g; uniform vec2 px; uniform float i, st, t, sweep, lines, light; out vec4 o;" +
+    " vec2 cell(float n, vec2 p){ n = mod(n, g.z); p = clamp(p, 1.5/px, 1. - 1.5/px); return vec2((mod(n, g.x) + p.x) / g.x, (floor(n / g.x) + p.y) / g.y); }" +
+    " void main(){ float n = floor(i), k = i - n; vec2 f = (texture(mv, cell(n, u)).rg * 255. - 128.) / g.w / px; vec3 v = mix(texture(s, cell(n, u - f*k)).rgb, texture(s, cell(n + 1., u + f*(1.-k))).rgb, k);" +
+    " float d = (v.b*255. - 32.) / 4., w = fwidth(d) * .6 + .35, in1 = smoothstep(-w, w, d); if (in1 < .004) discard; float L = v.r, e = v.g, rim = exp(-max(d,0.)/2.6), soft = exp(-max(d,0.)/13.), a;" +
+    " if (st < .5) a = .05 + .6*pow(L,1.5) + .5*e + .6*rim + .14*soft; else if (st < 1.5) a = .05 + .09*L + .3*e + .75*rim + .4*soft; else a = .02 + .95*clamp(e*1.5 - .12, 0., 1.) + .8*rim;" +
+    " float b = y - sweep, scan = mix(.84, 1., smoothstep(-.55, .25, sin(y*lines - t*2.5))); a = a * scan * (1. - .1*step(.94, fract(sin(floor(t*12.))*437.5))) + exp(-b*b*900.) * .16; a = (a + light*.16) * in1;" +
+    " vec3 c = mix(mix(col*col, col, .35), col, smoothstep(.04, .4, a)); c = mix(c, vec3(1), smoothstep(.7, 1.35, a) * .6); o = vec4(c*a, in1 * (st < .5 ? .85 : .45)); }";
   // the light ring on the floor
   var DISC_V = "uniform mat4 vp; uniform vec2 at; uniform float r; out vec2 q; void main(){ q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; gl_Position = vp * vec4(q.x*r, at.x, q.y*r, 1.); }";
   var DISC_F = "in vec2 q; uniform vec3 col; uniform float t, mode; out vec4 o; float ring(float r, float w, float d){ return 1. - smoothstep(w, w + fwidth(d)*1.5, abs(d-r)); } void main(){ float d = length(q), a = atan(q.y,q.x) / 6.2831853 + .5; if (d > 1.) discard;" +
@@ -381,8 +392,19 @@
     worn.all = all; if (g.helmet && g.helmet !== "off") { worn.helmet = A.key("helmet", n.helmet); worn.visor = A.key("visor", n.helmet); }
     return [worn.body, worn.torso, worn.arms, worn.legs, worn.helmet, worn.visor, worn.pack, "rifle", "pistol"].filter(Boolean);
   }
+  // the pictures of your armor: loaded once, the last set is kept. Until they are here, or when they are missing, our own shapes show
+  var pic = null;
+  function photo(e) {
+    if (!e) return null; var k = e.id + "?" + e.v; if (pic && pic.k === k) return pic.ok ? pic : null;
+    if (pic && pic.t) pic.t.forEach(function (x) { gl.deleteTexture(x); }); var me = pic = { k: k, e: e, ok: false, bad: false, t: null };
+    Promise.all(["", "-move"].map(function (x) { return fetch("models/suits/" + e.id + x + ".webp?" + e.v).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }); }); })).then(function (im) {
+      if (dead || pic !== me) return; if (Math.max(im[0].width, im[0].height) > gl.getParameter(gl.MAX_TEXTURE_SIZE)) throw 0; gl.activeTexture(gl.TEXTURE0);
+      me.t = im.map(function (m) { var x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, m); m.close();
+        [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); }); return x; }); me.ok = true;
+    }).catch(function () { me.bad = true; make(); }); return null;
+  }
   function make() {
-    if (making || !S || dead) return; var k = (S.kind === "suit" ? dress() : [hullKey(S)]).find(function (x) { return !M[x]; }); if (!k) return;
+    if (making || !S || dead || (S.photo && !(pic && pic.bad))) return; var k = (S.kind === "suit" ? dress() : [hullKey(S)]).find(function (x) { return !M[x]; }); if (!k) return;
     making = true;
     if (k.indexOf("real:") === 0) { var w = realOf(S); fetch("models/" + w[0]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { if (!dead) M[k] = real(b, w[1], w[2]); }).catch(function () { M[k] = false; }).then(function () { making = false; make(); }); return; } // without its file the ship gets our own shape
     setTimeout(function () { making = false; if (dead) return;
@@ -407,7 +429,7 @@
   function setup() {
     cv = document.createElement("canvas"); cv.className = "h3d"; cv.setAttribute("aria-hidden", "true");
     gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return false;
-    P.mesh = prog(MESH_V, MESH_F); P.suit = prog(MESH_V, SUIT_F); P.real = prog(MESH_V, REAL_F); P.line = prog(LINE_V, FLAT_F); P.edge = prog(MESH_V, EDGE_F); P.ink = prog(QUAD_V, INK_F); P.disc = prog(DISC_V, DISC_F); P.wall = prog(WALL_V, WALL_F); P.dust = prog(DUST_V, DUST_F); P.star = prog(STAR_V, STAR_F); P.blur = prog(QUAD_V, BLUR_F); P.last = prog(QUAD_V, LAST_F);
+    P.mesh = prog(MESH_V, MESH_F); P.suit = prog(MESH_V, SUIT_F); P.real = prog(MESH_V, REAL_F); P.line = prog(LINE_V, FLAT_F); P.edge = prog(MESH_V, EDGE_F); P.ink = prog(QUAD_V, INK_F); P.disc = prog(DISC_V, DISC_F); P.wall = prog(WALL_V, WALL_F); P.photo = prog(PHOTO_V, PHOTO_F); P.dust = prog(DUST_V, DUST_F); P.star = prog(STAR_V, STAR_F); P.blur = prog(QUAD_V, BLUR_F); P.last = prog(QUAD_V, LAST_F);
     M.none = gl.createVertexArray();
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); dead = true; cancelAnimationFrame(raf); raf = 0; if (W.MVHolo.onlost) W.MVHolo.onlost(); });
     cv.addEventListener("pointerdown", function (e) { drag.on = true; drag.x = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -446,7 +468,9 @@
     var parts = [], sweep, m0;
     function part(k, m, col, fill, rim, pw, a) { if (L && suit) fill += col === acc ? .3 : .22; k = typeof k === "string" ? M[k] : k; if (k && a > .01) parts.push([k, m, col, [fill, rim, pw, a]]); }
     var ship = !suit && M[hullKey(S)], stands = ship && ship.stand != null ? ship.stand : S.kind === "rover" || S.kind === "mech"; // those two stand on the floor: no floating, no nose up
-    if (suit) {
+    var ph = suit && photo(S.photo);
+    if (ph) sweep = -.2 + (t * .42 % 2.6);
+    else if (suit) {
       m0 = ry(turn); sweep = -.2 + (t * .42 % 2.6); var g = S.gear || {}, a = {}, hm = g.helmet, hp, at = function (x, y, z) { var q = A ? A.pose(x, y, z) : [x, y, z]; return move(q[0], q[1], q[2]); };
       ["torso", "arms", "legs", "pack", "gun1", "gun2", "sidearm", "hand"].forEach(function (k) { a[k] = ease(k, g[k] || (worn.all && g.torso && (k === "arms" || k === "legs")) ? 1 : 0, dt, 3); });
       if (M[worn.body]) worn.shown = worn.body; part(worn.shown, m0, tint, .07, .75 - .2 * a.torso, 1.9, 1);
@@ -486,7 +510,11 @@
     if (suit) { u = use("wall", acc.map(function (c) { return c * c; })); gl.uniform4f(u.g, 0, Math.PI * 2, .43, .5); gl.uniform2f(u.h, floor, 1.5); gl.uniform4f(u.k, 0, .03, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 82); }
     else walls();
     gl.disable(gl.DEPTH_TEST);
-    if (suit) ink();
+    if (ph) {
+      var e = ph.e, z = 1.82 / e.fig, half = e.cell[0] / 2 * z; gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); u = use("photo", acc); gl.uniform1i(u.s, 0); gl.uniform1i(u.mv, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ph.t[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ph.t[0]);
+      gl.uniform4f(u.r, -half, half, -e.foot * z, (e.cell[1] - e.foot) * z); gl.uniform4f(u.g, e.cols, Math.ceil(e.views / e.cols), e.views, e.flow); gl.uniform2f(u.px, e.cell[0], e.cell[1]); gl.uniform1f(u.st, style === "xray" ? 1 : style === "wire" ? 2 : 0); gl.uniform1f(u.sweep, still ? -9 : sweep); gl.uniform1f(u.lines, Math.min(450, h * .62)); gl.uniform1f(u.light, L);
+      var at1 = (turn / (Math.PI * 2) - .5) % 1; gl.uniform1f(u.i, Math.min(e.views - 1e-3, (at1 < 0 ? at1 + 1 : at1) * e.views)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.blendFunc(gl.ONE, gl.ONE); // the pictures start behind you
+    } else if (suit) ink();
 
     // resolve, blur the glow, and put it all on the page
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.t[0].f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0);
