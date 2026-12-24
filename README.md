@@ -101,6 +101,7 @@ start-overlay.cmd      opens the in-game overlay in a small window
 start-second-screen.cmd  opens the second screen on your other monitor (tools/second-screen.ps1)
 myvers/index.html      the app: HTML, CSS and JavaScript in one file
 myvers/crafting.json   blueprints, materials and missions
+tools/telemetry/blueprints.mjs   ticks the blueprints you earn in game, read from the game logs
 myvers/ships.json      ships, their components, and buy/rent prices
 tools/shard-watch.ps1  the helper: serves the app and reads Game.log for Shard watch
 tools/ship-power.ps1  presses the game's keys for the power level, chat and invite buttons

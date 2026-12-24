@@ -543,6 +543,7 @@ window.MVSuits = function (T) {
   };
   var BT = "R 15 13.4 16|", BL = "B 15 -4.8,82 5.4,84 5,59 -4,60|LB -5,71 6,72|B 14 -4.6,43 4.8,43 4,19 -3.8,19|LB 0,43 0,19|";
   var LEGS = { // thigh, knee, shin
+    adp: "R 8 20 40|" + BL + BT, // only for its name: see adpLegs
     plain: "F 8 -4,82 5,86 5,60 -3,58|LF -4,72 5,74|DF 15 .4 50.4 4.4|F 11 -3.4,43 4,44 3.4,17 -3,17|LF .3,44 .3,17|" + BT,
     mk4: "F 21 -4.4,82 4,88 7,84 6,62 -3.6,59|S 21 -7,86 7,88 6,62 -6,62|LF -5,71 6,73|DF 26 3 79 .6|DF 26 3 66 .6|LS -7,74 7,75|R 9 54 60|F 26 -4.4,55 0,57 4.6,55 4.4,47 0,44.6 -4,47|LF -4,51 4,51|F 23 -4.4,43 0,41 4.6,43 4,18 -3.6,18|S 16 -7,42 5,43 4,18 -5,18|LF -4,30 4,30|QF 29 .2 36.6 1.6 3.6|" + BL + BT,
     mkx: "F 14 -1,80 4,87 7,84 6.4,62 1,60|S 15 -6,86 7,88 6,62 -5,60|LS -6,74 7,76|LF 0,70 6,73|DF 21 .4 50.6 4.6|LF -4,50.6 5,50.6|F 14 -4,57.6 4.4,57.6 3.6,55.4 -3,55.4|F 18 -4,43.4 0,41 4.4,43.4 3.8,18 -3.4,18|PF 23 .6 1.8,40 1.4,22|PF 23 .6 -1.4,40 -1,22|S 12 -6,42 4,43 4,18 -5,18|" + BT,
@@ -664,13 +665,13 @@ window.MVSuits = function (T) {
   var SETS = [
     [/tailwind|vgl_flightsuit/i, "tail"], [/bul-h4|superheavy/i, "bul", "bul", "bul", "bul"], [/novikov|clda_env/i, "novi", "novi", "puff", "puff"], [/siebe/i, "siebe"], [/skullcap/i, "skull"], [/bokto/i, "bokto", "bokto", "bokto", "wrap"], [/pembroke/i, "pemb", "pemb", "puff2", "puff2"], [/zeus.explor|rsi_utility_heavy/i, "zeus", "zeus", "puff2", "puff2"], [/stirling/i, "stirl", "stirl", "puff", "puff"],
     [/adp-mk4|dcp/i, "mk4", "mk4", "mk4", "mk4"], [/orc-mkx/i, "mkx", "mkx", "mkx", "mkx"], [/gcd-army/i, "army", "army", "mkx", "mkx"], [/fbl-8a/i, "fbl", "fbl", "ball", "stripe"], [/field recon/i, "recon", "recon", "plain", "stripe"],
-    [/balor|\badp\b/i, "balor", "adp", "adp", "mk4"], [/orc-mkv|\bg-2\b/i, "g2", "mkv", "mkx", "full"], [/pab-1|cbh-3/i, "cbh", "pab", "plain", "stripe"], [/te[st]+udo/i, "testudo", "testudo", "scale", "full"], [/citadel|fortifier/i, "fort", "citadel", "adp", "barrel"], [/lynx|oracle/i, "oracle", "lynx", "plain", "plain"], [/inquisitor|morningstar/i, "morn", "inq", "mkx", "scrap"],
+    [/balor|\badp\b/i, "balor", "adp", "adp", "adp"], [/orc-mkv|\bg-2\b/i, "g2", "mkv", "mkx", "full"], [/pab-1|cbh-3/i, "cbh", "pab", "plain", "stripe"], [/te[st]+udo/i, "testudo", "testudo", "scale", "full"], [/citadel|fortifier/i, "fort", "citadel", "cit", "barrel"], [/lynx|oracle/i, "oracle", "lynx", "plain", "plain"], [/inquisitor|morningstar/i, "morn", "inq", "mkx", "scrap"],
     [/\baves\b/i, "aves", "aves", "mkx", "petal"], [/butcher|stitcher/i, "butcher", "stitch", "cloth", "cargo"], [/clash|death.s head/i, "death", "clash", "spike", "cargo"], [/\baril\b/i, "aril", "aril", "block", "angular"], [/strata/i, "strata", "strata", "block", "angular"], [/monde|monolith/i, "monde", "monde", "petal", "petal"], [/geist/i, "geist", "geist", "ball", "smooth"], [/microid/i, "micro", "micro", "cloth", "wrap"],
     [/antium/i, "antium", "antium", "slab", "full"], [/artimex/i, "artimexh", "artimex", "ball", "scrap"], [/palatino/i, "palat", "palat", "slab", "full"], [/morozov/i, "moroz", "moroz", "heavy", "tact"], [/arden/i, "arden", "arden", "plain", "cargo"], [/macflex|horizon|deckcrew/i, "horizon", "macflex", "smart", "tall"], [/\bventure\b/i, "venture", "venture", "smart", "rsi"],
     [/defiance/i, "defi", "defi", "slab", "full"], [/calico/i, "calico", "calico", "ball", "stripe"], [/dustup/i, "dust", "dust", "ball", "stripe"], [/overlord|dust devil/i, "over", "over", "scrap", "scrap"], [/wrecker/i, "wreck", "wreck", "slats", "scrap"], [/piecemeal/i, 0, "piece", "plain", "scrap"], [/carrion/i, "carr", "carr", "spike", "cargo"], [/outback/i, "outb", "outb", "cloth", "wrap"], [/xy.?kara/i, "xyk", "xyk", "wing", "spats"], [/aztalan|ixonia/i, "aztal", "aztal", "plain", "tact"], [/true?def|argus/i, "argus", "truedef", "mkx", "tact"], [/chiron/i, "chiron", "chiron", "ball", "wellies"],
     [/odyssey|rsi_pilot/i, "odys"], [/azrael/i, "azrael"], [/caudillo/i, "caud"], [/vanduul/i, "vand"], [/dark bear/i, "bear"], [/hill horror/i, "horror"], [/neoni/i, "teng"], [/mandible/i, "mandi"], [/\bj-5\b/i, "j5"], [/berserker/i, "bers"], [/badami/i, "bada"], [/interceptor/i, "ace"], [/350r/i, "racing"], [/star kitten/i, "kitten"], [/renegade/i, "reneg"], [/stoneskin/i, "stone"], [/\bvoss\b/i, "voss"], [/sureshot/i, "sure"], [/parasite/i, "paras"], [/voidripper/i, "ripper"], [/inmate/i, "inmate"], [/paladin/i, "paladin"], [/sangar/i, "sangar"], [/manticore/i, "manti"], [/deadhead/i, "dead"], [/kiba/i, "kiba"]];
-  HELM.artimexh = HELM.artimex; delete HELM.hoodart;
-  var BULK = { adp: { torso: .004, arms: .01 }, balor: { torso: .004, arms: .01 }, mk4: { torso: .004, arms: .008, legs: .008 } }; // thick plates: grown outwards by this much (m)
+  ARMS.cit = ARMS.adp; HELM.artimexh = HELM.artimex; delete HELM.hoodart;
+  var BULK = { cit: { arms: .01 }, balor: { torso: .004, arms: .01 }, mk4: { torso: .004, arms: .008, legs: .008 } }; // thick plates: grown outwards by this much (m)
   var DRAWN = { helmet: [1, HELM], torso: [2, BODY], arms: [3, ARMS], legs: [4, LEGS] };
 
   // ---------- the stance. Everything is modelled standing straight, both sides alike; this then moves every point the same way for the
@@ -744,7 +745,81 @@ window.MVSuits = function (T) {
     function visor(X, y, z) { var x = abs(X), j = hyp(x, z - .03 + (1.7 - y) * .1) - .1; return max(j, -(j + .008), face(x, y) - .012, min(face(x, y) + .001, jaw(x, y, z) + .002), .01 - z); }
     return { helmet: helmet, visor: visor, glass: "clear", h: .003 };
   }
-  var BUILT = { balor: balor };
+  // ---------- armor built from solid plates with flat faces, at their real size and thickness, after pictures from several sides
+  // gem: a solid between flat faces, "yaw pitch x y z" each: the way the face looks (0 = front, 90 = outwards, 180 = back; pitch up) and a point on it, in cm
+  function gem(t) { return facets(t.split("|").map(function (v) { var n = v.trim().split(/\s+/).map(Number), a = n[0] * .01745, b = n[1] * .01745, X = Math.sin(a) * Math.cos(b), Y = Math.sin(b), Z = Math.cos(a) * Math.cos(b); return [X, Y, Z, (X * n[2] + Y * n[3] + Z * n[4]) / 100]; })); }
+  // slab: a plate with cut corners, "x y z yaw pitch roll halfwidth halfheight halfthickness corner", in cm
+  function slab(t) {
+    var n = t.trim().split(/\s+/).map(Number), c = n.map(function (v) { return v / 100; }), a = n[3] * .01745, b = n[4] * .01745, r = n[5] * .01745, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cr = Math.cos(r), sr = Math.sin(r), k = c[9] || .004;
+    return function (x, y, z) { x -= c[0]; y -= c[1]; z -= c[2]; var u = x * ca - z * sa, q = x * sa + z * ca, w = q * cb + y * sb, v = y * cb - q * sb, e = abs(u * cr + v * sr), f = abs(v * cr - u * sr); return cham(max(e - c[6], f - c[7], (e + f - c[6] - c[7] + k) * .7071), abs(w) - c[8], .003); };
+  }
+  function slabs(t) { var L = t.split("|").map(slab); return function (x, y, z, d) { for (var i = 0; i < L.length; i++) d = min(d, L[i](x, y, z)); return d; }; }
+  function score(d, s, m, w) { return max(d, -max(abs(m) - (w || .0014), -.0035 - s)); }  // a narrow groove along m = 0 in the surface s
+  function along(part) { var A = AXIS[part]; return function (y) { var a = A[0], b = A[1], i; if (y < b[0]) { a = b; b = A[2]; } i = (y - a[0]) / (b[0] - a[0]); i = i < 0 ? 0 : i > 1 ? 1 : i; return [a[1] + (b[1] - a[1]) * i, a[2] + (b[2] - a[2]) * i]; }; }
+  function adpTorso() {
+    var soft = drawing("U 13 103 126 3.4 0|F 25 -5,125.5 10.5,125.5 11.5,114.2 -5,114.2|F 27 -5,113.2 11.5,113.2 12.5,103.4 -5,103.4|PF 30 1.3 -5,119 11,119|PF 32 1.3 -5,108.6 12,108.6|QF 34 5 119 1.5 1.5|QF 36 5 108.6 1.5 1.5|LF -5,122.4 11,122.4|LF -5,105.4 12,105.4|B 22 -5,136 12,136 13,103 -5,103|LB -5,125 13,125|LB -5,114 13,114|R 20 99.4 103.6|", "torso");
+    var chest = gem("0 13 0 138 20.4|0 -13 0 135 20.6|40 9 8 138 20|40 -13 8 134 20|76 4 18.6 138 8|76 -14 18.6 133 8|0 58 0 149 12|45 48 13 149.4 9|180 0 0 0 1"), front = P2("-5,147.6 5.6,147.6 7.4,150.6 13.6,149.6 17.4,144 19,137 18.4,130 16,124 12.4,117.2 8.6,116.8 6.6,121.6 4,126.4 -5,126.4");
+    var trim = drawing("DF 5 12.6 144 1.9|LF 6.4,151 7.6,144.6 4.6,142 -5,142|LF 4.6,142 4.4,130|LF 7.6,144.6 8.4,131.4|LF 4.4,130.6 20,130.6|F 6 9.2,129.8 17.6,129.8 15.6,125.2 7.6,125.2|F 6 7.4,124.4 15.2,124.4 12.4,118.2 9,118|QF 10 8.4 127.5 1.3 1|QF 10 8 121.4 1.3 1|QF 5 0 139.4 2.6 .8|F 5 -3,137.6 3.4,137.6 3.4,131.6 -3,131.6|QF 9 0 128 3.8 1.5|QF 5 11 149 2.2 1|", "torso"), tri = P2("10.4,140 14.2,137.4 13.8,133.4 9.4,134.2"), eye = trail([[.112, 1.43], [.14, 1.45]]);
+    var yoke = gem("0 57 14 154.4 0|60 50 18 152.6 0|90 8 21.4 150 0|-90 20 9.4 156 0|0 8 14 149 10.6|45 0 19 150 8.6|0 -88 14 146 0|90 -50 20.6 147.4 0|180 6 14 150 -16.6|180 50 14 157.2 -11.6|135 10 19.6 150 -13.6"), lamp = slab("17.4 153.8 -16.4 160 18 0 1.7 2.2 .5 .6");
+    var strap = slabs("20.4 145.4 8.6 58 26 0 2.7 3 1 .8|22 146.4 3.4 80 34 0 2.6 3 1 .8|22.4 146.8 -2.6 94 36 0 2.7 3 1 .8|21.6 146.2 -8.6 112 32 0 2.8 3 1 .8"), back = gem("180 6 0 146 -18.6|150 6 10 146 -17.2|110 4 16.4 146 -10|180 48 0 156 -13|180 -38 0 134.6 -16.6|0 0 0 0 -4|0 -80 0 132 0");
+    var ribs = slabs("19 134.6 3 84 -4 -14 2.6 2.7 1.4 .7|18.6 128.4 1.6 86 -8 -14 2.6 2.7 1.4 .7|17.2 121.6 -.6 88 -14 -30 3 2.6 1.1 .7"), belt = slabs("12 102.6 12.6 34 0 0 3.6 3.2 1.4 .7|17.2 102.6 5.4 72 0 0 3.4 3.2 1.5 .7|17.6 102.6 -3.6 102 0 0 3.4 3.2 1.4 .7|5.4 102.4 15.8 8 0 0 1.5 2.4 .6 .4"), chin = slabs("0 150.4 10.6 0 34 0 2.6 1.5 1.3 .6|5.6 150.6 9.4 26 40 0 2.4 1.1 1 .5");
+    return function (X, y, z) {
+      var x = abs(X), s = trunk(x, y, z), d, c, q, f; if (s < -.03) return -.012 - s; if (s > .16) return s - .1;
+      d = soft(X, x, y, z, s, 9); q = y - 1.3; d = min(d, max(s - .009, range(y, 1.2, 1.46)));
+      c = chest(x, y, z); if (c < .05) { f = front(x, y); c = cham(c, f, .008); q = min(trim(X, x, y, z, c, 9), c); q = max(q, -max(tri(x, y), -.007 - c, .02 - z)); q = max(q, -max(eye(x, y) - .0022, -c - .003)); d = min(d, q); } else d = min(d, c);
+      q = yoke(x, y, z); if (q < .03) { f = q; q = score(q, f, z - .032); q = score(q, f, z + .066); q = score(q, f, x - .128 + z * .1, .0012); q = max(q, -max(abs(abs(z + .02) - .011) - .002, abs(x - .165) - .012, -.003 - f)); } d = min(d, q, lamp(x, y, z)); d = strap(x, y, z, d);
+      q = back(x, y, z); if (q < .03) { f = q; q = score(q, f, y - 1.46); q = score(q, f, x - .075); } d = min(d, q);
+      if (y < 1.4) { d = ribs(x, y, z, d); if (y < 1.1) d = belt(x, y, z, d); }
+      if (y > 1.42) { f = hyp(x / 1.08, z + .022); d = min(d, cham(abs(f - .101 + (y - 1.5) * .12) - .0075, max(1.45 - y, y - 1.556 + z * .3), .004), cham(abs(f - .113 + (y - 1.5) * .2) - .008, max(1.45 - y, y - 1.534 + z * .28), .004)); d = chin(x, y, z, d); }
+      return max(d, -.012 - s);
+    };
+  }
+  function adpArms() {
+    var ax = along("arms"), soft = drawing("U 9 112 134 2.6 0|R 6 95 113|R 13 118.6 121|R 11 91.6 96.6|LS -9,95.2 9,95.2|", "arms");
+    var up = gem("90 6 10.4 139 0|90 46 8.8 146 0|90 78 3 149.4 0|0 4 0 139 7.7|45 5 8.4 139 5.8|180 4 0 139 -9.2|135 5 8.4 139 -7|90 -84 9 131.6 0|-90 0 -.6 0 0|40 45 6 146 5.4|140 45 6 146 -6.6"), lo = gem("90 -4 9.8 127 0|90 60 8.8 130.4 0|0 0 0 127 7|45 0 8 127 5.2|180 0 0 127 -8.4|135 0 8 127 -6.4|90 -72 8.6 122.6 0|-90 0 .4 0 0");
+    var fore = gem("90 -5 8.7 106 0|90 48 7.6 113.4 0|0 -5 0 106 6.7|45 -5 7 106 4.8|180 -5 0 106 -8|135 -5 7 106 -6|90 -62 6.8 96.6 0|-90 0 .2 0 0"), top = gem("90 -5 9.5 106 0|90 40 8.6 111.6 0|0 0 0 0 3.4|180 0 0 0 -4.6|90 -40 8.6 99.6 0|-90 0 5 0 0"), trim = drawing("PS 5 .5 -8,134 7,134|QS 5 -.8 141 4.6 3.6|LS -4.4,143.4 2.6,143.4|QS 5 -4 126.6 1.6 1.8|QS 5 1.6 126.6 2.6 1.8|", "arms"), hand = slabs("31.8 87.6 5.4 90 0 0 3 2.7 .55 .8|31.5 83.4 5.4 90 -8 0 3 .9 .5 .4");
+    return function (X, y, z) {
+      var x = abs(X), s = arm(x, y, z), a = ax(y), px = x - a[0], pz = z - a[1], d, q, p, f; if (s < -.03) return -.012 - s; if (s > .14) return s - .09;
+      d = soft(X, x, y, z, s, 9); d = min(d, max(s - .0025, y - .93));
+      if (y > 1.2) { p = min(up(px, y, pz), lo(px, y, pz)); if (p < .03) p = min(p, trim(X, x, y, z, p, 9)); d = min(d, p); }
+      else if (y > .9) { p = fore(px, y, pz); f = p; if (p < .03) { p = score(p, f, y - 1.0); p = score(p, f, pz - .045); p = min(p, max(abs(y - 1.1 + pz * .3) - .0045, p - .0045)); q = top(px, y, pz); f = q; q = score(q, f, y - 1.075); q = score(q, f, pz + .012, .0012); p = min(p, q); } d = min(d, p); }
+      if (y < .92) d = hand(x, y, z, d);
+      return max(d, -.012 - s);
+    };
+  }
+  function adpLegs() {
+    var ax = along("legs"), soft = drawing("R 9 11 26|R 6 12 88|U 9 50 62 2.2 0|R 10 47.6 50.4|R 13 61 64|U 8 14 24 2.2 0|PF 9 1.6 -7,86 7,86|", "legs");
+    var thigh = gem("0 -7 0 78 12.2|38 -8 7.4 78 9.6|-40 -9 -4.6 78 9.4|-78 -10 -7.4 78 4|80 -8 11 78 3|180 0 0 0 -1|0 72 0 89 11|80 66 10 91 0|0 -62 0 63.4 11|50 -50 7 66 6|-50 -50 -5 67 7"), side = gem("90 -7 12.2 74 0|90 60 11.8 85 0|90 -56 10.6 62.6 0|0 0 0 0 3.6|180 0 0 0 -6.6|45 0 11 0 2.6|135 0 11 0 -5.4|-90 0 7 0 0"), hams = gem("180 -7 0 74 -10|138 -7 6.6 74 -8|222 -9 -3.6 74 -9|180 60 0 83 -9.6|180 -60 0 66 -9.6|0 0 0 0 -5");
+    var knee = gem("0 0 0 56 8.8|45 0 6 56 6.6|-45 0 -5 56 7|90 0 7.2 56 0|-90 0 -6.8 56 0|0 66 0 61 7.8|0 -66 0 51.4 7.8|180 0 0 0 1.6"), shin = gem("0 -7 0 42 8|42 -7 5.4 42 6.6|-42 -7 -4.8 42 6.6|90 -7 8 42 0|-90 -4 -6.6 42 0|0 58 0 47.4 7|90 50 7.2 47.4 0|0 -80 0 35.4 0|180 0 0 0 2.6"), low = gem("0 -4 0 28 5.8|40 -4 4 28 4.6|-40 -4 -3.6 28 4.6|90 -4 6.4 28 0|-90 0 -5.4 28 0|0 80 0 35 0|0 -84 0 17.4 0|180 0 0 0 1"), calf = gem("180 -4 0 36 -11|138 -4 5.4 36 -9.4|222 -4 -4.6 36 -9.4|100 -4 7.8 36 -3|-100 0 -6.4 36 -3|180 55 0 45.4 -9.8|180 -62 0 24.4 -9|0 0 0 0 -3.4"), out = gem("90 -4 9 38 0|90 55 8.2 47 0|90 -60 7.4 20 0|0 0 0 0 2.6|180 0 0 0 -5.4|-90 0 4 0 0");
+    var trim = drawing("LF 2.4,92 2.4,62|LF 7,92 6.4,62|DF 5 5 71 1.4|QF 4 4.4 82 .7 3|QF 4 0 56 3.6 2.6|LF -8,39.6 8,39.6|QF 5 0 43 2.4 1.8|LF -7,26 7,26|", "legs");
+    return function (X, y, z) {
+      var x = abs(X), s = leg(x, y, z), a = ax(y), px = x - a[0], pz = z - a[1], d, q, p, f; if (s < -.03) return -.012 - s; if (s > .12) return s - .07;
+      d = soft(X, x, y, z, s, 9);
+      if (y > .5) { p = min(thigh(px, y, pz), knee(px, y, pz)); if (p < .03) p = min(p, trim(X, x, y, z, p, 9)); q = side(px, y, pz); f = q; q = score(q, f, y - .74); p = min(p, q); q = hams(px, y, pz); f = q; q = score(q, f, y - .745); p = min(p, q); p = max(p, .006 - x); d = min(d, p); }
+      if (y < .54) { p = min(shin(px, y, pz), low(px, y, pz)); if (p < .03) p = min(p, trim(X, x, y, z, p, 9)); q = calf(px, y, pz); f = q; q = score(q, f, y - .35); p = min(p, q); q = out(px, y, pz); f = q; q = score(q, f, y - .335); d = min(d, p, q); }
+      if (y < .2) { d = min(d, boot(x, y, z, s, .011)); f = boot(x, y, z, s, .0175); q = max(f, .012 - y, y - .115, .035 - z); q = score(q, f, z - .068, .0022); q = score(q, f, z - .1, .0022); q = min(q, cham(f, max(z + .035, y - .1, .006 - y), .004), max(f - .001, range(y, .002, .022))); d = min(d, q); }
+      return max(d, -.012 - s, -y);
+    };
+  }
+  function mk4() {
+    var O = [0, 1.716, -.014], cut = gem("0 70 0 184 0|0 38 0 181.6 8|60 44 7.4 181 2|90 40 8.8 180.6 -2|90 6 11.2 174 -2|180 44 0 181 -9|180 6 0 173 -15.4|130 34 7 180 -9|135 2 8.4 172 -10.6|180 -30 0 163 -13|90 -12 10.6 164 -4"), brow = gem("0 42 0 180 14.4|0 -14 0 175 16.2|42 36 6.6 180 12.4|42 -12 7.6 175 13.2|78 24 11.6 178 5|78 -8 12.1 174.6 5|0 -84 0 172.8 0|0 66 0 184.4 5|180 40 0 184.4 3.4|110 34 10 181 3"), edge = P2("3.4,172 20,172 20,190 3.4,190 .6,183.4 .8,177.4");
+    var open = P2("-3,174.6 9,174.6 9.2,166 6.6,161 -3,160.4"), jaw = facets([wall(0, .138, .034, .136), wall(.034, .136, .094, .07, -.16), wall(.094, .07, .108, .01, -.2), wall(.108, .01, .106, -.05, -.22), wall(.106, -.05, .07, -.12, -.2), [0, 0, -1, .1]]), guard = P2("-8,166.4 -1.6,165.2 4.6,162.8 9.6,161.4 15,161 15,155.6 9.4,155.4 2.6,157.2 -4.8,160 -9.6,162.6"), rail = P2("-3,163.8 5,161.2 9.4,160 9.4,158.4 4.4,159.2 -4,162"), chin = gem("0 14 0 160 14.8|0 -12 0 157 15.2|42 4 3 158 14.4|82 -14 5 158 11|0 70 0 161 13|0 -76 0 155.2 13|180 0 0 0 9.4");
+    var plates = slabs("11.5 169.4 -4.6 93 2 -6 5.6 3.9 1 1.5|10.6 169.6 -10.8 116 2 0 2.8 4.8 1.1 1|11.5 166.6 3 80 0 -4 3.3 2.7 1.3 .7|11.2 163.6 -5 96 -14 -10 4.4 2 .9 1|10.9 176.8 -.6 86 12 8 3.4 3 .9 1|10.4 176.6 -8.4 108 14 4 3.8 2.6 .8 1|5 166.4 -14.2 160 -4 0 3.4 4.4 .9 1.2|3.9 175 -15.2 164 14 0 3 3 .7 1"), hole = slab("12.4 169.6 -4.4 93 2 -6 2.2 2 .7 .5"), knob = slab("11.8 177 .6 86 12 0 1 1 .5 .5"), clip = slab("12.5 166.6 3 80 0 -4 2.3 1.6 .5 .4");
+    function helmet(X, y, z) {
+      var x = abs(X), D = max(ell(x, max(y, 1.7), z, O[0], O[1], O[2], .116, .13, .147), cut(x, y, z)), d, q, b, f, j; if (D > .08 && y > 1.8) return D;
+      d = max(D, 1.606 - y); f = d; d = min(d, max(D - .006, min(abs(x - .034) - .0125, abs(x - .078) - .01), 1.77 - y, z - .06)); d = score(d, f, x, .0016); // the shell, with raised ribs over the top
+      d = max(d, -max(open(x, y), .012 - z)); d = plates(x, y, z, d); d = max(d, -hole(x, y, z)); d = min(d, knob(x, y, z), clip(x, y, z));
+      b = brow(x, y, z); if (b < .04) { f = b; b = max(b, edge(z, y)); b = max(b, -max(ell(x, y, z, O[0], O[1], O[2], .114, .128, .145) - .001, y - 1.9)); // the raised visor over the forehead
+        q = max(f - .0042, abs(x) - .0175 + (y - 1.78) * .06, edge(z, y), 1.73 - y); q = max(q, -max(abs(x - .0085) - .0012, -f)); q = min(q, max(f - .0065, .09 - z, x - .0022, abs((y - 1.752) - .024 * Math.round((y - 1.752) / .024)) - .006, range(y, 1.742, 1.812))); b = min(b, q);
+        b = max(b, -max(abs(x - .078) - .015, abs(y - 1.742) - .0035, -.003 - f), -max(abs(x - .044 - (y - 1.75) * .5) - .003, abs(y - 1.75) - .011, -.003 - f)); d = min(d, b); }
+      j = jaw(x, y, z); if (j < .05 && y < 1.7) { q = cham(j, guard(z, y), .004); q = min(q, cham(j - .0055, rail(z, y), .003)); q = score(q, j, (z * .5 + y - 1.606) , .0012); d = min(d, q); }
+      q = chin(x, y, z); if (q < .03) { f = q; q = max(q, -max(x - .015, abs(y - 1.584) - .02, -.005 - f)); q = min(q, max(f + .001, x - .013, abs((y / .0068) % 1 - .5) * .0068 - .0019, abs(y - 1.584) - .018)); q = min(q, max(f - .003, hyp(x - .036, y - 1.59) - .0065)); d = min(d, q); }
+      q = max(1.69 - y, 0); return max(d, -(ell(x, max(y, 1.69), z - q * .1, 0, 1.69, -.012, .094, .12, .126) + q * .3));
+    }
+    function visor(X, y, z) { var x = abs(X), j = hyp(x, z - .03 + (1.7 - y) * .06) - .104; return max(j, -(j + .008), open(x, y) - .006, .03 - z); }
+    return { helmet: helmet, visor: visor, glass: "clear", h: .003 };
+  }
+  var BUILT = { balor: balor, mk4: mk4 }, SOLID = { torso: { adp: adpTorso }, arms: { adp: adpArms }, legs: { adp: adpLegs } };
   // ---------- the meshes: [formula, low corner, high corner, cell size]
   var BOX = { helmet: [helmet, [-.2, 1.49, -.2], [.2, 1.94, .21], .0045], visor: [visor, [-.15, 1.56, -.03], [.15, 1.87, .21], .0045], torso: [torso, [-.27, .38, -.27], [.27, 1.62, .24], .0062], arms: [arms, [-.4, .72, -.15], [.4, 1.6, .16], .006], legs: [legs, [-.25, -.02, -.16], [.25, .98, .21], .006], pack: [pack, [-.24, -.33, -.19], [.24, .3, .11], .006], body: [body, [-.36, -.01, -.215], [.36, 1.83, .22], .005] };
   function find(part, text) { var L = LOOK[part === "visor" ? "helmet" : part]; for (var i = 0; i < L.length; i++) if (L[i][0].test(text || "?")) return i; return L.length - 1; }
@@ -759,6 +834,7 @@ window.MVSuits = function (T) {
       if (t) {
         if (w[1] === HELM && BUILT[a[1]]) { var made = BUILT[a[1]](); return net(made[a[0]], [-.17, 1.5, -.18], [.17, 1.87, .18], made.h); }
         if (w[1] === HELM) return net(helmetOf(t)[a[0]], a[0] === "visor" ? [-.17, 1.56, -.09] : [-.23, 1.49, -.21], a[0] === "visor" ? [.17, 1.88, .21] : [.23, 1.96, .21], .0037);
+        if ((SOLID[a[0]] || {})[a[1]]) { var B3 = { torso: [[-.27, .96, -.24], [.27, 1.62, .25]], arms: [[-.43, .72, -.17], [.43, 1.55, .17]], legs: [[-.27, -.01, -.18], [.27, .96, .22]] }[a[0]]; return posed(net(SOLID[a[0]][a[1]](), B3[0], B3[1], .0044), a[0]); }
         if (a[0] === "torso") low = [-.28, /\|\s*k[fbs] /i.test(t) ? .44 : / 82 149 /.test(t) ? .8 : .88, -.27]; else if (a[0] === "arms") low = [-.41, .72, -.17];
         var plate = drawn(a[0], t), more = (BULK[a[1]] || {})[a[0]] || 0, hand = a[0] === "arms"; // the gloves stay as they are
         return posed(net(more ? function (x, y, z) { return plate(x, y, z) - more * (hand ? ramp(y, .9, 1) : 1); } : plate, low, a[0] === "arms" ? [.41, 1.66, .17] : a[0] === "torso" ? [.28, 1.62, .25] : b[2], low[1] < .5 ? .0058 : .0049), a[0]); // a long coat gets bigger cells

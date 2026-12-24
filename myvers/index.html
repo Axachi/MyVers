@@ -300,6 +300,7 @@ table.lstats { min-width: 0; }
 .shardpill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .shardpill.on { border-color: var(--good); } .shardpill.on .dot { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
 .shardpill:hover { border-color: var(--accent); }
+.phpill { color: var(--good); } .phpill[hidden] { display: none; } .phpill + .shardpill { margin-left: 0; } .phon { display: inline-flex; align-items: center; gap: 6px; color: var(--good); }
 
 
 @media (max-width: 760px) { .shardpill .note { display: none; } }
@@ -383,6 +384,7 @@ html.dashmode .topbar, html.dashmode .appfoot { display: none; }
 /* the phone and tablet app: live data first. What only works on the PC itself is left out */
 .apponly { display: none !important; } html.app .apponly { display: flex !important; } html.app .tabs .apponly { order: -1; align-items: center; justify-content: center; }
 html.app [data-go="overlay"], html.app .tasks li:has([data-go="overlay"]), html.app [data-ovshow], html.app [data-pingwin], html.app [data-dashpanel="log"], html.app [data-go="ping"], html.app .pconly, html.app [data-htcard] { display: none !important; }
+.bpsay { position: fixed; z-index: 59; left: 50%; bottom: 18px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 28px); box-sizing: border-box; padding: 12px 18px; background: var(--surface); border: 2px solid var(--good); box-shadow: 0 10px 40px rgba(0,0,0,.5); font-size: 1.05rem; line-height: 1.35; } .bpsay[hidden] { display: none; } .bpsay strong { display: block; color: var(--good); }
 .askbar { position: fixed; z-index: 60; left: 50%; top: 14px; transform: translateX(-50%); width: min(560px, calc(100vw - 28px)); box-sizing: border-box; padding: 14px 16px; background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 10px 40px rgba(0,0,0,.5); font-size: 1.05rem; line-height: 1.4; } .askbar p { margin: 0 0 10px; } .askbar .rowf { display: flex; gap: 10px; } .askbar .btn { flex: 1; min-height: 52px; font-size: 1.1rem; } #tel-ip, #tel-pass, #tel-url { min-height: 38px; padding: 0 10px; font-size: 1rem; box-sizing: border-box; } .askbar input { flex: 1 1 8em; min-width: 0; min-height: 52px; font: 700 1.4rem var(--font-mono); text-align: center; } .askbar .num, .cguide .num { font: 700 1.5rem var(--font-mono); color: var(--accent); }
 .cguide { max-width: 720px; margin: 0 auto; } .cguide ol { margin: 10px 0; padding-left: 1.4em; display: grid; gap: 10px; } .cguide li { line-height: 1.45; } .cguide h3 { margin: 18px 0 4px; font-size: 1.15rem; } .cguide p { margin: 6px 0; line-height: 1.45; }
 .cguide .cform { display: grid; grid-template-columns: 1fr 8.5em; gap: 10px; margin: 12px 0; } .cguide .cform .btn { grid-column: 1 / -1; min-height: 52px; font-size: 1.1rem; } .cguide input { width: 100%; min-height: 48px; font-size: 1.1rem; box-sizing: border-box; } .cguide .cstate { padding: 10px 12px; border: 1px solid var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, transparent); } .cguide .btn { min-height: 48px; }
@@ -904,6 +906,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
       <button type="button" class="tab" data-go="ships" data-group="fly">Ships</button>
       <button type="button" class="tab" data-go="tools" data-group="tools">Tools</button>
     </nav>
+    <button type="button" class="shardpill on phpill" data-phones data-go="tools" hidden></button>
     <button type="button" class="shardpill" id="shard-pill" data-go="tools" hidden></button>
     <button type="button" class="btn setbtn findbtn" data-gofind title="Search everything (press /)"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M20.5 20.5 15 15"/></svg><span>Search</span></button>
     <button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button>
@@ -1043,6 +1046,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
       <label class="own"><input type="checkbox" id="cr-ob" checked> Only blueprints you can get</label>
       <label class="own"><input type="checkbox" id="cr-mine"> Only my blueprints</label>
     </div>
+    <p id="cr-got" class="src" hidden></p>
     <p id="cr-count" class="src" aria-live="polite"></p>
     <div class="crgrid"><ul id="cr-list" class="crlist"></ul><div id="cr-detail"></div></div>
     <p id="cr-src" class="src"></p>
@@ -1062,7 +1066,7 @@ input[type=checkbox], input[type=range] { accent-color: var(--accent); }
   </section>
 
   <section data-tab="overlay" class="ovl" aria-labelledby="ov-h" hidden>
-    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="guide">Guides</button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-panexit>Exit</button></div>
+    <div class="ovhead"><h2 id="ov-h">MyVers overlay</h2><button type="button" class="shardpill on phpill" data-phones data-go="tools" hidden></button><button type="button" class="shardpill" id="ov-shard" data-ovtab="log" hidden></button><nav class="ovmenu" aria-label="Overlay sections"><button type="button" data-ovtab="search">Search</button><button type="button" data-ovtab="near">Refinery</button><button type="button" data-ovtab="req">Mining run</button><button type="button" data-ovtab="guide">Guides</button></nav><button type="button" class="btn ovpin" id="ov-pin" aria-pressed="false" hidden title="Keep this window on top of the game">Pin on top</button><button type="button" class="btn setbtn" data-setopen><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Settings</span></button><button type="button" class="btn" data-panexit>Exit</button></div>
     <div class="panbar inbar"><button type="button" class="btn" data-gofind>&#8249; Search</button><strong id="ov-name"></strong></div>
     <div id="ov-tel" class="ovlive" hidden></div>
     <div data-ovp="search" id="find-ov"><div class="ovpanel" id="find"><label class="label" for="ov-q">Search everything</label><input id="ov-q" type="search" autocomplete="off" spellcheck="false" placeholder="Ore, ping number, ship, part, blueprint, place"><div id="ov-ping-out" aria-live="polite"></div><div id="ov-fout"></div></div></div>
@@ -2858,7 +2862,8 @@ function drawMap(sys, oreName, target) {
   var v = ""; try { v = localStorage.getItem("vmb-theme") || ""; } catch (e) {}
   if (!(v in LINES)) v = "";
   apply(v);
-  if (sel) sel.addEventListener("change", function () { apply(sel.value); try { localStorage.setItem("vmb-theme", sel.value); } catch (e) {} });
+  if (sel) sel.addEventListener("change", function () { apply(sel.value); try { localStorage.setItem("vmb-theme", sel.value); } catch (e) {} if (window.ovColorsOff) window.ovColorsOff(); });
+  window.addEventListener("storage", function (e) { if (e.key === "vmb-theme") apply((e.newValue || "") in LINES ? e.newValue || "" : ""); }); // picked in another window, or beside this panel
 })();
 
 (function () {
@@ -3122,7 +3127,30 @@ document.getElementById("systems").addEventListener("click", function (e) {
     "Casing": "Component protection", "Segment Paneling": "Coverage", "Suit Underlay": "Base protection", "Filter": "Environmental filtering",
     "Power Regulator": "Power stability", "Stabilizer": "Weapon stability", "Precision Parts": "Accuracy" };
   var HOW = { ship: "Ship mining", roc: "ROC or ATLS GEO", hand: "Hand mining", fps_mission: "Mission reward", unknown: "Unknown" };
-  var owned = {}; try { owned = JSON.parse(localStorage.getItem("vmb-bp") || "{}") || {}; } catch (e) {}
+  var owned = {}; function readOwned() { try { owned = JSON.parse(localStorage.getItem("vmb-bp") || "{}") || {}; } catch (e) {} } readOwned();
+  // ---- Blueprints you earned in game, from the game's logs (tools/telemetry/blueprints.mjs). Each is ticked once: untick it and it stays off until you earn it again
+  var GOT = {}; try { GOT = JSON.parse(localStorage.getItem("vmb-bpgot") || "{}") || {}; } catch (e) {}
+  function bpAgain() { if (CR) { list(); var oc = $("cr-own"); if (oc && sel) oc.checked = has(sel); if (curTab() === "missions") window.drawMissions(); } gotNote(); }
+  window.addEventListener("storage", function (e) { if (e.key === "vmb-bp") { readOwned(); bpAgain(); } });
+  window.bpGot = function (l) {
+    if (!l || typeof l !== "object") return; readOwned(); try { GOT = JSON.parse(localStorage.getItem("vmb-bpgot") || "{}") || {}; } catch (e) {}
+    var fresh = Object.keys(l).filter(function (n) { return typeof l[n] === "number" && !(GOT[n] >= l[n]); });
+    // another MyVers window may have ticked it first: still say it here
+    var now = Object.keys(l).filter(function (n) { return Math.abs(Date.now() / 1000 - l[n]) < 60 && said[n] !== l[n]; }); now.forEach(function (n) { said[n] = l[n]; });
+    if (fresh.length) { fresh.forEach(function (n) { GOT[n] = l[n]; owned[n] = 1; }); saveOwned(); try { localStorage.setItem("vmb-bpgot", JSON.stringify(GOT)); } catch (e) {} bpAgain(); }
+    if (now.length && window === window.top && !/ping/.test(location.hash)) bpSay(now);
+  };
+  var said = {}, sayT = 0;
+  function bpSay(names) {
+    var b = $("bpsay"); if (!b) { b = document.createElement("div"); b.id = "bpsay"; b.className = "bpsay"; b.setAttribute("role", "status"); document.body.appendChild(b); }
+    b.innerHTML = "<strong>New blueprint" + (names.length > 1 ? "s" : "") + "</strong><span>" + esc(names.join(", ")) + "</span>"; b.hidden = false; clearTimeout(sayT); sayT = setTimeout(function () { b.hidden = true; }, 9000);
+  }
+  function gotNote() {
+    var p = $("cr-got"), n = Object.keys(GOT); if (!p) return; p.hidden = !n.length; if (!n.length) return;
+    n.sort(function (a, b) { return GOT[b] - GOT[a]; });
+    var miss = CR ? n.filter(function (x) { return !CR.bp.some(function (b) { return b[0] === x; }); }) : [];
+    p.innerHTML = "Blueprints you earn in game are ticked for you. <strong>" + n.length + "</strong> found in your game logs, latest: " + esc(n.slice(0, 3).join(", ")) + "." + (miss.length ? " Not in this list yet: " + esc(miss.join(", ")) + "." : "");
+  }
   function has(b) { return owned[b[0]] === 1 || (owned[b[0]] !== 0 && b[13] === 1); }
   function setHas(b, on) { if (b[13] === 1) owned[b[0]] = on ? 1 : 0; else if (on) owned[b[0]] = 1; else delete owned[b[0]]; saveOwned(); }
   function saveOwned() { try { localStorage.setItem("vmb-bp", JSON.stringify(owned)); } catch (e) {} }
@@ -3292,7 +3320,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       var mis = {}; CR.bp.forEach(function (b) { if (b[8]) b[10].forEach(function (x) { mis[x[0]] = (mis[x[0]] || 0) + 1; }); });
       $("cr-mis").innerHTML = "<option value=''>Any mission</option>" + Object.keys(mis).sort().map(function (m) { return "<option value='" + esc(m) + "'>" + esc(m) + " (" + mis[m] + ")</option>"; }).join("");
       $("cr-src").textContent = "Blueprint data from the Forge crafting calculator by seeknd, patch " + d.patch + ", updated " + d.updated + ". Amounts in SCU; the fabricator shows cSCU (1 SCU = 100 cSCU).";
-      list();
+      list(); gotNote();
       if (curTab() === "missions") window.drawMissions();
       if (window.sigRefresh) window.sigRefresh();
     }).catch(function () { loading = false; $("cr-count").textContent = "Could not load the blueprint data. Reload the page to try again."; });
@@ -4557,7 +4585,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     fit();
     if (!t || !t.bg) { el.textContent = ""; return; }
     var dark = lum(t.bg) < 0.5;
-    el.textContent = ":root.ovmode:not(#ov-none),:root.inpanel:not(#ov-none){--bg:" + t.bg + ";--surface:" + t.surface + ";--fg:" + t.fg + ";--accent:" + t.accent +
+    el.textContent = ":root:not(#ov-none){--bg:" + t.bg + ";--surface:" + t.surface + ";--fg:" + t.fg + ";--accent:" + t.accent + ";--bar:" + t.accent +
       ";--accent-fg:" + (lum(t.accent) > 0.55 ? "#000000" : "#ffffff") + ";--muted:" + mix(t.fg, t.bg, 0.35) + ";--line:" + mix(t.bg, t.fg, 0.2) +
       ";--bar-track:" + mix(t.surface, t.fg, 0.1) + ";color-scheme:" + (dark ? "dark" : "light") + "}";
   }
@@ -4569,6 +4597,9 @@ document.getElementById("systems").addEventListener("click", function (e) {
     sec.style.zoom = String(Math.round(f * 100) / 100);
   }
   window.ovFit = fit;
+  // the last colours you pick win: a theme takes the place of a colour set, the text size stays
+  window.ovColorsOff = function () { var t = load(); if (!t || !t.bg) return; if (t.size) set("vmb-ovtheme", JSON.stringify({ size: t.size })); else try { localStorage.removeItem("vmb-ovtheme"); } catch (e) {} apply(); drawSet(); };
+  window.addEventListener("storage", function (e) { if (e.key === "vmb-ovtheme") apply(); });
   window.addEventListener("resize", fit); window.addEventListener("hashchange", function () { setTimeout(fit, 0); });
   function drawSet() {
     var box = $("ov-set"); if (!box) return;
@@ -4580,12 +4611,12 @@ document.getElementById("systems").addEventListener("click", function (e) {
     box.innerHTML = "<h3 class='sub-h'>Show</h3><div class='setchk'>" + tick("data-perfpick", perfPref(), "Performance: FPS, CPU, GPU, ping and server") + tick("data-vitpick", vitPref(), "Vitals: health, oxygen, food, water and helmet") +
       tick("data-saypick", localStorage.getItem("vmb-say") !== "0", "Say \u201cput on your helmet\u201d out loud") + (app ? "" : tick("data-autohelm", get("vmb-autohelm", "0") === "1", "Emergency: put my helmet on by itself in bad air (on foot, presses Alt+H)") + tick("data-pingsay", get("vmb-pingsay", "1") === "1", "Say the ore out loud after a ping")) + tick("data-tappick", get("vmb-tap", "1") === "1", "Second screen buttons: a tap switches it in the game") + (app ? "" : tick("data-ovfit", get("vmb-ovfit", "1") === "1", "Shrink the overlay when its window is narrow")) + "</div>" +
       "<label class='setsize'><span>" + (app ? "Text size, live screen" : "Text size, overlay and second screen") + "</span><input type='range' min='70' max='150' step='5' data-ovsize value='" + (t.size || 100) + "'></label>" +
-      "<h3 class='sub-h'>" + (app ? "Side panel colours" : "Overlay colours") + "</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
+      "<h3 class='sub-h'>" + "Or pick your own colours" + "</h3><div class='ovpre' role='group' aria-label='Colour sets'>" + Object.keys(PRE).map(function (k) { var p = PRE[k];
         return "<button type='button' class='ovsw' data-ovpre='" + k + "' aria-pressed='" + (on === k) + "' style='background:" + p.bg + ";color:" + p.fg + ";border-color:" + (on === k ? p.accent : p.surface) + "'>" +
           "<span class='ovdots'><i style='background:" + p.surface + "'></i><i style='background:" + p.fg + "'></i><i style='background:" + p.accent + "'></i></span>" +
           "<span>" + p.name + "</span><span class='ovtick' style='color:" + p.accent + "'>" + (on === k ? "\u2713" : "") + "</span></button>"; }).join("") + "</div>" +
       "<div class='ovset'>" + KEYS.map(function (k) { return "<label>" + k[1] + "<input type='color' data-ovcol='" + k[0] + "' value='" + esc(/^#[0-9a-f]{6}$/i.test(cur(k[0])) ? cur(k[0]) : "#000000") + "'></label>"; }).join("") + "</div>" +
-      "<p class='note' aria-live='polite'><span id='ov-setmsg'>" + (on === "custom" ? "Using your own colours." : on ? "Using " + PRE[on].name + "." : "Using the site's colours.") + "</span> <button type='button' class='linkbtn' data-ovreset>Back to the site's colours</button></p>";
+      "<p class='note' aria-live='polite'><span id='ov-setmsg'>" + (on === "custom" ? "Using your own colours." : on ? "Using " + PRE[on].name + "." : "Using the theme above.") + "</span> <button type='button' class='linkbtn' data-ovreset>Back to the theme</button></p>";
   }
   var TABN = { search: "Search", near: "Refinery", req: "Mining run", guide: "Guides", log: "Server log", spots: "Saved spots" }, TAB = "search";
   function setTab(k) {
@@ -4600,7 +4631,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-ovtab],[data-ovpre],[data-ovreset]"); if (!b) return;
     if (b.dataset.ovtab) { setTab(b.dataset.ovtab); return; }
     if (b.dataset.ovpre) { var p = PRE[b.dataset.ovpre], t = load() || {}; set("vmb-ovtheme", JSON.stringify({ bg: p.bg, surface: p.surface, fg: p.fg, accent: p.accent, size: t.size || 100 })); apply(); drawSet(); return; }
-    if (b.hasAttribute("data-ovreset")) { try { localStorage.removeItem("vmb-ovtheme"); } catch (er) {} apply(); drawSet(); }
+    if (b.hasAttribute("data-ovreset")) { window.ovColorsOff(); }
   });
   document.addEventListener("input", function (e) {
     var t = e.target; if (!t.dataset) return;
@@ -4919,7 +4950,15 @@ document.getElementById("systems").addEventListener("click", function (e) {
   }
   function phonesHtml() {
     var l = cfg.devices || []; if (!l.length) return "<p class='note' style='margin:0'>No phone is allowed yet.</p>";
-    return "<div>" + l.map(function (d) { return "<p style='margin:0 0 6px'><strong>" + esc(d.name) + "</strong> " + esc(d.ip) + ", allowed " + esc(d.added) + " <button type='button' class='btn' data-forget='" + esc(d.id) + "'>Remove</button></p>"; }).join("") + "<p class='note' style='margin:0'>Remove ends its access at once. If the firewall lets in its address, Windows then asks to close that too.</p></div>";
+    return "<div>" + l.map(function (d) { return "<p style='margin:0 0 6px'><strong>" + esc(d.name) + "</strong> " + esc(d.ip) + ", " + (PHS.some(function (p) { return p.id === d.id; }) ? "<strong class='phon'>connected now</strong>" : "not connected") + ", allowed " + esc(d.added) + " <button type='button' class='btn' data-forget='" + esc(d.id) + "'>Remove</button></p>"; }).join("") + "<p class='note' style='margin:0'>Remove ends its access at once. If the firewall lets in its address, Windows then asks to close that too.</p></div>";
+  }
+  // phones that are connected to this PC right now: a chip on every page, on the live screen and in the overlay
+  var PHS = [];
+  function phTxt() { return PHS.length === 1 ? PHS[0].name : PHS.length + " phones"; }
+  function phIc() { return "<svg viewBox='0 0 24 24' width='16' height='16' aria-hidden='true' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M7 4a1 1 0 0 1 1 -1h8a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1z'/><path d='M11 4h2M12 17v.01'/></svg>"; }
+  function phShow(l) {
+    PHS = l || []; [].forEach.call(document.querySelectorAll("[data-phones]"), function (b) { b.hidden = !PHS.length; b.innerHTML = phIc() + "<span>" + esc(phTxt()) + "</span>"; b.title = PHS.length ? "Connected now: " + PHS.map(function (p) { return p.name; }).join(", ") : ""; });
+    drawTools(); drawDash();
   }
   function askShow(l) {
     if (window !== window.top || /ping/.test(location.hash) || document.documentElement.classList.contains("inpanel")) l = []; var b = $("askbar"), a = l[0];
@@ -5498,7 +5537,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
     if (setHtml(box, v.html)) refit = true;
     Object.keys(v.f).forEach(function (k) { setHtml(box.querySelector("[data-s='" + k + "']"), v.f[k]); });
     if (v.h3) window.MVHolo.show(box.querySelector("[data-h3d]"), v.h3); else if (window.MVHolo) window.MVHolo.stop();
-    setHtml($("dash-status"), live ? statusHtml(s) : "");
+    setHtml($("dash-status"), (live ? statusHtml(s) : "") + (PHS.length ? "<span class='phon'>" + phIc() + esc(phTxt()) + " connected</span>" : ""));
     // the top line: where you are, or the alert in its place
     var a = live && alertNow(s), l = live && s.loc || {}, al = $("dash-alarm"), key = a ? a[0].replace(/\d+/g, "") : "";
     setHtml($("dash-where"), a ? "<b class='alarmtxt'>" + ic("crime") + esc(a[0]) + "</b>" : live ? "<b class='poi'>" + ic("here") + esc(l.place || "Unknown") + "</b>" + (l.jurisdiction || l.body ? "<span" + (l.armistice ? " class='good'" : "") + ">" + esc(l.armistice ? "Armistice zone" : l.body && l.body !== l.place ? l.body : (l.jurisdiction || "")) + "</span>" : "") + (s.crime ? "<span class='bad'>CrimeStat " + s.crime + "</span>" : "") + (s.uec != null ? "<span>" + num(s.uec) + " aUEC</span>" : "") : "");
@@ -5568,7 +5607,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
   function draw() { drawStrip(); drawTools(); drawDash(); sayHelmet(); }
 
   function onSnap(d) {
-    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d; if (d.me) { d.me.helm = d.gear ? d.gear.helmet.at : null; d.me.seated = !!d.ship; } watch(d);
+    lastMsg = Date.now(); reach = true; var was = snap && snap.status; snap = d; if (d.bps && window.bpGot) try { window.bpGot(d.bps); } catch (er) {} if (d.me) { d.me.helm = d.gear ? d.gear.helmet.at : null; d.me.seated = !!d.ship; } watch(d);
     if (d.status === "live") follow(d.loc);
     if (d.status !== was && local) readCfg(); else draw();
   }
@@ -5583,6 +5622,7 @@ document.getElementById("systems").addEventListener("click", function (e) {
       if (!window.EventSource) return; if (es) es.close();
       es = new EventSource(url("/telemetry/stream"));
       es.onmessage = function (e) { try { onSnap(JSON.parse(e.data)); } catch (er) {} };
+      if (local) es.addEventListener("phones", function (e) { try { phShow(JSON.parse(e.data)); } catch (er) {} });
       if (local) es.addEventListener("ask", function (e) { try { askShow(JSON.parse(e.data)); } catch (er) {} });
       es.onerror = function () { if (Date.now() - lastMsg > 4000 && reach) { reach = false; snap = null; draw(); } };
     }

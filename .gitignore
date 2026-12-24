@@ -14,6 +14,8 @@ tools/startup.txt
 # Telemetry bridge packages (installed on first start)
 tools/telemetry/node_modules/
 tools/telemetry/settings.json
+# The blueprints you earned, from your own game logs
+tools/telemetry/blueprints.json
 
 # Who knocked on phone access: your own addresses
 tools/telemetry/phone.log

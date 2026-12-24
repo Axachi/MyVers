@@ -69,7 +69,7 @@ export function findLog() {
 }
 
 // Follow the log: only the new part is read each time, and a shorter file means the game restarted
-export function followGear(file, onChange, every = 1000) {
+export function followGear(file, onChange, every = 1000, onLine = () => {}) {
   const g = gearTracker(); let pos = 0, rest = "", last = "null", busy = false, quiet = 0;
   async function poll() {
     if (busy) return; busy = true;
@@ -79,7 +79,7 @@ export function followGear(file, onChange, every = 1000) {
       if (size > pos) {
         quiet = 0;
         const s = fs.createReadStream(file, { start: pos, end: size - 1 }), dec = new TextDecoder("utf-8");
-        for await (const part of s) { pos += part.length; const t = (rest + dec.decode(part, { stream: true })).split("\n"); rest = t.pop(); for (const l of t) if (wanted(l)) g.line(l); }
+        for await (const part of s) { pos += part.length; const t = (rest + dec.decode(part, { stream: true })).split("\n"); rest = t.pop(); for (const l of t) { if (wanted(l)) g.line(l); onLine(l); } }
       } else quiet++;
       if (quiet) g.flush();
       const now = g.state(), key = JSON.stringify(now);

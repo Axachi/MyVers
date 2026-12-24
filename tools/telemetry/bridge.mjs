@@ -29,6 +29,7 @@ import { makePairing, seal, sealBytes, unseal, sessionKeys } from "./secure.mjs"
 import grpc from "@grpc/grpc-js";
 import protoLoader from "@grpc/proto-loader";
 import { findLog, followGear } from "./gear.mjs";
+import { blueprintBook } from "./blueprints.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const arg = (name, dflt) => { const i = process.argv.indexOf(name); return i > -1 ? process.argv[i + 1] : dflt; };
@@ -275,7 +276,9 @@ async function readShard() {
 readShard(); setInterval(readShard, 10000);
 
 const LOG = arg("--log", null) || findLog();
-if (LOG) followGear(LOG, (g) => { gear = g; });
+const book = blueprintBook(path.join(path.dirname(path.resolve(SETTINGS)), "blueprints.json"), LOG); // the blueprints you earned
+if (LOG) { followGear(LOG, (g) => { gear = g; }, 1000, (l) => book.line(l)); book.old(); }
+const withBps = () => JSON.stringify({ ...snap, bps: book.got() }); // the whole list goes out once per connection, and again when it grows
 
 // ---------- the HTTP side
 function lanAddresses() {
@@ -290,9 +293,11 @@ function send(res, code, body, type = "application/json") {
     "Access-Control-Allow-Private-Network": "true", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" });
   res.end(typeof body === "string" ? body : JSON.stringify(body));
 }
+function phonesOn() { const on = new Set([...phones.values()].map((x) => x.d)); return settings.devices.filter((d) => on.has(d.id)).map((d) => ({ id: d.id, name: d.name })); }
 function configView() { // only for MyVers on this PC, and never the keys
   return { ok: true, hasPassphrase: !!settings.passphrase, lan: settings.lan, port: PORT, urls: lanAddresses().map((a) => `http://${a}:${PORT}`), status: snap.status,
     asks: pairing.list().length, pages: listeners.size - phones.size, // phones waiting for their number, and MyVers pages open on this PC to type it in
+    phones: phonesOn(), // the phones that are connected right now
     devices: settings.devices.map((d) => ({ id: d.id, name: d.name, ip: d.ip, added: d.added })) };
 }
 function readBody(req) {
@@ -327,8 +332,8 @@ async function fromPhone(req, res, url) {
     const mine = [...phones.values()].filter((x) => x.d === d.id); if (mine.length >= 4) mine[0].res.end();
     const r = crypto.randomBytes(16).toString("hex"), k = sessionKeys(Buffer.from(d.key, "base64"), s, r), me = { d: d.id, res, k, last: 0 }; phones.set(r, me);
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true", Connection: "keep-alive" });
-    res.write("event: hello\ndata: " + r + "\n\n"); let seen = -1, n = 0, at = 0;
-    const t = setInterval(() => { if (seen === version && Date.now() - at < 5000) return; seen = version; at = Date.now(); res.write("data: " + seal(k.down, ++n, JSON.stringify(snap)) + "\n\n"); }, 250);
+    res.write("event: hello\ndata: " + r + "\n\n"); let seen = -1, n = 0, at = 0, bv = 0;
+    const t = setInterval(() => { const more = bv !== book.version(); if (!more && seen === version && Date.now() - at < 5000) return; seen = version; at = Date.now(); bv = book.version(); res.write("data: " + seal(k.down, ++n, more ? withBps() : JSON.stringify(snap)) + "\n\n"); }, 250);
     listeners.add(res); res.on("close", () => { clearInterval(t); listeners.delete(res); phones.delete(r); });
     return;
   }
@@ -362,8 +367,8 @@ async function handle(req, res) {
   if (url.pathname === "/telemetry.json") return send(res, 200, snap);
   if (url.pathname === "/telemetry/stream") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Private-Network": "true", Connection: "keep-alive" });
-    let seen = -1, asked = -1; 
-    const tick = () => { { const l = pairing.list(), av = pairing.version(); if (asked !== av) { asked = av; res.write("event: ask\ndata: " + JSON.stringify(l) + "\n\n"); } } if (seen !== version) { seen = version; res.write("data: " + JSON.stringify(snap) + "\n\n"); } };
+    let seen = -1, asked = -1, on = "[]", bv = 0;
+    const tick = () => { { const l = pairing.list(), av = pairing.version(); if (asked !== av) { asked = av; res.write("event: ask\ndata: " + JSON.stringify(l) + "\n\n"); } } { const l = JSON.stringify(phonesOn()); if (on !== l) { on = l; res.write("event: phones\ndata: " + l + "\n\n"); } } const more = bv !== book.version(); if (more || seen !== version) { seen = version; bv = book.version(); res.write("data: " + (more ? withBps() : JSON.stringify(snap)) + "\n\n"); } };
     tick(); const t = setInterval(tick, 250), ping = setInterval(() => res.write(": ping\n\n"), 15000);
     listeners.add(res); req.on("close", () => { clearInterval(t); clearInterval(ping); listeners.delete(res); });
     return;

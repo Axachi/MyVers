@@ -356,7 +356,7 @@ if ($Tray) {
 }
 # ---- phone only (server mode): a message by the clock says what to type in the app, or what is missing. In every mode it also says
 # when a phone waits for its number and no MyVers page is open to type it in. A click on the message opens Tools
-$tipOpen = ""; $asked = 0; $phonePort = if ($env:MYVERS_TELEMETRY_PORT) { $env:MYVERS_TELEMETRY_PORT } else { 47801 }
+$tipOpen = ""; $asked = 0; $phonesOn = ""; $trayText = "MyVers"; $icoOn = $null; $phonePort = if ($env:MYVERS_TELEMETRY_PORT) { $env:MYVERS_TELEMETRY_PORT } else { 47801 }
 function Show-Tip([string]$title, [string]$text, [string]$page = "", [int]$ms = 6000) { $script:tipOpen = $page; Write-Host "$title. $text"; if ($ni) { $ni.ShowBalloonTip($ms, $title, $text, 'Info') } }
 if ($ni) { $ni.add_BalloonTipClicked({ if ($script:tipOpen) { Open-App $script:tipOpen } }) }
 function Step-Phone {
@@ -372,8 +372,21 @@ function Step-Phone {
     elseif (($script:serverTip -= 1) -le 0) { Show-Tip "The live data helper does not answer" "Quit MyVers and start it again." "" 10000 }
   }
   if ($c) { if ($c.asks -gt $script:asked -and $c.pages -le 0) { Show-Tip "A phone wants to connect" "Click here and type the number the phone shows." "/#tools" 10000 }; $script:asked = [int]$c.asks }
+  # a green dot on the tray icon and the names in its text, while a phone is connected
+  $names = if ($c) { @($c.phones | Where-Object { $_ } | ForEach-Object { [string]$_.name }) -join ", " } else { "" }
+  if ($names -ne $script:phonesOn) {
+    if ($names -and -not $script:phonesOn) { Show-Tip "Phone connected" "$names is connected to MyVers on this PC." "/#tools" 4000 }
+    $script:phonesOn = $names; Set-TrayText $script:trayText
+    if ($ni) { if ($names) { if (-not $script:icoOn) { $script:icoOn = New-DotIcon $ico }; $ni.Icon = $script:icoOn } else { $ni.Icon = $script:icoOff } }
+  }
 }
-function Set-TrayText([string]$t) { if ($ni) { $ni.Text = if ($t.Length -gt 63) { $t.Substring(0, 63) } else { $t } } }
+function New-DotIcon([string]$file) {
+  $b = (New-Object Drawing.Icon $file, 32, 32).ToBitmap(); $g = [Drawing.Graphics]::FromImage($b); $g.SmoothingMode = 'AntiAlias'
+  $g.FillEllipse([Drawing.Brushes]::Black, 17, 17, 15, 15); $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(63, 214, 120))), 19, 19, 11, 11); $g.Dispose()
+  [Drawing.Icon]::FromHandle($b.GetHicon())
+}
+$icoOff = if ($ni) { $ni.Icon } else { $null }
+function Set-TrayText([string]$t) { $script:trayText = $t; if ($script:phonesOn) { $t = "MyVers - phone: $($script:phonesOn)" }; if ($ni) { $ni.Text = if ($t.Length -gt 63) { $t.Substring(0, 63) } else { $t } } }
 if ($all.Count) { $j = $all[$all.Count - 1]; Set-TrayText "MyVers - last shard $($j.Number) ($($j.Time.ToString('HH:mm')))" }
 
 $log = if ($Live) { Join-Path $Live "Game.log" } else { "" }
